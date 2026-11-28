@@ -11,11 +11,18 @@ downloads the app from the Releases page afterwards (see §5).
 
 ## 0. Before you start
 
-- **Version:** `MARKETING_VERSION` in `Project.swift` follows TransPeek's
+- **Version:** `MARKETING_VERSION` in `Project.swift` is the single
+  source of truth (SemVer, since 2026-11-28) — it follows TransPeek's
   own SemVer line starting at 0.1.0 (patch for bug fixes, minor for new
   features, major 1.0.0 when the app is stable and feature-complete).
-- **Green build:** a `[build-app]` run on main must be SUCCESS, carrying
-  that version and the current Sparkle EdDSA public key. The app's build
+  `test.yml` and `release.yml` both read it; no version is typed in
+  anywhere. Bump rule: bump the version right AFTER a release, not just
+  before the next one. A version-only change to `Project.swift` starts
+  no Tests run (it is in `test.yml`'s `paths-ignore`); the new version
+  takes effect on the next code push.
+- **Green build:** a Tests run on main must be SUCCESS, carrying
+  that version and the current Sparkle EdDSA public key. (Every code push
+  builds the app; the `[build-app]` gate was removed.) The app's build
   number (`CFBundleVersion`) is the CI run number (v0.1.0: run #126, app
   0.1.0 build 126).
 - **EdDSA private key:** on the VM at
@@ -129,11 +136,15 @@ method, kept for reference. Full history of what was broken and fixed:
 `TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md` §4 (direction B, Release #15/#16 fixes,
 Release #17 proof, Tests #144).
 
-**Push the tag first.** A release run started by manual dispatch
-without an existing tag files the draft under an auto-generated
-`untagged-...` tag instead of the version tag (observed with the
-`v0.0.0-dev` draft). For a real release, push the tag `v<version>`
-first so the tag exists, then let the workflow run from that tag.
+**Release is dispatch-only.** The Release workflow runs only from a
+manual dispatch (Actions → Release → Run workflow); pushing a tag no
+longer triggers it (the tag trigger was removed). The workflow reads
+the version from `Project.swift` (no version is typed in), finds the
+latest green Tests run for the current commit, verifies the downloaded
+app's version matches the release version, and creates a draft. After
+the stable release is created, the workflow deletes the source
+pre-release (`v<version>.<Tests run>`) so the Releases page keeps only
+the newest pre-release plus the stable releases.
 
 Verify after publishing, independently of the publish step:
 
@@ -154,23 +165,25 @@ because the feed now exists.
 
 ## 6. Next release checklist (short)
 
-0. Decide: **automatic** (push a `[build-app]` commit, wait for the
-   Tests run to go green, then run the Release workflow — dispatch
-   with the version to make a draft, or push tag `v<version>` to
-   publish directly — review the draft, publish it) or **manual**
+0. Decide: **automatic** (make sure the latest green Tests run already
+   carries the version to release, then dispatch the Release workflow —
+   it reads the version from `Project.swift`, no version typed in —
+   review the draft, publish it) or **manual**
    (`docs/MANUAL-RELEASE.md`). Automatic is the default now. If a
    workflow is red, read its log first (`TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md` §4
    has the history of every failure and fix) — a 0-step run is a
    GitHub capacity problem, not a code problem: re-run and wait, do
    not switch direction. Direction B: the Release workflow ships the
    exact app artifact the green Tests run built — it never rebuilds
-   or re-signs the app.
-1. Bump `MARKETING_VERSION`, commit + push with `[build-app]` only when
-   Manh says so.
+   or re-signs the app. After the release it deletes the source
+   pre-release, so only the newest pre-release remains.
+1. Bump `MARKETING_VERSION` right AFTER the previous release (not just
+   before this one). A version-only change starts no Tests run; the new
+   version takes effect on the next code push.
 2. Wait for the run to go green; note the run number (= build number).
-3. Run the Release workflow for that version (dispatch → draft →
-   publish, or push the tag), or follow `MANUAL-RELEASE.md` with the
-   new version/build numbers.
+   The app in that build must report the version to release.
+3. Dispatch the Release workflow (draft → publish), or follow
+   `MANUAL-RELEASE.md` with the new version/build numbers.
 4. If the EdDSA key or the code-signing certificate ever changes,
    rotate first (see `TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md` §4) and rebuild before
    releasing.

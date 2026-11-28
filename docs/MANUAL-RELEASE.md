@@ -1,9 +1,10 @@
 # How Manh manually publishes a TransPeek release (upload by hand)
 
 This is the **fallback** when the automatic Release workflow
-(`.github/workflows/release.yml`) is not used. The normal path is still:
-push the tag `v<version>`, let the Release workflow go green, review the
-draft it creates, publish it. Use the steps below only when you want to
+(`.github/workflows/release.yml`) is not used. The normal path is:
+dispatch the Release workflow (it reads the version from
+`Project.swift`, no version typed in), review the draft it creates,
+publish it. Use the steps below only when you want to
 upload the release files yourself on the GitHub website.
 
 The app itself is **already code-signed by CI** (self-signed certificate
@@ -23,10 +24,10 @@ only key you need is the **Sparkle EdDSA private key**, which signs the
   keypair and rotate the public key in `test.yml` *before* the release
   build (see `TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md` §4). A release shipped with the old
   key cannot be verified with a new one.
-- A green `[build-app]` Tests run on `main` carrying the version you want
+- A green Tests run on `main` carrying the version you want
   to release. The app's build number (`CFBundleVersion`) is the CI run
   number. For v0.1.1, that is the run number of the final green
-  `[build-app]` run (for example run #144 → build 144).
+  Tests run (for example run #144 → build 144).
 - The Sparkle CLI tools (downloaded in §3, version 2.8.1 — the same
   version pinned in `Package.resolved`).
 - Optional: Homebrew + `create-dmg`, only if you want a DMG file as well
@@ -37,7 +38,7 @@ only key you need is the **Sparkle EdDSA private key**, which signs the
 
 ## 1. Download the tested app and check it
 
-1. GitHub → Actions → the green `[build-app]` run → download the
+1. GitHub → Actions → the green Tests run → download the
    `TransPeek-macOS-<run>` artifact (for example `TransPeek-macOS-144`).
 2. Unzip it. Inside is `TransPeek.app`.
 3. Check the app's version, build number, Sparkle public key and feed URL
@@ -153,7 +154,7 @@ If the version, build number or enclosure URL is wrong, fix the inputs
 
 1. GitHub → Releases → "Draft a new release" → "Choose a tag": create
    `v0.1.1` from the release commit (the final `main` commit, the one
-   the green `[build-app]` run tested).
+   the green Tests run tested).
    **Create the tag first.** A release created as a web draft does not
    create its tag until it is published; pushing the tag first makes
    sure the tag points at the right commit.
