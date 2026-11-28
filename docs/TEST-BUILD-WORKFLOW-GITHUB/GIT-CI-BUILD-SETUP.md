@@ -106,11 +106,15 @@ Related docs:
 - File: `.github/workflows/test.yml`. Runner: `macos-26`. One job
   (`test`), timeout 20 min.
 - Triggers: push to `main`, PRs to `main`, `workflow_dispatch`.
-- `paths-ignore`: `docs/**`, `**.md` and `.github/workflows/**` (both push
-  and PR) — a docs-only or workflow-only push runs NO CI at all. (Workflows
-  added 2026-11-11: editing `release.yml` used to start a pointless Tests
-  run, e.g. #127/#128; Manh chose the professional direction — keep tests
-  automatic on every code push as the safety net, never manual-only.)
+- `paths-ignore`: `docs/**`, `**.md`, `.github/workflows/**` and
+  `Project.swift` (both push and PR) — a docs-only, workflow-only or
+  version-only push runs NO CI at all. (Workflows added 2026-11-11:
+  editing `release.yml` used to start a pointless Tests run, e.g.
+  #127/#128; Manh chose the professional direction — keep tests automatic
+  on every code push as the safety net, never manual-only. `Project.swift`
+  added 2026-11-28: bumping only the version number must not start a
+  run — the new version takes effect on the next code push, which builds
+  the app with it.)
 - Concurrency group
   `tests-${{ github.event.pull_request.number || github.ref }}` with
   `cancel-in-progress: true` — a new push cancels the run still going.
@@ -1056,10 +1060,20 @@ each recurring problem.
   input was removed). The release workflow now also verifies the
   downloaded app's version matches the release version on every run, not
   just tag-triggered runs. `MARKETING_VERSION` was bumped to 0.1.14 (the
-  next release). To release: bump `MARKETING_VERSION` in `Project.swift`,
-  push, wait for Tests green, then dispatch the Release workflow — no
-  version is typed in. Note: pre-releases from the old 0.1.5 series no
-  longer match the new cleanup pattern and were deleted by hand once.
+  next release). Bump rule (Manh, 2026-11-28): bump the version right
+  AFTER a release, not just before the next one — so every test build
+  during development already carries the upcoming version, and releasing
+  is just dispatching the Release workflow on the latest green build, no
+  extra bump or wait. `Project.swift` was added to `test.yml`'s
+  `paths-ignore` the same day, so a version-only bump starts NO Tests run
+  (the new version takes effect on the next code push). Edge case: bump
+  with zero code changes and release immediately — the release fails its
+  version check, because no green build carries the new version yet;
+  dispatch Tests once and release after it goes green. To release: make
+  sure the latest green Tests build already reports the release version,
+  then dispatch the Release workflow — no version is typed in. Note:
+  pre-releases from the old 0.1.5 series no longer match the new cleanup
+  pattern and were deleted by hand once.
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 
