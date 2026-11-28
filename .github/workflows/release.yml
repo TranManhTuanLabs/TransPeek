@@ -84,6 +84,23 @@ jobs:
           VERSION="${VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Guard against re-releasing a published version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Fail fast if this version was already published. A stale
+          # MARKETING_VERSION (e.g. the auto-bump push failed, or the
+          # version was set by hand) would make the release step below
+          # UPDATE the published release instead of creating a new one
+          # (action-gh-release updates an existing release for the tag)
+          # and, because this run creates drafts, unpublish it. A draft
+          # with this tag is fine — the release step updates drafts.
+          if gh release view "v${{ steps.version.outputs.version }}" --json isDraft --jq .isDraft 2>/dev/null | grep -qx false; then
+          echo "::error::Release v${{ steps.version.outputs.version }} is already published — bump MARKETING_VERSION in Project.swift first."
+          exit 1
+          fi
+          echo "No published release v${{ steps.version.outputs.version }} — safe to proceed."
+
       # SPARKLE_ED_PUBLIC_KEY is the Sparkle updater key (do not hardcode a
       # different one): without it the built app has no updater key and Sparkle
       # cannot start. CODE_SIGNING_ALLOWED=NO because tests do not need a
@@ -305,3 +322,27 @@ jobs:
           PRE_TAG="v${{ steps.version.outputs.version }}.${{ steps.tested.outputs.run_number }}"
           echo "Deleting source pre-release $PRE_TAG (if it exists)..."
           gh release delete "$PRE_TAG" --yes --cleanup-tag 2>/dev/null || echo "No pre-release $PRE_TAG to delete (already gone)."
+
+      - name: Bump version for next release
+        env:
+          GH_TOKEN: ${{ github.token }}
+      run: |
+        # Bump MARKETING_VERSION to the next patch version after a
+        # successful release, so the version can never be left stale.
+        # The next version is the patch bump of the version just
+        # released (e.g. 0.1.14 -> 0.1.15). If a minor/major bump is
+        # wanted instead, edit Project.swift by hand afterwards.
+        # Uses the just-released version (not the latest published
+        # tag): the new release is still a draft here, so querying
+        # the latest published tag would give the PREVIOUS version.
+        VERSION="${{ steps.version.outputs.version }}"
+        NEXT=$(echo "$VERSION" | awk -F. '{print $1"."$2"."$3+1}')
+        echo "Bumping version $VERSION -> $NEXT"
+        ESCAPED_VERSION=$(echo "$VERSION" | sed 's/\./\\./g')
+        sed -i '' "s/\"MARKETING_VERSION\": \"$ESCAPED_VERSION\"/\"MARKETING_VERSION\": \"$NEXT\"/" Project.swift
+        grep -q "\"MARKETING_VERSION\": \"$NEXT\"" Project.swift || { echo "::error::Failed to bump MARKETING_VERSION in Project.swift"; exit 1; }
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.githubusercontent.com"
+        git add Project.swift
+        git commit -m "chore: bump version to $NEXT after release v$VERSION"
+        git push origin HEAD:main
