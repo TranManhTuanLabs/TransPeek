@@ -226,15 +226,16 @@ Related docs:
 - **Delete older app artifacts:** keeps only the newest `TransPeek-macOS-<run number>`
   artifact (older links die); branch (`-branch`) artifacts are excluded,
   so a main run never deletes a branch build. `continue-on-error: true`.
-- **Publish pre-release:** tag `v0.1.3.<run number>`, prerelease, uploads
+- **Publish pre-release:** tag `v<MARKETING_VERSION>.<run number>`, prerelease, uploads
   the same zip as a release asset so the app has a direct download link
   (Releases page) instead of only the Actions artifact; deletes all older
-  `v0.1.3.<number>` pre-releases, keeping only the newest. The regex only
-  matches the 4-part preview tags, never the stable `v0.1.3`. Same pattern
-  as the Windows repo. Added 2026-11-16 (commit `04e5727`). The "0.1.3"
-  in the tag is the current `MARKETING_VERSION` — update it in `test.yml`
-  when the app version bumps. The artifact is still kept because
-  `release.yml` (direction B) promotes the tested artifact.
+  `v<MARKETING_VERSION>.<number>` pre-releases, keeping only the newest. The regex only
+  matches the 4-part preview tags, never a stable release. Same pattern
+  as the Windows repo. Added 2026-11-16 (commit `04e5727`). The version in
+  the tag is read from `Project.swift` (`MARKETING_VERSION`, single source
+  of truth, SemVer) since 2026-11-28 — no hardcoded version in `test.yml`.
+  The artifact is still kept because `release.yml` (direction B) promotes
+  the tested artifact.
 - **Upload test results:** always runs, artifact `macOS-test-results`,
   14-day retention.
 
@@ -322,7 +323,11 @@ Related docs:
   `RELEASE-PROCESS.md` §3 is the older method, kept for reference.
 - **Release workflow (`release.yml`) — green since 2026-11-12, direction
   B since 2026-11-13.** Triggered by pushing a tag `v*` or by manual
-  dispatch. Direction B (build once, promote the tested artifact):
+  dispatch. The release version comes from `Project.swift`
+  (`MARKETING_VERSION`, single source of truth, SemVer) since 2026-11-28 —
+  the dispatch no longer asks for a version number; bump it in
+  `Project.swift`, push, wait for Tests green, then dispatch. Direction B
+  (build once, promote the tested artifact):
   run tests → find the green `test.yml` run for the commit → download
   THAT already-built, already-signed app artifact (it does NOT archive
   or sign the app again) → verify it → ZIP + DMG + PopClip/OpenClip
@@ -1035,6 +1040,26 @@ each recurring problem.
   (Manh 11:34): after this verification, Fast Read work on the branch
   PAUSES until main finishes the multi-tab frame; then main syncs
   into the branch once more (frame only) and Fast Read continues.**
+
+- **2026-11-28 — Versioning: SemVer + single source of truth (Manh approved).**
+  Problem: the app version and the release version had drifted apart —
+  `MARKETING_VERSION` in `Project.swift` was stuck at 0.1.5 while stable
+  releases kept incrementing (v0.1.13), so the app inside the v0.1.13
+  release reported itself as 0.1.5. Cause: the version was written in
+  three places — hardcoded `0.1.5` in `test.yml` (tag + cleanup pattern)
+  and typed by hand into the release workflow input — and the three were
+  never bumped together. Fix (professional standard, SemVer
+  MAJOR.MINOR.PATCH): `Project.swift` (`MARKETING_VERSION`) is the single
+  source of truth; `test.yml` reads it for the pre-release tag
+  (`v<MARKETING_VERSION>.<run>`) and the cleanup pattern, and
+  `release.yml` reads it for the release version (the dispatch version
+  input was removed). The release workflow now also verifies the
+  downloaded app's version matches the release version on every run, not
+  just tag-triggered runs. `MARKETING_VERSION` was bumped to 0.1.14 (the
+  next release). To release: bump `MARKETING_VERSION` in `Project.swift`,
+  push, wait for Tests green, then dispatch the Release workflow — no
+  version is typed in. Note: pre-releases from the old 0.1.5 series no
+  longer match the new cleanup pattern and were deleted by hand once.
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 
