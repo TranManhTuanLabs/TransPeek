@@ -1,5 +1,7 @@
 # How Manh manually publishes a TransPeek release (upload by hand)
 
+> **Tài liệu dự phòng — chỉ làm theo khi workflow Release tự động (`.github/workflows/release.yml`) bị hỏng.** Bình thường dùng workflow tự động (dispatch → draft → publish). Khi workflow hỏng, làm theo các bước dưới đây với app đã được CI build và ký sẵn (tải từ artifact của Tests run xanh) — chỉ đóng gói, tạo appcast và đăng release bằng tay. Tài liệu này không hướng dẫn build/ký app trên máy local.
+
 This is the **fallback** when the automatic Release workflow
 (`.github/workflows/release.yml`) is not used. The normal path is:
 dispatch the Release workflow (it reads the version from
