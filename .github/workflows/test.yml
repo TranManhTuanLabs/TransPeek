@@ -234,12 +234,12 @@ jobs:
       # promotes the tested artifact, and this pre-release is only a
       # convenience download for testing. Needs contents: write (see
       # permissions above) to create/delete releases.
-            - name: Publish pre-release (direct download, keep only the newest)
+      - name: Publish pre-release (direct download, keep only the newest)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-                    # Single source of truth: MARKETING_VERSION in Project.swift (SemVer).
+          # Single source of truth: MARKETING_VERSION in Project.swift (SemVer).
           MARKETING_VERSION=$(sed -n 's/.*"MARKETING_VERSION": *"\([^"]*\)".*/\1/p' Project.swift | head -n 1)
           # Escape dots for the regex below (0.1.5 -> 0[.]1[.]5).
           ESCAPED_VERSION=$(printf '%s' "$MARKETING_VERSION" | sed 's/\./[.]/g')
