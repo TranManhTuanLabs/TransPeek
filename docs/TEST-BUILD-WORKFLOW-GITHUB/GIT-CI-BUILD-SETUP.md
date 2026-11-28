@@ -1075,6 +1075,29 @@ each recurring problem.
   pre-releases from the old 0.1.5 series no longer match the new cleanup
   pattern and were deleted by hand once.
 
+- **2026-11-29 — Auto-bump + guard (Manh approved).** Forgetting to bump
+  the version was the last hole: re-running the release with a stale
+  version does NOT fail — `action-gh-release` updates the existing
+  release for the tag (its docs: "If a tag already has a GitHub release,
+  the existing release will be updated"), overwrites the ZIP/DMG/appcast,
+  and, because dispatch creates drafts, unpublishes the published
+  release. Fix in `release.yml`: (1) a final "Bump version for next
+  release" step bumps `MARKETING_VERSION` to the next patch version
+  right after the release is created (bot commit "chore: bump version to
+  X after release vY", pushed with the workflow token — bot pushes
+  trigger no workflow run, and `Project.swift` is in `paths-ignore`
+  anyway, so no Tests run is wasted); it bumps from the just-released
+  version, not from the latest published tag (the new release is still a
+  draft, so querying latest would give the previous version). A
+  minor/major bump is still done by hand afterwards. (2) a "Guard
+  against re-releasing a published version" step right after "Determine
+  version" fails the run before any test or release step if the version
+  was already published (a draft with the same tag is allowed — the
+  release step updates drafts). v0.1.14 was released 2026-11-29 (Release
+  run #38 green, Tests #421 reused, no new run) and `MARKETING_VERSION`
+  was bumped to 0.1.15 by hand once (commit `0a501e6`) so the auto-bump
+  takes over from there.
+
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 
 - Branch `m2-m3-tts-ocr` (head `841ef9a1`) held the finished M2 (EdgeTTS,

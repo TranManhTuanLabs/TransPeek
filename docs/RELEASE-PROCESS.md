@@ -16,10 +16,17 @@ downloads the app from the Releases page afterwards (see §5).
   own SemVer line starting at 0.1.0 (patch for bug fixes, minor for new
   features, major 1.0.0 when the app is stable and feature-complete).
   `test.yml` and `release.yml` both read it; no version is typed in
-  anywhere. Bump rule: bump the version right AFTER a release, not just
-  before the next one. A version-only change to `Project.swift` starts
-  no Tests run (it is in `test.yml`'s `paths-ignore`); the new version
-  takes effect on the next code push.
+  anywhere. Bump rule: since 2026-11-29 the bump is AUTOMATIC —
+  `release.yml` bumps `MARKETING_VERSION` to the next patch version
+  right after creating the release (a bot commit, e.g. 0.1.14 →
+  0.1.15), so the version can never be left stale. A version-only
+  change to `Project.swift` starts no Tests run (it is in `test.yml`'s
+  `paths-ignore`); the new version takes effect on the next code push.
+  If a minor/major bump is wanted instead, edit `Project.swift` by
+  hand afterwards. Safety net: a guard step in `release.yml` fails the
+  run before any test or release step if the version was already
+  published (a stale version would make the release step UPDATE the
+  published release and unpublish it).
 - **Green build:** a Tests run on main must be SUCCESS, carrying
   that version and the current Sparkle EdDSA public key. (Every code push
   builds the app; the `[build-app]` gate was removed.) The app's build
@@ -176,10 +183,15 @@ because the feed now exists.
    not switch direction. Direction B: the Release workflow ships the
    exact app artifact the green Tests run built — it never rebuilds
    or re-signs the app. After the release it deletes the source
-   pre-release, so only the newest pre-release remains.
-1. Bump `MARKETING_VERSION` right AFTER the previous release (not just
-   before this one). A version-only change starts no Tests run; the new
-   version takes effect on the next code push.
+   pre-release, so only the newest pre-release remains, and it
+   auto-bumps the version for the next release. A guard step fails the
+   run early if the version was already published.
+1. Check `MARKETING_VERSION` — since 2026-11-29 the release workflow
+   bumps it automatically after each release (next patch), so it should
+   already be the upcoming version. Only bump it by hand if a
+   minor/major bump is wanted, or if the auto-bump push failed (the run
+   would have gone red). A version-only change starts no Tests run; the
+   new version takes effect on the next code push.
 2. Wait for the run to go green; note the run number (= build number).
    The app in that build must report the version to release.
 3. Dispatch the Release workflow (draft → publish), or follow
