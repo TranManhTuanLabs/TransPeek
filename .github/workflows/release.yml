@@ -79,7 +79,7 @@ jobs:
           if [[ "${{ github.ref_type }}" == "tag" ]]; then
             VERSION="${{ github.ref_name }}"
           else
-                        VERSION=$(sed -n 's/.*"MARKETING_VERSION": *"\([^"]*\)".*/\1/p' Project.swift | head -n 1)
+            VERSION=$(sed -n 's/.*"MARKETING_VERSION": *"\([^"]*\)".*/\1/p' Project.swift | head -n 1)
           fi
           VERSION="${VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -195,7 +195,7 @@ jobs:
           [ "$BUILD" = "${{ steps.tested.outputs.run_number }}" ] || { echo "ERROR: app build $BUILD does not match Tests run #${{ steps.tested.outputs.run_number }}"; exit 1; }
           # Single source of truth: the app version (MARKETING_VERSION) must
           # match the release version — checked on every run, not just tags.
-                      [ "$SHORT" = "${{ steps.version.outputs.version }}" ] || { echo "ERROR: app version $SHORT does not match release version ${{ steps.version.outputs.version }}"; exit 1; }
+          [ "$SHORT" = "${{ steps.version.outputs.version }}" ] || { echo "ERROR: app version $SHORT does not match release version ${{ steps.version.outputs.version }}"; exit 1; }
           codesign --verify --verbose "$APP"
           codesign -dvvv "$APP" 2>&1 | grep -E "Authority|Identifier|TeamIdentifier" || true
 
