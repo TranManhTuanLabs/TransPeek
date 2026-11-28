@@ -2,8 +2,8 @@ name: Tests
 
 # When this workflow runs:
 # - On every push to main and to feature/** branches, and every pull request
-#   to main (but NOT for docs-only changes or workflow-only changes — see
-#   paths-ignore below, so editing a .md file or a workflow file never
+#   to main (but NOT for docs-only changes, workflow-only changes, or a version-only change to Project.swift — see
+#   paths-ignore below, so editing a .md file, a workflow file, or only the version number in Project.swift never
 #   starts a run).
 # - Manually, from the GitHub Actions tab ("Run workflow").
 on:
@@ -13,12 +13,14 @@ on:
       - 'docs/**'
       - '**.md'
       - '.github/workflows/**'
+      - 'Project.swift'
   push:
     branches: [main, 'feature/**']
     paths-ignore:
       - 'docs/**'
       - '**.md'
       - '.github/workflows/**'
+      - 'Project.swift'
   workflow_dispatch:
 
 # What this workflow is allowed to do:
