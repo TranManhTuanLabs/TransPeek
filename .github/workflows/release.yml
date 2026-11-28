@@ -34,11 +34,6 @@ name: Release
 # auto-generated notes.
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version number (e.g. 0.1.0)"
-        required: false
-        default: "0.0.0-dev"
 
 concurrency:
   group: release-${{ github.ref }}
@@ -75,13 +70,16 @@ jobs:
           cp Configurations/Signing.xcconfig.example Configurations/Signing.xcconfig
           tuist install && tuist generate
 
+      # Single source of truth: MARKETING_VERSION in Project.swift (SemVer).
+      # Bump it there, push, wait for Tests green, then run this workflow —
+      # no version is typed in. Tag-triggered runs still use the tag name.
       - name: Determine version
         id: version
         run: |
           if [[ "${{ github.ref_type }}" == "tag" ]]; then
             VERSION="${{ github.ref_name }}"
           else
-            VERSION="${{ github.event.inputs.version || '0.0.0-dev' }}"
+                        VERSION=$(sed -n 's/.*"MARKETING_VERSION": *"\([^"]*\)".*/\1/p' Project.swift | head -n 1)
           fi
           VERSION="${VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -195,9 +193,9 @@ jobs:
           SHORT=$(python3 -c "import plistlib; print(plistlib.load(open('$APP/Contents/Info.plist','rb')).get('CFBundleShortVersionString'))")
           echo "Downloaded app: version $SHORT (build $BUILD); release version ${{ steps.version.outputs.version }}; Tests run #${{ steps.tested.outputs.run_number }}"
           [ "$BUILD" = "${{ steps.tested.outputs.run_number }}" ] || { echo "ERROR: app build $BUILD does not match Tests run #${{ steps.tested.outputs.run_number }}"; exit 1; }
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            [ "$SHORT" = "${{ steps.version.outputs.version }}" ] || { echo "ERROR: app version $SHORT does not match tag version ${{ steps.version.outputs.version }}"; exit 1; }
-          fi
+          # Single source of truth: the app version (MARKETING_VERSION) must
+          # match the release version — checked on every run, not just tags.
+                      [ "$SHORT" = "${{ steps.version.outputs.version }}" ] || { echo "ERROR: app version $SHORT does not match release version ${{ steps.version.outputs.version }}"; exit 1; }
           codesign --verify --verbose "$APP"
           codesign -dvvv "$APP" 2>&1 | grep -E "Authority|Identifier|TeamIdentifier" || true
 
