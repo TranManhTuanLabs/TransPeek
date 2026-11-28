@@ -1,6 +1,6 @@
 # How Manh manually publishes a TransPeek release (upload by hand)
 
-> **Tài liệu dự phòng — chỉ làm theo khi workflow Release tự động (`.github/workflows/release.yml`) bị hỏng.** Bình thường dùng workflow tự động (dispatch → draft → publish). Khi workflow hỏng, làm theo các bước dưới đây với app đã được CI build và ký sẵn (tải từ artifact của Tests run xanh) — chỉ đóng gói, tạo appcast và đăng release bằng tay. Tài liệu này không hướng dẫn build/ký app trên máy local.
+> **Tài liệu dự phòng — chỉ làm theo khi workflow Release tự động (`.github/workflows/release.yml`) bị hỏng.** Bình thường dùng workflow tự động (dispatch → draft → publish). Khi workflow hỏng, làm theo các bước dưới đây với app đã được CI build và ký sẵn (tải từ artifact của Tests run xanh), hoặc app build local đã ký tay (§1a) — chỉ đóng gói, tạo appcast và đăng release bằng tay. Tài liệu này không hướng dẫn build/ký app trên máy local từ đầu (xem `BUILD_FROM_ZERO.md` + `APP-SIGN-KEY-PERMISSIONS.md`).
 
 This is the **fallback** when the automatic Release workflow
 (`.github/workflows/release.yml`) is not used. The normal path is:
@@ -29,7 +29,9 @@ only key you need is the **Sparkle EdDSA private key**, which signs the
 - A green Tests run on `main` carrying the version you want
   to release. The app's build number (`CFBundleVersion`) is the CI run
   number. For v0.1.1, that is the run number of the final green
-  Tests run (for example run #144 → build 144).
+  Tests run (for example run #144 → build 144). **OR** a locally built,
+  signed app (§1a) — then no green Tests run is needed, and the build
+  number is the one you set with `CURRENT_PROJECT_VERSION`.
 - The Sparkle CLI tools (downloaded in §3, version 2.8.1 — the same
   version pinned in `Package.resolved`).
 - Optional: Homebrew + `create-dmg`, only if you want a DMG file as well
@@ -58,6 +60,68 @@ only key you need is the **Sparkle EdDSA private key**, which signs the
    this app.
 4. Also confirm `_CodeSignature/CodeResources` exists inside the app
    (the app is signed).
+
+## 1a. Using a locally built app instead (no CI artifact)
+
+If you built the app on your own Mac (see `BUILD_FROM_ZERO.md` §3)
+instead of downloading a CI artifact, use that `.app` as the source
+and skip §1 above. The rest (§2–§7) is the same. Three things are
+different:
+
+1. **Sign the app yourself — this is NOT automatic like CI.** CI signs
+   every build in `test.yml` (it imports the `.p12` from a GitHub
+   secret, then runs `codesign`). Locally, you sign with the
+   certificate already in your Mac's Keychain — "TransPeek Self-Signed
+   100Years" (created earlier; if it is gone, recreate it first per
+   `APP-SIGN-KEY-PERMISSIONS.md`). After each build, run one command:
+
+   ```bash
+   codesign --force --deep --sign "TransPeek Self-Signed 100Years" build/Build/Products/Release/TransPeek.app
+   ```
+
+   The first time, macOS asks to access the key — click **Always
+   Allow**. Verify it worked:
+
+   ```bash
+   codesign --verify --verbose build/Build/Products/Release/TransPeek.app
+   codesign -dv build/Build/Products/Release/TransPeek.app 2>&1 | grep -i authority
+   # Authority should show TransPeek Self-Signed 100Years.
+   ```
+
+   Do NOT release an unsigned build (`CODE_SIGNING_ALLOWED=NO`): every
+   rebuild gets a new cdhash, so macOS treats it as a different app and
+   the Accessibility/Screen Recording permissions do not stick. (You can
+   also make Xcode sign on every build by setting the signing identity
+   in the project's Signing settings instead of
+   `CODE_SIGNING_ALLOWED=NO` — but the one `codesign` command above is
+   the reliable path, and it is what this guide assumes.)
+
+2. **Set the build number on the command line.** A plain local build
+   has build number `1` (`CURRENT_PROJECT_VERSION` in `Project.swift`),
+   which is LOWER than the latest released build (421) — Sparkle would
+   never offer it as an update. Build with a higher number, without
+   editing `Project.swift` (so nothing leaks into the repo):
+
+   ```bash
+   xcodebuild build -workspace TransPeek.xcworkspace -scheme TransPeek \
+     -configuration Release -derivedDataPath build \
+     CURRENT_PROJECT_VERSION=422
+   ```
+
+   Use a number higher than the latest distributed build (check the
+   latest Tests run number on GitHub first). Do not reuse a number CI
+   already used for a different build.
+
+3. **Check the app the same way as §1 step 3** (version, build number,
+   Sparkle public key, feed URL, `_CodeSignature/CodeResources`
+   exists). The version must be the one you want to release; the build
+   must be the number you set in step 2 (not a Tests run number).
+
+A Pro build follows this same path: build locally with the Pro gates
+enabled as a **local-only change (never committed or pushed)**, sign it
+as above, and distribute it privately with its own appcast — it must
+NOT go through the public Releases page. A full Pro-build guide does
+not exist yet.
 
 ## 2. Make the release files
 
@@ -183,7 +247,8 @@ If the version, build number or enclosure URL is wrong, fix the inputs
 ## Notes
 
 - **Never re-sign the app.** The app in the artifact is already signed
-  by CI. Only the appcast is signed here (with the EdDSA key).
+  by CI, or signed locally per §1a. Only the appcast is signed here
+  (with the EdDSA key).
 - **Do not hand-edit `appcast.xml` after `generate_appcast` writes it.**
   If something is wrong, fix the inputs and regenerate — the signature
   covers the ZIP, and a hand edit breaks the match.
@@ -202,9 +267,20 @@ If the version, build number or enclosure URL is wrong, fix the inputs
   openssl hand-signing method in `RELEASE-PROCESS.md` §3 for manual
   releases — `generate_appcast` is the same tool the Release workflow
   uses, so the manual and automatic paths now produce the same appcast.
+- **2026-11-29 — §1a added: release from a locally built app.** The
+  local path signs with the "TransPeek Self-Signed 100Years"
+  certificate already in the Mac's Keychain (one `codesign` command per
+  build — NOT automatic like CI) and sets the build number with
+  `CURRENT_PROJECT_VERSION=<N>` on the `xcodebuild` command line so
+  Sparkle offers the update. `BUILD_FROM_ZERO.md` updated the same day
+  (§4 pre-release tag, §6 CI behaviour — `[build-app]` gate removed,
+  version read from `Project.swift`).
 
 ## Liên kết
 
 - [Quy trình release](RELEASE-PROCESS.md)
 - [Lộ trình](MASTER_PLAN.md)
 - [Bản đồ docs](STRUCTURE_MAP.md)
+- [Build từ đầu (build local)](BUILD_FROM_ZERO.md)
+- [Ký app local (ngắn)](APP-SIGN-KEY-PERMISSIONS.md)
+- [Ký app local (đầy đủ A–Z)](SELF-SIGNED-CERTIFICATE-GUIDE.md)
