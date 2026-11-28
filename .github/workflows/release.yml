@@ -289,3 +289,19 @@ jobs:
             TransPeek.popclipext.zip
             TransPeek.openclipext.zip
             appcast.xml
+
+      - name: Delete source pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The build just promoted to a stable release no longer needs its
+          # pre-release — delete it so the Releases page keeps only the
+          # newest pre-release plus the stable releases. The tag is the
+          # pre-release tag test.yml created for this Tests run
+          # (v<VERSION>.<RUN_NUMBER>); the Verify step already proved the
+          # app version matches the release version and the build matches
+          # the run number, so this tag is exact. Ignore failure: the
+          # pre-release may already be gone (a branch build never had one).
+          PRE_TAG="v${{ steps.version.outputs.version }}.${{ steps.tested.outputs.run_number }}"
+          echo "Deleting source pre-release $PRE_TAG (if it exists)..."
+          gh release delete "$PRE_TAG" --yes --cleanup-tag 2>/dev/null || echo "No pre-release $PRE_TAG to delete (already gone)."
