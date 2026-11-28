@@ -326,23 +326,23 @@ jobs:
       - name: Bump version for next release
         env:
           GH_TOKEN: ${{ github.token }}
-      run: |
-        # Bump MARKETING_VERSION to the next patch version after a
-        # successful release, so the version can never be left stale.
-        # The next version is the patch bump of the version just
-        # released (e.g. 0.1.14 -> 0.1.15). If a minor/major bump is
-        # wanted instead, edit Project.swift by hand afterwards.
-        # Uses the just-released version (not the latest published
-        # tag): the new release is still a draft here, so querying
-        # the latest published tag would give the PREVIOUS version.
-        VERSION="${{ steps.version.outputs.version }}"
-        NEXT=$(echo "$VERSION" | awk -F. '{print $1"."$2"."$3+1}')
-        echo "Bumping version $VERSION -> $NEXT"
-        ESCAPED_VERSION=$(echo "$VERSION" | sed 's/\./\\./g')
-        sed -i '' "s/\"MARKETING_VERSION\": \"$ESCAPED_VERSION\"/\"MARKETING_VERSION\": \"$NEXT\"/" Project.swift
-        grep -q "\"MARKETING_VERSION\": \"$NEXT\"" Project.swift || { echo "::error::Failed to bump MARKETING_VERSION in Project.swift"; exit 1; }
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.githubusercontent.com"
-        git add Project.swift
-        git commit -m "chore: bump version to $NEXT after release v$VERSION"
-        git push origin HEAD:main
+        run: |
+          # Bump MARKETING_VERSION to the next patch version after a
+          # successful release, so the version can never be left stale.
+          # The next version is the patch bump of the version just
+          # released (e.g. 0.1.14 -> 0.1.15). If a minor/major bump is
+          # wanted instead, edit Project.swift by hand afterwards.
+          # Uses the just-released version (not the latest published
+          # tag): the new release is still a draft here, so querying
+          # the latest published tag would give the PREVIOUS version.
+          VERSION="${{ steps.version.outputs.version }}"
+          NEXT=$(echo "$VERSION" | awk -F. '{print $1"."$2"."$3+1}')
+          echo "Bumping version $VERSION -> $NEXT"
+          ESCAPED_VERSION=$(echo "$VERSION" | sed 's/\./\\./g')
+          sed -i '' "s/\"MARKETING_VERSION\": \"$ESCAPED_VERSION\"/\"MARKETING_VERSION\": \"$NEXT\"/" Project.swift
+          grep -q "\"MARKETING_VERSION\": \"$NEXT\"" Project.swift || { echo "::error::Failed to bump MARKETING_VERSION in Project.swift"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.githubusercontent.com"
+          git add Project.swift
+          git commit -m "chore: bump version to $NEXT after release v$VERSION"
+          git push origin HEAD:main
