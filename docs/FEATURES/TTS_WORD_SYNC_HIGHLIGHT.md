@@ -71,12 +71,15 @@ Cách làm (mac):
 
 Đánh giá 4 mục trong báo cáo SwiftRead (`docs/RESEARCH/tts-speechify-naturalreader/swiftread-apk-read-tts-report.md` §11.10) đối chiếu code hiện tại — kết luận: **nối tiếp được, không đập đi xây lại**, trừ mục (2) trên trang là không áp dụng. Đánh giá riêng 2 ngữ cảnh: trên trang (ngoài reader, không có timer WPM, giọng là đồng hồ) và trong reader (Full/Lite, có timer WPM RSVP).
 
+**CHỐT theo hướng SwiftRead (Manh 2026-11-29 14:33):** triển khai hết được — mục (1), (4), (5) chung cho cả trên trang lẫn trong reader; mục (2) chỉ trong reader khi có cloud, không bao giờ trên trang; mục (6) tạm khoá (xem dưới).
+
 - **(1) WordPlayer 1 interface + 2 driver — TIẾP TỤC cả 2 nơi.** Trên trang: bọc driver TTS hiện có bằng interface + con trỏ token, không cần driver visual. Trong reader: thống nhất 2 clock đã có (TTS + timer WPM) dưới 1 interface + 1 con trỏ chung. Lỗi "Full đọc ngắt từng từ" đã hết trên main (1 utterance liền mạch từ 21/11) nên mục này chỉ còn là thống nhất interface, không phải sửa audio.
 - **(2) Part + timepoints — trên trang KHÔNG ÁP DỤNG** (text AX live không tổng hợp trước được); **trong reader TIẾP TỤC** (on-device không cần; thêm cloud thì viết thêm đường audio part bên cạnh đường utterance hiện có).
 - **(4) Tokenize trước, map chỉ số token — TIẾP TỤC cả 2 nơi.** Trên trang: mở rộng splitter câu/cụm có sẵn thành tokenizer từ + map. Trong reader: đã có 80% (word index đã chính là token index), chỉ cần gom thành 1 `TokenIndexMap` thống nhất.
 - **(5) Cloud hay on-device — TIẾP TỤC cả 2 nơi.** Abstraction provider đã có; Apple `willSpeakRange` đang chạy. Cloud chỉ là 1 provider mới.
 - **Làm 1 lần trên main rồi copy nguyên sang nhánh**, chỉ đổi đúng default toggle Show + màu mặc định + default `LineFollows` trong `Constants.swift` + `HighlightColors.swift` (không phải tham số AppDelegate — cả 2 bên đều gọi `ReadingIndicatorOverlay()` không tham số).
-- **Triển khai sau reset tuần (Manh 2026-11-29):** đợi reset limit tuần (thứ Hai 2026-11-30 02:58) rồi tạo nhánh mới và làm theo hướng này. (Mục (6) bấm vào từ thì nhảy tới từ đó — đã chốt không làm trong reader.)
+- **Triển khai sau reset tuần (Manh 2026-11-29):** đợi reset limit tuần (thứ Hai 2026-11-30 02:58) rồi tạo nhánh `feature/wordplayer-tokenize` và làm theo thứ tự: (1) tokenize + map chỉ số token (nền móng) → (2) WordPlayer (1 protocol + 1 con trỏ `currentTokenIdx` chung) → (3) highlight chạy theo từng từ trong reader + resume đọc tiếp từ đúng từ đã dừng (thay vì đầu slide).
+- **(6) Bấm vào từ thì nhảy tới từ đó — TẠM KHOÁ (Manh 2026-11-29 16:11):** click vào từ KHÔNG được tua/nhảy và KHÔNG được đổi thanh seek — click vào từ vẫn để tra từ (dịch/từ điển) như hiện tại. Khoá tạm, mở lại khi nào chốt riêng. (Trước đó đã chốt không làm trong reader.)
 
 ### Quy tắc chi phí cloud — đừng xài phí tiền user (BYOK)
 
