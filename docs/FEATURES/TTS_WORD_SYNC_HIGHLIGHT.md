@@ -83,6 +83,17 @@ Cách làm (mac):
 - **Triển khai sau reset tuần (Manh 2026-11-29):** đợi reset limit tuần (thứ Hai 2026-11-30 02:58) rồi tạo nhánh `feature/wordplayer-tokenize` và làm theo thứ tự: (1) tokenize + map chỉ số token (nền móng) → (2) WordPlayer (1 protocol + 1 con trỏ `currentTokenIdx` chung) → (3) highlight chạy theo từng từ trong reader + resume đọc tiếp từ đúng từ đã dừng (thay vì đầu slide).
 - **(6) Bấm vào từ thì nhảy tới từ đó — TẠM KHOÁ (Manh 2026-11-29 16:11):** click vào từ KHÔNG được tua/nhảy và KHÔNG được đổi thanh seek — click vào từ vẫn để tra từ (dịch/từ điển) như hiện tại. Khoá tạm, mở lại khi nào chốt riêng. (Trước đó đã chốt không làm trong reader.)
 
+### Auto-switch language — tự chuyển giọng theo ngôn ngữ trong context (Manh 2026-11-29 20:22, thêm vào plan)
+
+- **Vấn đề:** context (1 đoạn văn) chứa 2 ngôn ngữ thì giọng phải tự chuyển theo từng đoạn — vd Manh cần English + Vietnamese. Nhưng cặp EN–VI mà ghi cứng vào code thì user nước khác không dùng được (vi phạm quy tắc không hardcode 2026-11-16).
+- **Cách chung (không hardcode):** user chọn tập ngôn ngữ mình nghe trong Settings (mặc định: **English + ngôn ngữ hệ thống** — vd máy Manh: EN + VI; máy user Pháp: EN + FR; đổi được trong Settings). Mỗi đoạn trong context được nhận diện ngôn ngữ, rồi TTS driver chuyển giọng theo ngôn ngữ của đoạn đó.
+- **Mặc định 1 ngôn ngữ là English (Manh 2026-11-29 20:22):** English là ngôn ngữ gốc của app + ngôn ngữ phổ biến nhất, nên làm fallback mặc định (đoạn nào nhận diện không chắc thì đọc bằng giọng English). Mặc định chứ không ghi cứng — user đổi được trong Settings.
+- **Nhận diện (mac, đã tra Apple docs):** `NLLanguageRecognizer` (framework NaturalLanguage, macOS 10.14+) — `processString(_:)` + `dominantLanguage` / `languageHypotheses(withMaximum:)`; giới hạn tập ứng viên bằng `languageConstraints` (= tập ngôn ngữ user đã chọn) và gợi ý bằng `languageHints` để đoạn ngắn vẫn nhận diện đúng. Lưu ý theo Apple docs: đoạn càng dài càng chính xác, đoạn chỉ vài từ thì độ chính xác thấp — nên đoạn quá ngắn (vd 1–2 từ, tên riêng, từ mượn) thì KHÔNG chuyển giọng, giữ giọng hiện tại.
+- **Chuyển giọng = chia utterance theo đoạn:** mac `AVSpeechSynthesizer` 1 utterance chỉ mang 1 giọng — nên TTS driver xếp 1 utterance cho mỗi đoạn, mỗi utterance dùng giọng của ngôn ngữ đoạn đó. Nhờ `TokenIndexMap` (bước 1) đã biết ranh giới đoạn + ngôn ngữ từng đoạn nên driver chỉ việc đổi giọng ở ranh giới.
+- **Phạm vi:** nằm trong TTS driver chung nên chạy ở cả 2 nơi — trên trang (click-to-listen + đọc nối tiếp) và trong reader (Full/Lite). Đây chính là engine cho control "autoswitch voice nhận diện 2 ngôn ngữ" đã nêu trong `SPEECH_PLAYER.md` §1 (panel nhanh trên indicator).
+- **Windows:** chưa có cơ chế nhận diện tương đương đã kiểm chứng — chat Windows kiểm chứng cơ chế detection của mình (không đoán tên API), nguyên tắc chung giữ nguyên (tập ngôn ngữ user chọn + fallback English + không chuyển giọng với đoạn quá ngắn).
+- **Thứ tự làm:** sau bước 3 (WordPlayer + highlight từng từ + resume), vì cần `TokenIndexMap` + TTS driver đã thống nhất rồi mới gắn auto-switch lên trên.
+
 ### Quy tắc chi phí cloud — đừng xài phí tiền user (BYOK)
 
 - Cloud TTS là Pro, BYOK: user nhập API key của họ (vd Azure), **Azure tự tính và tự thu tiền user trực tiếp** — app không thấy hóa đơn, không thu tiền API, nên **app KHÔNG cần tính token/phí**. App chỉ cần: chỗ nhập key (lưu vào Keychain), gọi API bằng key đó, và báo lỗi rõ khi key sai / hết quota / mất mạng.
