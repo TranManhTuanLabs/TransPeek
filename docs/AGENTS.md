@@ -9,6 +9,7 @@
 - **Làm local hết tới cuối Phase/milestone lớn rồi mới đẩy lên GitHub MỘT đợt**,
   không đẩy lẻ từng file giữa chừng.
 - **Đẩy các file liên quan GỘP 1 COMMIT**, không đẩy từng file qua web editor.
+- **Tách bước rủi ro vs gộp sửa độc lập (Manh 2026-11-29 22:18, áp dụng mọi repo):** 2 quy tắc ngược nhau, dùng đúng chỗ — (1) SỬA NHỎ ĐỘC LẬP thì GỘP 1 commit + 1 run CI + 1 lượt test (đỡ tốn CI, quy tắc "lẻ gộp"); (2) VIỆC RỦI RO, BƯỚC SAU DỰA BƯỚC TRƯỚC thì TÁCH từng bước nhỏ, mỗi bước 1 commit riêng — để CI đỏ thì biết đúng bước nào hỏng, revert được đúng bước đó mà giữ phần ngon, không phải mò cả diff hay làm lại từ đầu. Ví dụ: WordPlayer tách 4-5 bước (interface+player → nối timer → nối loa → resume đúng từ → dọn code trùng); còn TokenIndexMap (code mới, không đổi hành vi) thì 1 commit là đủ. Đổi lại là tốn thêm vài lượt CI — đáng giá khi đụng code đang chạy ngon.
 - **Commit chỉ sửa docs (`docs/**`, `*.md`) KHÔNG trigger CI** (do `paths-ignore`).
 - **Local phải đồng bộ mới nhất theo main trước khi đẩy** — tránh dùng code cũ.
 - Sau mỗi lần đẩy, **tự theo dõi run CI mới nhất tới khi kết luận**, rồi báo kết quả.
