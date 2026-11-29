@@ -69,7 +69,9 @@ Cách làm (mac):
 
 ## 7. Hướng SwiftRead — đánh giá + quy tắc chi phí cloud (Manh 2026-11-29)
 
-Đánh giá 4 mục trong báo cáo SwiftRead (`docs/RESEARCH/tts-speechify-naturalreader/swiftread-apk-read-tts-report.md` §11.10) đối chiếu code hiện tại — kết luận: **nối tiếp được, không đập đi xây lại**, trừ mục (2) trên trang là không áp dụng. Đánh giá riêng 2 ngữ cảnh: trên trang (ngoài reader, không có timer WPM, giọng là đồng hồ) và trong reader (Full/Lite, có timer WPM RSVP).
+Đánh giá 4 mục trong báo cáo SwiftRead (`docs/RESEARCH/tts-speechify-naturalreader/swiftread-apk-read-tts-report.md` §11.10) đối chiếu code hiện tại — kết luận: **nối tiếp được, không đập đi xây lại**, trừ mục (2) trên trang là không áp dụng. Đánh giá riêng 2 ngữ cảnh: trên trang (ngoài reader, giọng là đồng hồ) và trong reader (Full/Lite, có timer WPM RSVP).
+
+**Lưu ý (Manh 2026-11-29 16:16): "trên trang không có timer WPM" KHÔNG có nghĩa là trên trang không chỉnh được tốc độ đọc.** Trên trang không có timer WPM kiểu RSVP (đồng hồ đếm từ để nhảy slide), nhưng **tốc độ giọng vẫn chỉnh được** — qua panel nhanh trên indicator (1x/1.2x/1.5x/2x, xem `SPEECH_PLAYER.md` §1) và Settings → TTS. Vì giọng là đồng hồ nên đổi tốc độ giọng thì cả giọng lẫn highlight đều chạy nhanh/chậm theo. Điểm khác thật giữa 2 nơi là **đồng hồ dẫn dắt** (giọng vs timer WPM), không phải có/không có chỉnh tốc độ — nên 2 ngữ cảnh vẫn đánh giá riêng, không gộp làm 1.
 
 **CHỐT theo hướng SwiftRead (Manh 2026-11-29 14:33):** triển khai hết được — mục (1), (4), (5) chung cho cả trên trang lẫn trong reader; mục (2) chỉ trong reader khi có cloud, không bao giờ trên trang; mục (6) tạm khoá (xem dưới).
 
