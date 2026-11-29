@@ -94,6 +94,20 @@ Cách làm (mac):
 - **Phạm vi:** nằm trong TTS driver chung nên chạy ở cả 2 nơi — trên trang (click-to-listen + đọc nối tiếp) và trong reader (Full/Lite). Đây chính là engine cho control "autoswitch voice nhận diện 2 ngôn ngữ" đã nêu trong `SPEECH_PLAYER.md` §1 (panel nhanh trên indicator).
 - **Windows:** chưa có cơ chế nhận diện tương đương đã kiểm chứng — chat Windows kiểm chứng cơ chế detection của mình (không đoán tên API), nguyên tắc chung giữ nguyên (tập ngôn ngữ user chọn + fallback English + không chuyển giọng với đoạn quá ngắn).
 - **Thứ tự làm:** sau bước 3 (WordPlayer + highlight từng từ + resume), vì cần `TokenIndexMap` + TTS driver đã thống nhất rồi mới gắn auto-switch lên trên.
+- **Nguyên tắc chung (Manh 2026-11-29 21:03): TTS speak theo ngôn ngữ trong context, switch giọng cho đúng.** Giọng đi theo text đang đọc, không đi theo 1 ngôn ngữ cố định:
+  - Context trộn EN + VI trong câu → nhận diện từng đoạn + auto-switch.
+  - Context chỉ EN → speak đúng giọng EN (không cần switch).
+  - Context chỉ VI → speak đúng giọng VI (không cần switch).
+- **Trường hợp cụ thể (context EN+VI, target VI):**
+
+  | # | Source | System | Tập TTS mặc định | Đọc text gốc (trộn EN+VI) | Đọc bản dịch |
+  |---|---|---|---|---|---|
+  | 1 | Auto (thường dùng nhất) | EN | {EN, VI} | Nhận diện từng đoạn, giới hạn {EN, VI} | Giọng VI theo target |
+  | 2 | English (chọn thẳng) | EN | {EN, VI} | Bắt đầu giọng EN + gợi ý EN; đoạn nào chắc là VI thì chuyển VI, hết đoạn VI thì về EN | Giọng VI |
+  | 3 | Auto | VI | {EN, VI} | Như case 1 | Giọng VI |
+  | 4 | English | VI | {EN, VI} | Như case 2 | Giọng VI |
+
+  Tập TTS = {English (fallback)} ∪ {ngôn ngữ hệ thống} ∪ {source nếu chọn thẳng} ∪ {target}, bỏ trùng — không ghi cứng cặp nào. System EN hay VI đều ra {EN, VI} trong ví dụ này vì VI đã có trong target. Nhận diện chỉ chạy khi cần (source Auto hoặc text trộn 2 ngôn ngữ); đoạn quá ngắn hoặc nhận diện không chắc thì không chuyển giọng, giữ giọng hiện tại.
 
 ### Quy tắc chi phí cloud — đừng xài phí tiền user (BYOK)
 
