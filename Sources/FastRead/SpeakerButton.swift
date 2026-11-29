@@ -65,17 +65,28 @@ struct SpeakerButton: View {
             // button (it sits above it), so the button stays clickable.
             .overlay(alignment: .bottom) {
                 if showingVoicePicker {
-                    voicePickerContent
-                        .onHover { hovering in
-                            isHoveringPopover = hovering
-                            updateVoicePickerVisibility()
-                        }
-                        // Above the button (the control rows sit at the
-                        // bottom, so below would fall off the window).
-                        // The picker's bottom edge sits just above the
-                        // button's top edge; it grows upward, never over
-                        // the button, so the button stays clickable.
-                        .offset(y: -40)
+                    // Above the button (the control rows sit at the
+                    // bottom, so below would fall off the window).
+                    // The picker's bottom edge sits just above the
+                    // button's top edge; it grows upward, never over
+                    // the button, so the button stays clickable.
+                    // Lifted by a 40pt Spacer via LAYOUT, not .offset
+                    // (Manh 2026-11-29): .offset moved the visible
+                    // picker but left its hit area a row above it in
+                    // the Lite panel — only the Speed picker's top
+                    // edge was clickable. Layout keeps the hit area
+                    // exactly on the visible picker. The Spacer is
+                    // transparent and takes no hits, so the button
+                    // stays clickable through it.
+                    VStack(spacing: 0) {
+                        voicePickerContent
+                            .onHover { hovering in
+                                isHoveringPopover = hovering
+                                updateVoicePickerVisibility()
+                            }
+                        Spacer()
+                            .frame(height: 40)
+                    }
                 }
             }
         }
