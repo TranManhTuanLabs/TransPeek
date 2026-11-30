@@ -46,6 +46,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// the float icon — the icon keeps its own lifecycle and never shows
     /// playback state.
     var speakIndicatorController: SpeakIndicatorController!
+    /// Esc stops on-page speaking (Manh 2026-11-30): while a session
+    /// is live and the app being read is frontmost, Esc stops it and
+    /// hides the indicator. Installed once, lives for the app lifetime.
+    var speakEscapeShortcut: SpeakEscapeShortcut!
     /// Alternative icon (Manh 2026-11-21): a fake float icon for text
     /// selected inside Fast Read. A separate path from the real float
     /// icon — it does not touch that logic; it only delegates hover
@@ -231,6 +235,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         continuousSpeakController.onSessionEnded = { [weak self] in
             self?.focusTimerStore.onPageListenEnded()
         }
+        // Esc stops on-page speaking (Manh 2026-11-30): install the
+        // global Esc monitor once — it only acts while a session is
+        // live and the app being read is frontmost.
+        speakEscapeShortcut = SpeakEscapeShortcut(controller: continuousSpeakController)
+        speakEscapeShortcut.start()
         setupAlternativeIcon()
         // Apply dock visibility — always set explicitly because macOS may cache
         // .regular from a previous session, ignoring LSUIElement on relaunch.
