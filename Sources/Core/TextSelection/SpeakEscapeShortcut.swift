@@ -37,15 +37,19 @@ final class SpeakEscapeShortcut {
     }
 
     /// Esc pressed: stop the session only when the condition holds.
+    /// The controller is @MainActor, so the check hops there (the
+    /// monitor's closure is nonisolated and cannot read it directly).
     private func handleEscape() {
-        guard let controller else { return }
-        guard Self.shouldStop(
-            isActive: controller.isActive,
-            speakingAppBundleID: controller.speakingAppBundleID,
-            frontmostAppBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
-            appBundleID: Bundle.main.bundleIdentifier
-        ) else { return }
-        controller.stop()
+        Task { @MainActor [weak self] in
+            guard let self, let controller = self.controller else { return }
+            guard Self.shouldStop(
+                isActive: controller.isActive,
+                speakingAppBundleID: controller.speakingAppBundleID,
+                frontmostAppBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+                appBundleID: Bundle.main.bundleIdentifier
+            ) else { return }
+            controller.stop()
+        }
     }
 
     /// Pure stop condition (testable without a real monitor):
