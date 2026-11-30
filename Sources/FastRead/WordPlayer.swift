@@ -74,7 +74,11 @@ final class WordPlayer {
             self?.advance(to: index)
         }
         driver.play(from: currentTokenIdx)
-        isPlaying = true
+        // Mirror the driver's real state: a driver may refuse to
+        // start (the WPM driver at the last unit has nothing to
+        // advance to), so the player is only playing when the
+        // driver actually is — never "playing" with a dead driver.
+        isPlaying = driver.isPlaying
     }
 
     /// Pause, keeping the cursor where it stopped. The next `play`
