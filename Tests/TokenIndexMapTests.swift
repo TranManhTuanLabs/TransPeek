@@ -62,16 +62,30 @@ final class TokenIndexMapTests: XCTestCase {
     }
 
     func testLinesMatchViewModel() {
-        let texts = [
-            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen",
-            "one two three\nfour five six",
-            "First line here.\n\nSecond para one two three four five six seven eight nine ten eleven twelve thirteen.",
+        // Expected lines computed by hand from the Style 2 rule
+        // (a paragraph splits on every newline; a line holds at
+        // most 12 words). No call to `RSVPViewModel.lines` here:
+        // it is MainActor-isolated and a plain test cannot call it
+        // — that call was the Tests #424 compile error.
+        let cases: [(text: String, lines: [String])] = [
+            (
+                "one two three four five six seven eight nine ten eleven twelve thirteen fourteen",
+                ["one two three four five six seven eight nine ten eleven twelve", "thirteen fourteen"]
+            ),
+            (
+                "one two three\nfour five six",
+                ["one two three", "four five six"]
+            ),
+            (
+                "First line here.\n\nSecond para one two three four five six seven eight nine ten eleven twelve thirteen.",
+                ["First line here.", "Second para one two three four five six seven eight nine ten", "eleven twelve thirteen."]
+            ),
         ]
-        for text in texts {
+        for (text, expected) in cases {
             let map = TokenIndexMap(text: text)
             XCTAssertEqual(
                 lines(from: map),
-                RSVPViewModel.lines(for: text),
+                expected,
                 "lines differ for: \(text)"
             )
         }
