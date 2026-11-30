@@ -69,7 +69,7 @@ final class TTSDriverTests: XCTestCase {
             return true
         }
         let driver = TTSDriver(coordinator: coordinator, map: map, language: "en", speak: fake)
-        let player = WordPlayer()
+        let player = WordPlayer(map: map)
         var advanced: [Int] = []
         player.onTokenIndexChanged = { advanced.append($0) }
         player.play(with: driver, from: 2)
@@ -93,7 +93,7 @@ final class TTSDriverTests: XCTestCase {
             return true
         }
         let driver = TTSDriver(coordinator: coordinator, map: map, language: "en", speak: fake)
-        let player = WordPlayer()
+        let player = WordPlayer(map: map)
         var advanced: [Int] = []
         player.onTokenIndexChanged = { advanced.append($0) }
         player.play(with: driver, from: 2)
@@ -112,7 +112,7 @@ final class TTSDriverTests: XCTestCase {
             return false
         }
         let driver = TTSDriver(coordinator: coordinator, map: map, language: "en", speak: fake)
-        let player = WordPlayer()
+        let player = WordPlayer(map: map)
         player.play(with: driver, from: 2)
         await fulfillment(of: [started], timeout: 5)
         XCTAssertTrue(player.isPlaying)
@@ -132,7 +132,7 @@ final class TTSDriverTests: XCTestCase {
             return false
         }
         let driver = TTSDriver(coordinator: coordinator, map: map, language: "en", speak: fake)
-        let player = WordPlayer()
+        let player = WordPlayer(map: map)
         player.play(with: driver, from: 2)
         await fulfillment(of: [started], timeout: 5)
         player.stop()
@@ -143,7 +143,7 @@ final class TTSDriverTests: XCTestCase {
     func testEmptyMapDoesNotPlay() {
         let empty = TokenIndexMap(text: "", wpm: 500, chunkSize: 6)
         let driver = TTSDriver(coordinator: coordinator, map: empty, language: "en")
-        let player = WordPlayer()
+        let player = WordPlayer(map: empty)
         player.play(with: driver)
         XCTAssertFalse(player.isPlaying)
     }
