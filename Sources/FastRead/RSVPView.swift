@@ -101,10 +101,19 @@ final class RSVPViewModel: ObservableObject {
                         ? Double(currentSlideIndex) / Double(slideCount - 1) : 0
                 }
                 pause()
+                // Move the cursor to the same fractional position in
+                // the new unit (through the player, so the cursor and
+                // the derived line/slide move together).
                 if readingStyle == .style2 {
-                    style2CurrentLineIndex = Int((Double(style2Lines.count - 1) * oldProgress).rounded())
+                    let lineIndex = Int((Double(style2Lines.count - 1) * oldProgress).rounded())
+                    if tokenMap.lineStartWordIndices.indices.contains(lineIndex) {
+                        player.advance(to: tokenMap.lineStartWordIndices[lineIndex])
+                    }
                 } else {
-                    currentSlideIndex = Int((Double(slideCount - 1) * oldProgress).rounded())
+                    let slideIndex = Int((Double(slideCount - 1) * oldProgress).rounded())
+                    if tokenMap.slideStartWordIndices.indices.contains(slideIndex) {
+                        player.advance(to: tokenMap.slideStartWordIndices[slideIndex])
+                    }
                 }
                 play()
             }
@@ -166,6 +175,17 @@ final class RSVPViewModel: ObservableObject {
     private var playStartDate: Date?
     /// Playing time accumulated over earlier stretches of this read.
     private var accumulatedSeconds: TimeInterval = 0
+    /// The token list for the current text (word-level positions,
+    /// built from the same text/wpm/chunk as the engine).
+    private(set) var tokenMap: TokenIndexMap
+    /// The shared word cursor + driver switcher (2d). The player owns
+    /// the cursor; the view model mirrors it into `currentTokenIdx`
+    /// and derives the slide/line from it.
+    private var player: WordPlayer
+    /// The exact word being read (token index). Stored — the slide
+    /// and the Style 2 line are derived from it through the map,
+    /// so they can never disagree with the word.
+    @Published var currentTokenIdx: Int = 0
 
     init(
         text: String,
@@ -192,6 +212,47 @@ final class RSVPViewModel: ObservableObject {
         self.highlightCurrentLine = highlightCurrentLine
         self.ttsEnabled = ttsEnabled
         self.engine = RSVPEngine(text: text, wpm: wpm, chunkSize: chunkSize)
+        self.tokenMap = TokenIndexMap(text: text, wpm: wpm, chunkSize: chunkSize)
+        self.player = WordPlayer(map: tokenMap)
+        wirePlayer()
+    }
+
+    /// Wire the player's callbacks (2d): cursor moves mirror into
+    /// the view state, and the driver finishing ends the read.
+    private func wirePlayer() {
+        player.onTokenIndexChanged = { [weak self] token in
+            self?.moveCursor(to: token)
+        }
+        player.onFinished = { [weak self] in
+            self?.finishRead()
+        }
+    }
+
+    /// Mirror a cursor move into the view state: the exact word, and
+    /// the slide/line derived from it through the map. The single
+    /// place that sets the position — playback advances, manual seeks
+    /// (via `player.advance`) and rebuild all land here, so the token,
+    /// slide and line can never disagree.
+    private func moveCursor(to token: Int) {
+        let clamped = tokenMap.tokens.isEmpty ? 0 : min(max(token, 0), tokenMap.tokens.count - 1)
+        currentTokenIdx = clamped
+        if let slide = tokenMap.slideIndex(forTokenIndex: clamped) {
+            currentSlideIndex = slide
+        }
+        if let line = tokenMap.lineIndex(forTokenIndex: clamped) {
+            style2CurrentLineIndex = line
+        }
+    }
+
+    /// End the read when the driver finishes on its own (the last
+    /// word spoken / the last unit reached): stop the clock and show
+    /// the completion line, exactly like the old tasks' finish.
+    private func finishRead() {
+        elapsedSeconds = accumulatedSeconds
+            + (playStartDate.map { Date().timeIntervalSince($0) } ?? 0)
+        playStartDate = nil
+        isFinished = true
+        isPlaying = false
     }
 
     /// Reset the reading settings to their defaults (Manh 2026-11-18,
@@ -210,10 +271,29 @@ final class RSVPViewModel: ObservableObject {
 
     var slideCount: Int { engine.slides.count }
 
-    /// Word index (in the full text) of the current slide's first word.
-    var currentWordIndex: Int {
-        guard engine.slides.indices.contains(currentSlideIndex) else { return 0 }
-        return engine.slides[currentSlideIndex].startWordIndex
+    /// Word index (in the full text) of the word currently being read.
+    /// Now the exact word (the token cursor), not the slide's first
+    /// word — so a setting change keeps the exact word, and resume
+    /// starts from it.
+    var currentWordIndex: Int { currentTokenIdx }
+
+    /// Character offset of the current word's ORP pivot within the
+    /// current slide's joined text. Same ORP rule as the engine (the
+    /// word's middle character): the orange pivot follows the word
+    /// being read, not the slide's fixed pivot word. Falls back to
+    /// the slide's pivot when the token is outside the slide.
+    var currentPivotOffset: Int {
+        guard let slide = currentSlide,
+              currentTokenIdx >= slide.startWordIndex,
+              currentTokenIdx < slide.startWordIndex + slide.words.count else {
+            return currentSlide?.pivotOffset ?? 0
+        }
+        let wordInSlide = currentTokenIdx - slide.startWordIndex
+        var offset = 0
+        for i in 0..<wordInSlide {
+            offset += slide.words[i].count + 1 // word + the space after it
+        }
+        return offset + slide.words[wordInSlide].count / 2
     }
 
     var currentSlide: RSVPEngine.Slide? {
@@ -338,53 +418,53 @@ final class RSVPViewModel: ObservableObject {
         // same timer bookkeeping, different unit.
         if readingStyle == .style2 {
             guard !style2Lines.isEmpty else { return }
-            if style2CurrentLineIndex >= style2Lines.count - 1 {
-                style2CurrentLineIndex = 0
-                accumulatedSeconds = 0
-            }
+            // Restart from the first word when the last line is on
+            // screen (a restart is a new reading session, so the
+            // timer resets too). Otherwise resume from the cursor.
+            let restart = style2CurrentLineIndex >= style2Lines.count - 1
+            if restart { accumulatedSeconds = 0 }
             isFinished = false
             isPlaying = true
             playStartDate = Date()
-            startStyle2Playback()
+            startStyle2Playback(from: restart ? 0 : nil)
             return
         }
         guard slideCount > 0 else { return }
         // Restart from the beginning when the last slide is on screen;
         // a restart is a new reading session, so the timer resets too.
-        if currentSlideIndex >= slideCount - 1 {
-            currentSlideIndex = 0
-            accumulatedSeconds = 0
-        }
+        let restart = currentSlideIndex >= slideCount - 1
+        if restart { accumulatedSeconds = 0 }
         isFinished = false
         isPlaying = true
         playStartDate = Date()
-        startPlayback()
+        startPlayback(from: restart ? 0 : nil)
     }
 
-    /// Start the playback task for the current mode (Manh 2026-11-21,
-    /// CI314 fix): the TTS-driven task when the speaker is on and a
-    /// coordinator is wired, otherwise the WPM timer task (unchanged).
-    /// Centralised here so every play() path — Play button, Space,
-    /// auto-play, restart, seek, style switch — picks the right clock.
-    /// The word-sync read-along also needs the Pro gate (§ ProGate):
-    /// when it is off, the read stays silent (WPM timer) even with the
-    /// speaker on.
-    private func startPlayback() {
-        if ttsEnabled, ttsCoordinator != nil, ProGate.wordSyncEnabled {
-            startTTSPlaybackTask()
+    /// Start playback through the player (2d): pick the driver for the
+    /// current mode (TTS voice or WPM timer) and let it advance the
+    /// shared cursor. Resume is just `play` with no `from` — the
+    /// player continues from the exact word it stopped at. A restart
+    /// passes `from: 0`.
+    private func startPlayback(from tokenIndex: Int? = nil) {
+        let driver: WordPlayerDriver
+        if ttsEnabled, let coordinator = ttsCoordinator, ProGate.wordSyncEnabled {
+            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage)
         } else {
-            startPlaybackTask()
+            driver = WPMDriver(engine: engine, map: tokenMap, unit: .slide)
         }
+        player.play(with: driver, from: tokenIndex)
     }
 
     /// Style 2 version of startPlayback(): same routing, but the unit
-    /// is a line, so the TTS-driven task speaks lines, not slides.
-    private func startStyle2Playback() {
-        if ttsEnabled, ttsCoordinator != nil, ProGate.wordSyncEnabled {
-            startStyle2TTSPlaybackTask()
+    /// is a line, so the WPM driver steps lines, not slides.
+    private func startStyle2Playback(from tokenIndex: Int? = nil) {
+        let driver: WordPlayerDriver
+        if ttsEnabled, let coordinator = ttsCoordinator, ProGate.wordSyncEnabled {
+            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage)
         } else {
-            startStyle2PlaybackTask()
+            driver = WPMDriver(engine: engine, map: tokenMap, unit: .line)
         }
+        player.play(with: driver, from: tokenIndex)
     }
 
     /// Toggle TTS (speech) for this read (Manh 2026-11-21, CI314 fix):
@@ -410,14 +490,10 @@ final class RSVPViewModel: ObservableObject {
     func pause() {
         bankElapsedTime()
         isPlaying = false
-        playbackTask?.cancel()
-        playbackTask = nil
-        // Stop read-along speech, but only if this read owns it (TTS
-        // is on) — otherwise a pause here would cut off speech started
-        // elsewhere (e.g. the translate tab's auto-play).
-        if ttsEnabled {
-            ttsCoordinator?.stop()
-        }
+        // The driver stops its own work: the TTS driver stops the
+        // utterance (so no explicit coordinator stop here), the WPM
+        // driver cancels its timer. The cursor stays where it stopped.
+        player.pause()
     }
 
     /// Bank the elapsed playing time into accumulatedSeconds (the clock
@@ -441,7 +517,9 @@ final class RSVPViewModel: ObservableObject {
         if readingStyle == .style2 {
             guard !style2Lines.isEmpty else { return }
             pause()
-            style2CurrentLineIndex = 0
+            // Back to the first word (through the player, so the
+            // cursor and the derived line move together).
+            player.advance(to: 0)
             accumulatedSeconds = 0
             isFinished = false
             play()
@@ -449,7 +527,7 @@ final class RSVPViewModel: ObservableObject {
         }
         guard slideCount > 0 else { return }
         pause()
-        currentSlideIndex = 0
+        player.advance(to: 0)
         accumulatedSeconds = 0
         isFinished = false
         play()
@@ -457,18 +535,27 @@ final class RSVPViewModel: ObservableObject {
 
     func stepForward() {
         // Style 2: step one line forward instead of one slide.
+        // The seek goes through the player, so the cursor and the
+        // derived line move together and a later play() resumes
+        // from the stepped-to word.
         if readingStyle == .style2 {
             pause()
             isFinished = false
             if style2CurrentLineIndex < style2Lines.count - 1 {
-                style2CurrentLineIndex += 1
+                let next = style2CurrentLineIndex + 1
+                if tokenMap.lineStartWordIndices.indices.contains(next) {
+                    player.advance(to: tokenMap.lineStartWordIndices[next])
+                }
             }
             return
         }
         pause()
         isFinished = false
         if currentSlideIndex < slideCount - 1 {
-            currentSlideIndex += 1
+            let next = currentSlideIndex + 1
+            if tokenMap.slideStartWordIndices.indices.contains(next) {
+                player.advance(to: tokenMap.slideStartWordIndices[next])
+            }
         }
     }
 
@@ -478,14 +565,20 @@ final class RSVPViewModel: ObservableObject {
             pause()
             isFinished = false
             if style2CurrentLineIndex > 0 {
-                style2CurrentLineIndex -= 1
+                let prev = style2CurrentLineIndex - 1
+                if tokenMap.lineStartWordIndices.indices.contains(prev) {
+                    player.advance(to: tokenMap.lineStartWordIndices[prev])
+                }
             }
             return
         }
         pause()
         isFinished = false
         if currentSlideIndex > 0 {
-            currentSlideIndex -= 1
+            let prev = currentSlideIndex - 1
+            if tokenMap.slideStartWordIndices.indices.contains(prev) {
+                player.advance(to: tokenMap.slideStartWordIndices[prev])
+            }
         }
     }
 
@@ -498,7 +591,10 @@ final class RSVPViewModel: ObservableObject {
             pause()
             isFinished = false
             let clamped = max(0, min(1, fraction))
-            style2CurrentLineIndex = Int((Double(style2Lines.count - 1) * clamped).rounded())
+            let lineIndex = Int((Double(style2Lines.count - 1) * clamped).rounded())
+            if tokenMap.lineStartWordIndices.indices.contains(lineIndex) {
+                player.advance(to: tokenMap.lineStartWordIndices[lineIndex])
+            }
             if wasPlaying { play() }
             return
         }
@@ -506,7 +602,10 @@ final class RSVPViewModel: ObservableObject {
         pause()
         isFinished = false
         let clamped = max(0, min(1, fraction))
-        currentSlideIndex = Int((Double(slideCount - 1) * clamped).rounded())
+        let slideIndex = Int((Double(slideCount - 1) * clamped).rounded())
+        if tokenMap.slideStartWordIndices.indices.contains(slideIndex) {
+            player.advance(to: tokenMap.slideStartWordIndices[slideIndex])
+        }
         if wasPlaying { play() }
     }
 
@@ -532,13 +631,18 @@ final class RSVPViewModel: ObservableObject {
             let slide = engine.slides[index]
             if let lastWord = slide.words.last,
                let last = lastWord.last, last == "." || last == "!" || last == "?" {
-                currentSlideIndex = index
+                if tokenMap.slideStartWordIndices.indices.contains(index) {
+                    player.advance(to: tokenMap.slideStartWordIndices[index])
+                }
                 return
             }
             index += step
         }
         // No sentence end found: go to the start/end.
-        currentSlideIndex = forward ? slideCount - 1 : 0
+        let target = forward ? slideCount - 1 : 0
+        if tokenMap.slideStartWordIndices.indices.contains(target) {
+            player.advance(to: tokenMap.slideStartWordIndices[target])
+        }
     }
 
     private func startPlaybackTask() {
@@ -821,13 +925,17 @@ final class RSVPViewModel: ObservableObject {
 
     /// Rebuild the engine after a setting change, keeping the reading
     /// position at the same word (so a WPM/chunk change mid-read does not
-    /// jump the reader back to the start).
+    /// jump the reader back to the start). The map and the player are
+    /// rebuilt on the new settings too, keeping the exact token.
     private func rebuildEngine(keepingWordAt wordIndex: Int) {
         let wasPlaying = isPlaying
         pause()
         engine = RSVPEngine(text: text, wpm: wpm, chunkSize: chunkSize)
-        // Find the slide containing this word.
-        currentSlideIndex = engine.slides.lastIndex(where: { $0.startWordIndex <= wordIndex }) ?? 0
+        tokenMap = TokenIndexMap(text: text, wpm: wpm, chunkSize: chunkSize)
+        let kept = tokenMap.tokens.isEmpty ? 0 : min(max(wordIndex, 0), tokenMap.tokens.count - 1)
+        player = WordPlayer(map: tokenMap, startTokenIndex: kept)
+        wirePlayer()
+        moveCursor(to: kept)
         if wasPlaying { play() }
     }
 }
@@ -1268,7 +1376,10 @@ struct RSVPView: View {
             let pivotX = geo.size.width * 0.35
             let font = Font.system(size: fontSize, weight: .medium)
             let joined = slide.joinedText
-            let pivotOffset = slide.pivotOffset
+            // The pivot follows the word being read (2d): the orange
+            // character jumps word by word inside the slide, instead
+            // of staying on the slide's fixed pivot word.
+            let pivotOffset = viewModel.currentPivotOffset
             let before = String(joined.prefix(pivotOffset))
             let pivotChar = pivotOffset < joined.count
                 ? String(joined[joined.index(joined.startIndex, offsetBy: pivotOffset)])
