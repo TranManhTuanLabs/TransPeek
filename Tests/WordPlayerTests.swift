@@ -4,12 +4,16 @@ import XCTest
 /// Tests for `WordPlayer` (SwiftRead direction, step 2a): the shared
 /// word cursor + driver switcher, driven by a fake driver so the
 /// player logic is verified before any real driver exists.
+/// @MainActor (step 2b-1): the player + driver protocol are
+/// @MainActor, so the tests run on the main actor too.
+@MainActor
 final class WordPlayerTests: XCTestCase {
     /// A stand-in driver: records what the player asked it to do
     /// and lets the test pretend the word advanced.
+    @MainActor
     final class FakeDriver: WordPlayerDriver {
         var isPlaying = false
-        var onAdvance: ((Int) -> Void)?
+        var onAdvance: (@MainActor (Int) -> Void)?
         var playedFrom: Int?
         var playCount = 0
         var pauseCount = 0

@@ -12,13 +12,17 @@ import Foundation
 /// This step is the interface + the player only. No driver exists
 /// yet and nothing in the app uses it — the real drivers (TTS +
 /// WPM adapters) and the ViewModel wiring come in later steps.
-/// The player is plain logic (not MainActor-isolated), like
-/// `RSVPEngine` and `TokenIndexMap`, so tests can drive it directly.
+/// The player is @MainActor (step 2b-1): the drivers run async
+/// work (a timer task, a speech delegate) and the cursor is shared
+/// with the @MainActor ViewModel, so the player and its drivers all
+/// live on the main actor — Swift 6 forbids a plain driver from
+/// capturing itself in a Task. Tests are @MainActor too.
+@MainActor
 protocol WordPlayerDriver: AnyObject {
     /// True while this driver is advancing the cursor.
     var isPlaying: Bool { get }
     /// Called by the driver when the word changes (token index).
-    var onAdvance: ((Int) -> Void)? { get set }
+    var onAdvance: (@MainActor (Int) -> Void)? { get set }
     /// Start advancing from `tokenIndex`.
     func play(from tokenIndex: Int)
     /// Pause, keeping the driver's position.
@@ -29,6 +33,7 @@ protocol WordPlayerDriver: AnyObject {
 
 /// The shared word cursor + driver switcher. One player per read,
 /// built from the read's `TokenIndexMap`.
+@MainActor
 final class WordPlayer {
     /// The token list this player reads.
     let map: TokenIndexMap
@@ -39,7 +44,7 @@ final class WordPlayer {
     /// True while a driver is advancing the cursor.
     private(set) var isPlaying: Bool = false
     /// Fired whenever the cursor moves (word changed).
-    var onTokenIndexChanged: ((Int) -> Void)?
+    var onTokenIndexChanged: (@MainActor (Int) -> Void)?
 
     private var driver: WordPlayerDriver?
 
