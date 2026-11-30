@@ -15,7 +15,10 @@ final class TTSDriverTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        coordinator = TTSCoordinator(registry: TTSProviderRegistry(providers: []))
+        // A registry needs at least one provider (its init has a
+        // precondition) — the built-in Apple provider. The tests
+        // inject a fake speak, so it never actually speaks.
+        coordinator = TTSCoordinator(registry: TTSProviderRegistry.builtIn())
         map = TokenIndexMap(text: "Hello world, this is a test.", wpm: 500, chunkSize: 6)
     }
 
