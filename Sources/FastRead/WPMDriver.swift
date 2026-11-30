@@ -4,12 +4,10 @@ import Foundation
 /// the timer is the clock. It steps the cursor one unit at a time
 /// at the reading pace — a slide (Style 1) or a line (Style 2) — and
 /// reports the first token of each new unit, so the player (and the
-/// reader) move unit by unit. The delays match the ViewModel's two
-/// timer tasks exactly: a slide stays for the engine's `delayMs`,
-/// a line stays for its words / WPM (the same formula as
-/// `startStyle2PlaybackTask`). The player owns the cursor; this
-/// driver only steps it. Nothing in the app uses it yet — the
-/// ViewModel wiring comes in a later step.
+/// reader) move unit by unit. The delays match the old ViewModel
+/// timer tasks: a slide stays for the engine's `delayMs`, a line
+/// stays for its words / WPM. The player owns the cursor; this
+/// driver only steps it. Wired into `RSVPViewModel` since step 2d.
 @MainActor
 final class WPMDriver: WordPlayerDriver {
     /// The unit this driver steps: a slide (Style 1) or a line
