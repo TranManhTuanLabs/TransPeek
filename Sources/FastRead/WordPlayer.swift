@@ -23,6 +23,10 @@ protocol WordPlayerDriver: AnyObject {
     var isPlaying: Bool { get }
     /// Called by the driver when the word changes (token index).
     var onAdvance: (@MainActor (Int) -> Void)? { get set }
+    /// Called by the driver when it stops on its own (the utterance
+    /// ends, or the timer reaches the last unit). Not called for
+    /// pause/stop — the player knows about those.
+    var onFinished: (@MainActor () -> Void)? { get set }
     /// Start advancing from `tokenIndex`.
     func play(from tokenIndex: Int)
     /// Pause, keeping the driver's position.
@@ -45,6 +49,8 @@ final class WordPlayer {
     private(set) var isPlaying: Bool = false
     /// Fired whenever the cursor moves (word changed).
     var onTokenIndexChanged: (@MainActor (Int) -> Void)?
+    /// Fired when the driver finishes on its own (the read ends).
+    var onFinished: (@MainActor () -> Void)?
 
     private var driver: WordPlayerDriver?
 
@@ -65,6 +71,7 @@ final class WordPlayer {
         // Detach the old driver first: a replaced driver must not
         // move the cursor anymore.
         self.driver?.onAdvance = nil
+        self.driver?.onFinished = nil
         self.driver?.stop()
         self.driver = driver
         if let from = tokenIndex {
@@ -72,6 +79,13 @@ final class WordPlayer {
         }
         driver.onAdvance = { [weak self] index in
             self?.advance(to: index)
+        }
+        // The driver finishing on its own ends the play: mirror
+        // that into the player's state (a stored flag would
+        // otherwise stay "playing" after the voice ends).
+        driver.onFinished = { [weak self] in
+            self?.isPlaying = false
+            self?.onFinished?()
         }
         driver.play(from: currentTokenIdx)
         // Mirror the driver's real state: a driver may refuse to
@@ -91,6 +105,7 @@ final class WordPlayer {
     /// Stop and reset the cursor to the first word.
     func stop() {
         driver?.onAdvance = nil
+        driver?.onFinished = nil
         driver?.stop()
         driver = nil
         isPlaying = false

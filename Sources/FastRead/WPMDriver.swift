@@ -21,6 +21,7 @@ final class WPMDriver: WordPlayerDriver {
 
     var isPlaying: Bool = false
     var onAdvance: (@MainActor (Int) -> Void)?
+    var onFinished: (@MainActor () -> Void)?
 
     private let engine: RSVPEngine
     private let map: TokenIndexMap
@@ -52,6 +53,7 @@ final class WPMDriver: WordPlayerDriver {
                 let (delayMs, isLast) = self.delayAndLast(for: self.currentUnitIndex)
                 if isLast {
                     self.isPlaying = false
+                    self.onFinished?()
                     break
                 }
                 try? await Task.sleep(nanoseconds: UInt64(delayMs * 1_000_000))

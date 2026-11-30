@@ -75,6 +75,11 @@ final class TTSDriverTests: XCTestCase {
         let player = WordPlayer(map: map)
         var advanced: [Int] = []
         player.onTokenIndexChanged = { advanced.append($0) }
+        // Wait for the driver to finish on its own (not just for
+        // the fake to start): only then has the player's
+        // `isPlaying` flipped to false.
+        let finished = expectation(description: "driver finished")
+        player.onFinished = { finished.fulfill() }
         player.play(with: driver, from: 2)
         await fulfillment(of: [spoken], timeout: 5)
         // The utterance starts at token 2 ("this")...
@@ -82,7 +87,7 @@ final class TTSDriverTests: XCTestCase {
         // ...and the first spoken word advances the player to token 2.
         XCTAssertEqual(advanced, [2])
         // The utterance finished: the driver stops playing.
-        try? await Task.sleep(nanoseconds: 50_000_000)
+        await fulfillment(of: [finished], timeout: 5)
         XCTAssertFalse(player.isPlaying)
     }
 
@@ -101,7 +106,9 @@ final class TTSDriverTests: XCTestCase {
         player.onTokenIndexChanged = { advanced.append($0) }
         player.play(with: driver, from: 2)
         await fulfillment(of: [spoken], timeout: 5)
-        XCTAssertEqual(advanced, [3])
+        // `play(from: 2)` moves the cursor 0 -> 2 (notifies [2]),
+        // then the spoken word "is" advances it to token 3.
+        XCTAssertEqual(advanced, [2, 3])
     }
 
     func testPauseKeepsCursor() async {

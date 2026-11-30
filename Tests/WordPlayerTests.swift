@@ -14,6 +14,7 @@ final class WordPlayerTests: XCTestCase {
     final class FakeDriver: WordPlayerDriver {
         var isPlaying = false
         var onAdvance: (@MainActor (Int) -> Void)?
+        var onFinished: (@MainActor () -> Void)?
         var playedFrom: Int?
         var playCount = 0
         var pauseCount = 0

@@ -19,6 +19,7 @@ import Foundation
 final class TTSDriver: WordPlayerDriver {
     var isPlaying: Bool = false
     var onAdvance: (@MainActor (Int) -> Void)?
+    var onFinished: (@MainActor () -> Void)?
 
     private let coordinator: TTSCoordinator
     private let map: TokenIndexMap
@@ -60,6 +61,7 @@ final class TTSDriver: WordPlayerDriver {
             let utteranceText = self.utteranceText(from: clamped)
             guard !utteranceText.isEmpty else {
                 self.isPlaying = false
+                self.onFinished?()
                 return
             }
             let base = self.baseLocation
@@ -70,10 +72,12 @@ final class TTSDriver: WordPlayerDriver {
                 }
             }
             guard !Task.isCancelled else { return }
-            // Finished on its own (or cut short): the driver stops.
-            // The player keeps the last reported token as the cursor.
+            // Finished on its own (or cut short by something else):
+            // the driver stops. The player keeps the last reported
+            // token as the cursor.
             self.isPlaying = false
             _ = finished
+            self.onFinished?()
         }
     }
 
