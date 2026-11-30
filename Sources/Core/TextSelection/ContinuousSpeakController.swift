@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Foundation
 
@@ -9,11 +10,13 @@ import Foundation
 /// Listening stays ON the page (no web extraction, no Reader) — this is
 /// the Speechify-style continuous audio, not RSVP reading.
 /// The speaker law (Manh 2026-11-26, SPEECH_PLAYER.md §1) applies here
-/// too: click = pause (keep position), click again = resume, no Esc and
-/// no Stop — the pause/resume control lives on the SEPARATE speak
+/// too: click = pause (keep position), click again = resume, no Stop
+/// button — the pause/resume control lives on the SEPARATE speak
 /// indicator (Manh 2026-11-26), not on the float icon: while paused the
 /// indicator auto-hides after 5s, and when it hides the session ends
-/// silently. The indicator shows pause/play glyphs instead of a plain
+/// silently. Esc stops the session (Manh 2026-11-30, only while the
+/// app being read is frontmost — see `speakingAppBundleID`).
+/// The indicator shows pause/play glyphs instead of a plain
 /// speaker.
 @MainActor
 final class ContinuousSpeakController {
@@ -57,6 +60,11 @@ final class ContinuousSpeakController {
     /// the new listen is starting and cut it off. Set before `stop()`,
     /// cleared once the new session is playing.
     private var isReplacingSession = false
+    /// Bundle id of the app being read in this session (Manh
+    /// 2026-11-30): captured at `start()` from the frontmost app,
+    /// so Esc only stops the session while THAT app is frontmost.
+    /// Nil when idle. Read by `SpeakEscapeShortcut`.
+    private(set) var speakingAppBundleID: String?
     /// The block being read right now (the controller's OWN copy — the
     /// hover detector may forget its block while speaking, so the chain
     /// must never depend on the detector after start).
@@ -146,6 +154,9 @@ final class ContinuousSpeakController {
         // the user finishing a listen, so no pending reminder may pop.
         isReplacingSession = true
         stop()
+        // The app being read (Manh 2026-11-30): Esc only stops
+        // this session while this app is frontmost.
+        speakingAppBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         currentBlock = block
         currentSingleText = nil
         playOffset = 0
@@ -187,6 +198,9 @@ final class ContinuousSpeakController {
         // the replacing flag keeps the session-end hook quiet.
         isReplacingSession = true
         stop()
+        // The app being read (Manh 2026-11-30): Esc only stops
+        // this session while this app is frontmost.
+        speakingAppBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         currentBlock = block
         currentSingleText = nil
         sentenceRanges = sentences
@@ -244,6 +258,9 @@ final class ContinuousSpeakController {
         // `isReplacingSession`).
         isReplacingSession = true
         stop()
+        // The app being read (Manh 2026-11-30): Esc only stops
+        // this session while this app is frontmost.
+        speakingAppBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         currentBlock = nil
         currentSingleText = text
         playOffset = 0
@@ -289,6 +306,7 @@ final class ContinuousSpeakController {
         isChaining = false
         currentBlock = nil
         currentSingleText = nil
+        speakingAppBundleID = nil
         sentenceRanges = []
         paragraphRanges = []
         playOffset = 0
