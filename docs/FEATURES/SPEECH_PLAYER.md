@@ -10,7 +10,7 @@ Luật cũ (trước 26/11): bấm loa lần nữa là stop luôn. Luật mới 
 - **Đang phát → bấm loa = pause**, giữ nguyên vị trí từ/câu đang dừng.
 - **Đang pause → bấm loa = resume** đúng chỗ dừng (không phát lại từ đầu).
 - **Hết unit → stop tự động**: reset vị trí về đầu, gỡ highlight, ẩn indicator loa.
-- **KHÔNG có cách dừng giữa chừng** (không nút Stop, không Esc — Manh chốt bỏ Esc 26/11): pause thì cứ kệ; khi indicator tự ẩn theo luật thường thì phiên kết thúc lặng lẽ (xem mục indicator bên dưới).
+- **Dừng giữa chừng = phím Esc** (CHỐT 30/11, thay luật cũ "không Esc" 26/11): Esc dừng phiên + ẩn indicator luôn, cả lúc đang phát lẫn lúc pause. Chỉ nhận khi app đang đọc đang ở trên cùng (xem mục Esc bên dưới). Không có nút Stop riêng.
 - **Pause thì GIỮ NGUYÊN highlight** ở từ đang dừng (không gỡ như NaturalReader) — để user thấy đang dừng ở đâu, resume nhìn rõ.
 - **Pause kết thúc khi indicator tự ẩn**: không có timeout riêng kiểu "sau 1 phút tự stop" — pause kéo dài được bao lâu tùy indicator còn hiện (hover vào indicator thì timer tạm dừng, resume lúc nào cũng được trong lúc đó); indicator tự ẩn sau 5s không tương tác thì phiên kết thúc lặng lẽ. (Sửa 26/11: luật cũ "pause vô thời hạn" bỏ — vì indicator phải có đường tự ẩn, nếu không sẽ kẹt.)
 - **Play mới thay play cũ**: bấm loa unit khác trong lúc đang phát/pause thì dừng cái cũ (kèm indicator cũ), phát unit mới từ đầu (auto-detect ON: hover block khác + click; OFF: select text mới + click). Bấm lại đúng unit đang pause thì resume. Chỉ bấm loa mới mới hủy phiên cũ — select/hover text mới chỉ hiện icon float mới, phiên cũ vẫn chạy (không chồng tiếng vì chỉ có 1 phiên tại 1 thời điểm).
@@ -27,6 +27,14 @@ Lý do tách: icon float chỉ có 1 cửa sổ — lúc đang phát, nó bị p
 - Khi click indicator loa đang phát TTS, hover vào indicator loa hiện panel tab 2/3 chỉnh nhanh
   tốc độ 1x/1.2x/1.5x/2x, chọn giọng, autoswitch voice nhận diện 2 ngôn ngữ — khỏi
   vào Settings; hoặc làm control riêng như Speechify/NaturalReader (định hướng 16/11).
+
+### Phím Esc dừng phiên nghe trên app khác (CHỐT 30/11/2026)
+
+- **Esc = dừng speak + ẩn indicator luôn**, cả lúc đang phát lẫn lúc pause. Esc nghĩa chung là "cho biến đi", khớp luật sẵn "indicator ẩn = phiên kết thúc lặng lẽ". Pause đã có sẵn bằng cách bấm vào indicator, nên Esc không cần làm pause.
+- **KHÔNG có phím Space để play/pause** khi đang speak ở app khác (CHỐT 30/11): Space thuộc về app đang đọc (cuộn/chèn chữ), tranh nhau gây loạn/trùng.
+- **Chỉ nhận Esc khi đúng app đang đọc đang ở trên cùng**: app đang đọc được ghi lại lúc bấm loa (`start()`), Esc chỉ có tác dụng khi app đang ở trên cùng đúng là app đó VÀ khác TransPeek. Esc ở app khác (không phải app đang đọc) không làm gì. Esc trong cửa sổ Read vẫn đóng cửa sổ như cũ; Esc trong panel không làm gì.
+- **Chi tiết kỹ thuật (Manh phát hiện 30/11): app đang đọc hiện CHƯA được ghi lại ở đâu** — không có chỗ nào lưu bundle id / pid của app đang speak. Nên lúc làm phải ghi lại app đó lúc bấm loa (khi `start()` chạy, lấy app đang ở trên cùng), rồi Esc chỉ nhận khi app đang ở trên cùng đúng là app đó và khác TransPeek. Trên Mac: `ContinuousSpeakController.speakingAppBundleID` (ghi lúc `start()`, xoá lúc `stop()`), `SpeakEscapeShortcut` nghe phím Esc toàn cục và chỉ gọi `stop()` khi điều kiện đúng; vì controller là @MainActor nên phải nhảy sang MainActor bằng Task trước khi đọc nó (sửa 30/11, commit `658457ea`). Trên Windows: làm theo cùng nguyên tắc — ghi lại app/cửa sổ đang đọc lúc bắt đầu speak, chỉ nhận Esc khi cửa sổ đó đang ở trên cùng và khác TransPeek.
+- **Phạm vi**: chỉ áp cho click-to-listen trên app khác (icon float / alternative icon). Loa panel và loa Read không thuộc luật này.
 
 ### Read playback vs click-to-listen — 1 giọng tại 1 thời điểm (CHỐT 27/11 00:48)
 
