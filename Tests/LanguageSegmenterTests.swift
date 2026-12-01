@@ -2,21 +2,22 @@ import XCTest
 
 @testable import TransPeek
 
-/// LanguageSegmenter tests (auto-switch Layer 2, step 1): the segment
-/// rules — one segment per sentence run, same-language sentences
-/// merge, a short/uncertain sentence keeps the previous voice, the
-/// first sentence falls back when unreliable, and a resume starts
-/// mid-sentence but detects on the whole sentence. The fake detector
-/// drives the rules deterministically; one test uses the real
-/// recognizer on clear EN/VI sentences.
+/// LanguageSegmenter tests (auto-switch Layer 2, step 1, word-level —
+/// Manh 2026-12-01): the segment rules — one segment per run of
+/// same-language words, an unsure word keeps the previous voice, the
+/// first word falls back when unreliable, and a resume starts at the
+/// cursor. The fake detector drives the rules deterministically; one
+/// test uses the real recognizer on clear EN/VI words.
 final class LanguageSegmenterTests: XCTestCase {
-    /// Fake detector: "vi" for sentences mentioning Xin, "en"
-    /// otherwise. Reliable unless the sentence is just "OK."
-    private func fakeDetect(_ text: String) -> DetectionResult {
-        if text.trimmingCharacters(in: .whitespacesAndNewlines) == "OK." {
+    /// Fake detector (per word): "vi" for a word holding a
+    /// Vietnamese diacritic or "Xin", unreliable for "OK.", "en"
+    /// otherwise. Mirrors what the real recognizer does on the
+    /// test words (diacritics are the Vietnamese tell).
+    private func fakeDetect(_ word: String) -> DetectionResult {
+        if word.trimmingCharacters(in: .whitespacesAndNewlines) == "OK." {
             return DetectionResult(language: nil, confidence: 0, isReliable: false)
         }
-        if text.contains("Xin") || text.contains("chào") {
+        if word.contains("Xin") || word.contains(where: { !$0.isASCII }) {
             return DetectionResult(language: "vi", confidence: 0.9, isReliable: true)
         }
         return DetectionResult(language: "en", confidence: 0.9, isReliable: true)
@@ -45,11 +46,11 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[1].lastTokenIndex, 5)
     }
 
-    func testUncertainSentenceKeepsPreviousLanguage() {
+    func testUncertainWordKeepsPreviousLanguage() {
         let map = TokenIndexMap(text: "Hello world. OK. Xin chào.")
         let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "en", detect: fakeDetect)
         // "OK." is unreliable, so it stays English and merges with
-        // the first segment; the Vietnamese sentence is its own.
+        // the first segment; the Vietnamese words are their own.
         XCTAssertEqual(segments.count, 2)
         XCTAssertEqual(segments[0].language, "en")
         XCTAssertEqual(segments[0].firstTokenIndex, 0)
@@ -59,7 +60,7 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[1].lastTokenIndex, 4)
     }
 
-    func testFirstSentenceUnreliableUsesFallback() {
+    func testFirstWordUnreliableUsesFallback() {
         let map = TokenIndexMap(text: "OK. Xin chào.")
         let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "en", detect: fakeDetect)
         XCTAssertEqual(segments.count, 2)
@@ -78,11 +79,10 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertTrue(LanguageSegmenter.segments(for: blank, fallbackLanguage: "en", detect: fakeDetect).isEmpty)
     }
 
-    func testResumeMidSentenceStartsAtCursorButDetectsWholeSentence() {
+    func testResumeStartsAtCursor() {
         let map = TokenIndexMap(text: "Hello world. This is a test. Xin chào.")
-        // Resume at token 3 ("is", mid-sentence): the first segment
-        // starts at token 3, but its language comes from the whole
-        // sentence "This is a test." (English).
+        // Resume at token 3 ("is"): the first segment starts at
+        // token 3 and runs to the end of the English words.
         let segments = LanguageSegmenter.segments(for: map, from: 3, fallbackLanguage: "en", detect: fakeDetect)
         XCTAssertEqual(segments.count, 2)
         XCTAssertEqual(segments[0].language, "en")
@@ -94,11 +94,36 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[1].lastTokenIndex, 7)
     }
 
+    func testEnglishWordInsideVietnameseSwitchesVoice() {
+        // The point of word-level detection (Manh 2026-12-01): an
+        // English word inside a Vietnamese sentence is spoken in an
+        // English voice, not the Vietnamese one.
+        let map = TokenIndexMap(text: "Tăng Quality, Gratitude, giảm Envy.")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "vi", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 4)
+        XCTAssertEqual(segments.map(\.language), ["vi", "en", "vi", "en"])
+        XCTAssertEqual(segments[0].firstTokenIndex, 0) // "Tăng"
+        XCTAssertEqual(segments[0].lastTokenIndex, 0)
+        XCTAssertEqual(segments[1].firstTokenIndex, 1) // "Quality, Gratitude,"
+        XCTAssertEqual(segments[1].lastTokenIndex, 2)
+        XCTAssertEqual(segments[2].firstTokenIndex, 3) // "giảm"
+        XCTAssertEqual(segments[2].lastTokenIndex, 3)
+        XCTAssertEqual(segments[3].firstTokenIndex, 4) // "Envy."
+        XCTAssertEqual(segments[3].lastTokenIndex, 4)
+    }
+
     func testRealDetectorSplitsEnglishAndVietnamese() {
-        let map = TokenIndexMap(text: "This is a simple English sentence. Đây là một câu tiếng Việt đơn giản.")
+        // Every Vietnamese word here carries a distinctive
+        // diacritic (ế ớ ộ ệ ấ ẹ), so the real recognizer should
+        // read them as Vietnamese even one word at a time.
+        let map = TokenIndexMap(text: "This is a simple English sentence. Thế giới tiếng Việt rất đẹp.")
         let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "en")
         XCTAssertEqual(segments.count, 2)
         XCTAssertEqual(segments[0].language, "en")
+        XCTAssertEqual(segments[0].firstTokenIndex, 0)
+        XCTAssertEqual(segments[0].lastTokenIndex, 5)
         XCTAssertEqual(segments[1].language, "vi")
+        XCTAssertEqual(segments[1].firstTokenIndex, 6)
+        XCTAssertEqual(segments[1].lastTokenIndex, 11)
     }
 }

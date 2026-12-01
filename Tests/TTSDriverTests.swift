@@ -68,16 +68,18 @@ final class TTSDriverTests: XCTestCase {
     }
 
     func testMixedTextSegmentsSwitchLanguage() {
-        // Deterministic detector: "vi" if the sentence contains
-        // "Xin", else "en" (same fake as LanguageSegmenterTests).
-        let mixed = TokenIndexMap(text: "Hello world, this is a test. Xin chào thế giới, đây là một bài kiểm tra.", wpm: 500, chunkSize: 6)
+        // Deterministic detector (per word): "vi" for a word
+        // holding a Vietnamese diacritic or "Xin", else "en" (same
+        // fake as LanguageSegmenterTests). "kiểm thử" (not "kiểm
+        // tra") so every Vietnamese word carries a diacritic.
+        let mixed = TokenIndexMap(text: "Hello world, this is a test. Xin chào thế giới, đây là một bài kiểm thử.", wpm: 500, chunkSize: 6)
         let driver = TTSDriver(coordinator: coordinator, map: mixed, language: "en", detect: fakeDetect)
         let segments = driver.languageSegments(from: 0)
         XCTAssertEqual(segments.count, 2)
         XCTAssertEqual(segments[0].language, "en")
         XCTAssertEqual((mixed.text as NSString).substring(with: segments[0].range), "Hello world, this is a test.")
         XCTAssertEqual(segments[1].language, "vi")
-        XCTAssertEqual((mixed.text as NSString).substring(with: segments[1].range), "Xin chào thế giới, đây là một bài kiểm tra.")
+        XCTAssertEqual((mixed.text as NSString).substring(with: segments[1].range), "Xin chào thế giới, đây là một bài kiểm thử.")
     }
 
     // MARK: - Play / pause / stop (fake speech)
@@ -136,10 +138,10 @@ final class TTSDriverTests: XCTestCase {
     func testPlayMixedTextAdvancesIntoSecondSegment() async {
         // Mixed text: segment 0 = "Hello world, this is a test."
         // (en, tokens 0-5), segment 1 = "Xin chào thế giới, đây là
-        // một bài kiểm tra." (vi, tokens 6-15). Fake: report the
+        // một bài kiểm thử." (vi, tokens 6-15). Fake: report the
         // first word of segment 1 ("Xin", location 0 in that
         // segment) — the player must land on token 6.
-        let mixed = TokenIndexMap(text: "Hello world, this is a test. Xin chào thế giới, đây là một bài kiểm tra.", wpm: 500, chunkSize: 6)
+        let mixed = TokenIndexMap(text: "Hello world, this is a test. Xin chào thế giới, đây là một bài kiểm thử.", wpm: 500, chunkSize: 6)
         let spoken = expectation(description: "fake speak called")
         let fake: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool = { segments, onRange in
             XCTAssertEqual(segments.count, 2)
@@ -213,10 +215,11 @@ final class TTSDriverTests: XCTestCase {
         TTSDriver(coordinator: coordinator, map: map, language: "en")
     }
 
-    /// Deterministic detector for mixed-text tests: "vi" if the
-    /// sentence contains "Xin", else "en".
-    private func fakeDetect(_ text: String) -> DetectionResult {
-        if text.contains("Xin") {
+    /// Deterministic detector for mixed-text tests (per word):
+    /// "vi" for a word holding a Vietnamese diacritic or "Xin",
+    /// else "en" (same fake as LanguageSegmenterTests).
+    private func fakeDetect(_ word: String) -> DetectionResult {
+        if word.contains("Xin") || word.contains(where: { !$0.isASCII }) {
             return DetectionResult(language: "vi", confidence: 0.9, isReliable: true)
         }
         return DetectionResult(language: "en", confidence: 0.9, isReliable: true)
