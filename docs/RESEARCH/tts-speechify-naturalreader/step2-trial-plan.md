@@ -38,7 +38,9 @@
   đảo lại quyết định 2026-11-23 16:47. Component TTS sync-word + sửa dấu
   phẩy (§6.5 báo cáo) đi theo phần highlight này, để sau.
 - **Cuộn theo trang kiểu Speechify** (tự cuộn trang để đoạn đang đọc luôn
-  hiện) — để sau, thử nghiệm riêng.
+  hiện) — để sau, thử nghiệm riêng. (Manh 2026-12-01: đọc tới đoạn quá màn
+  hình thì cuộn để highlight không trôi khỏi tầm nhìn — cần tìm khả năng làm
+  và có nên làm không, xem §6. Ghi chú dùng chung 2 repo.)
 - **Trích xuất bài web vào trình đọc** — Manh chốt không làm (2026-11-23
   16:55): đọc xong lại phải xoá bản copy, mất độ liền mạch. Bước 3 là
   trình đọc FILE local (PDF, Word, Markdown...), riêng.
@@ -193,6 +195,11 @@ Test trên trang báo đơn giản trước (Safari/Chrome), rồi mới thử a
 - Độ mờ 25–35% có đọc được chữ bên dưới không, hay phải chỉnh?
 - Màu chàm (từ) + tím nhạt (câu) + xanh nhạt (đoạn) có phân biệt được
   trên cả nền sáng và nền tối không?
+- Tự cuộn trang theo giọng có khả thi không (AX scroll? `scrollIntoView`?)
+  và có nên làm không — tự cuộn có thể giật / cướp cuộn của user; chỉ cuộn
+  khi đoạn đang đọc nằm ngoài màn hình, để highlight không trôi khỏi tầm
+  nhìn. (Manh 2026-12-01, ghi chú dùng chung 2 repo; bên Windows:
+  `docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §6 mục 9.)
 
 ## 7. Ghi chú điều chỉnh theo thực tế
 
