@@ -23,6 +23,16 @@ enum TTSAccent: String, CaseIterable, Defaults.Serializable {
     }
 }
 
+/// One piece of a multi-language read (auto-switch Layer 2): the
+/// text, the language to speak it in, and the speech rate for that
+/// language (each language can have its own speed — the rate travels
+/// with the segment, not with the whole read).
+struct TTSSpeechSegment {
+    let text: String
+    let language: String
+    let rate: Float
+}
+
 // MARK: - TTS Provider Protocol
 
 /// Plugin protocol for text-to-speech backends. Each provider is self-contained:
@@ -61,6 +71,21 @@ protocol TTSProvider: AnyObject, Sendable {
         onWordRange: @escaping @MainActor (NSRange) -> Void
     ) async throws
 
+    /// Speak several segments (each with its own language) as one
+    /// continuous read (auto-switch Layer 2 — Manh 2026-12-01): the
+    /// callback reports each word's range with its segment index, so
+    /// the caller maps it back to the right position. The provider
+    /// should enqueue all segments upfront so the voice does not
+    /// pause between them. Still returns when the whole read finishes
+    /// or is cancelled. The default speaks each segment in turn — a
+    /// provider that cannot queue uses it, and the caller then gets
+    /// per-word updates per segment.
+    @MainActor func speakSegmentsWithWordTracking(
+        _ segments: [TTSSpeechSegment],
+        accent: TTSAccent,
+        onWordRange: @escaping @MainActor (Int, NSRange) -> Void
+    ) async throws
+
     /// Stop any in-progress playback immediately.
     @MainActor func stop()
 
@@ -84,6 +109,23 @@ extension TTSProvider {
         // caller advances only when the whole utterance finishes.
         _ = onWordRange
         try await speak(text, language: language, accent: accent, rate: rate)
+    }
+
+    /// Default segments: speak each segment in turn with word
+    /// tracking. Stops early when the task is cancelled (a stop must
+    /// not let the next segment start — the caller cancels its task
+    /// on pause/stop, so the check catches it).
+    @MainActor func speakSegmentsWithWordTracking(
+        _ segments: [TTSSpeechSegment],
+        accent: TTSAccent,
+        onWordRange: @escaping @MainActor (Int, NSRange) -> Void
+    ) async throws {
+        for (index, segment) in segments.enumerated() {
+            guard !Task.isCancelled else { return }
+            try await speakWithWordTracking(segment.text, language: segment.language, accent: accent, rate: segment.rate) { range in
+                onWordRange(index, range)
+            }
+        }
     }
 }
 

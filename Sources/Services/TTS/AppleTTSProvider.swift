@@ -85,6 +85,57 @@ final class AppleTTSProvider: TTSProvider, @unchecked Sendable {
         }
     }
 
+    /// Speak one utterance per segment, each with its own voice, as
+    /// one continuous read (auto-switch Layer 2 — Manh 2026-12-01):
+    /// ALL utterances are enqueued upfront, so the system prepares
+    /// the next one while the current plays and the voice does not
+    /// pause between segments (chaining via didFinish would add a
+    /// gap). Segments are split at sentence boundaries by the
+    /// caller, so each switch sounds like a natural sentence break.
+    /// The callback reports (segmentIndex, range in that segment's
+    /// text). Returns when the last utterance finishes or the read
+    /// is cancelled (stop discards the queued utterances).
+    @MainActor func speakSegmentsWithWordTracking(
+        _ segments: [TTSSpeechSegment],
+        accent: TTSAccent,
+        onWordRange: @escaping @MainActor (Int, NSRange) -> Void
+    ) async throws {
+        guard !segments.isEmpty else { return }
+        var utterances: [AVSpeechUtterance] = []
+        for segment in segments {
+            let voiceLang = resolveVoiceLanguage(language: segment.language, accent: accent)
+            let utterance = AVSpeechUtterance(string: segment.text)
+
+            if let voice = preferredVoice(for: voiceLang) {
+                utterance.voice = voice
+            } else if let voice = bestVoice(for: voiceLang) {
+                utterance.voice = voice
+            } else if let voice = AVSpeechSynthesisVoice(language: voiceLang) {
+                utterance.voice = voice
+            }
+
+            // Map rate 0.5–2.0 to AVSpeechUtterance rate range (each
+            // segment carries its own language's rate).
+            let normalizedRate = AVSpeechUtteranceDefaultSpeechRate * segment.rate
+            utterance.rate = min(max(normalizedRate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
+            // No added pause between segments — the gap is at least
+            // pre + post delay, so both stay 0.
+            utterance.preUtteranceDelay = 0
+            utterance.postUtteranceDelay = 0
+            utterances.append(utterance)
+        }
+
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let delegate = SegmentSpeechDelegate(utterances: utterances, onWordRange: onWordRange, continuation: continuation)
+            // Retain delegate until speech finishes
+            objc_setAssociatedObject(self.synthesizer, &AssociatedKeys.delegate, delegate, .OBJC_ASSOCIATION_RETAIN)
+            self.synthesizer.delegate = delegate
+            for utterance in utterances {
+                self.synthesizer.speak(utterance)
+            }
+        }
+    }
+
     @MainActor func stop() {
         synthesizer.stopSpeaking(at: .immediate)
     }
@@ -185,6 +236,65 @@ private final class SpeechDelegate: NSObject, AVSpeechSynthesizerDelegate, Senda
         // so the focus advances word by word as the voice speaks.
         Task { @MainActor in
             onWordRange(characterRange)
+        }
+    }
+
+    private func resumeOnce() {
+        if resumed.exchange(true) == false {
+            continuation.resume()
+        }
+    }
+}
+
+/// Delegate for multi-segment speech: one utterance per language
+/// segment, all queued upfront. Reports each word with its segment
+/// index (the utterance tells which segment is speaking), and
+/// resumes only when the LAST utterance finishes — utterances play
+/// in queue order, so the last one finishing means the whole read
+/// is done. A cancel resumes at once (stop discards the queue).
+private final class SegmentSpeechDelegate: NSObject, AVSpeechSynthesizerDelegate, Sendable {
+    private let continuation: CheckedContinuation<Void, Never>
+    private let resumed = LockedAtomic(false)
+    private let lastIndex: Int
+    /// Segment index per utterance (ObjectIdentifier, since the
+    /// delegate gets the utterance, not an index).
+    private let indexByUtterance: [ObjectIdentifier: Int]
+    /// Called for each word about to be spoken, with its segment
+    /// index and its range in that segment's text. Main-actor
+    /// isolated, so the caller may update UI state directly.
+    private let onWordRange: (@MainActor (Int, NSRange) -> Void)?
+
+    init(
+        utterances: [AVSpeechUtterance],
+        onWordRange: (@MainActor (Int, NSRange) -> Void)?,
+        continuation: CheckedContinuation<Void, Never>
+    ) {
+        self.lastIndex = utterances.count - 1
+        var indexByUtterance: [ObjectIdentifier: Int] = [:]
+        for (index, utterance) in utterances.enumerated() {
+            indexByUtterance[ObjectIdentifier(utterance)] = index
+        }
+        self.indexByUtterance = indexByUtterance
+        self.onWordRange = onWordRange
+        self.continuation = continuation
+    }
+
+    func speechSynthesizer(_: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        if indexByUtterance[ObjectIdentifier(utterance)] == lastIndex {
+            resumeOnce()
+        }
+    }
+
+    func speechSynthesizer(_: AVSpeechSynthesizer, didCancel _: AVSpeechUtterance) {
+        resumeOnce()
+    }
+
+    func speechSynthesizer(_: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
+        guard let onWordRange,
+              let index = indexByUtterance[ObjectIdentifier(utterance)] else { return }
+        // Hop to the main actor — the caller updates UI state here.
+        Task { @MainActor in
+            onWordRange(index, characterRange)
         }
     }
 
