@@ -41,7 +41,8 @@ final class TTSDriver: WordPlayerDriver {
         self.speak = speak ?? { [coordinator] segments, onRange in
             await coordinator.speakContinuousSegments(segments, onWordRange: onRange)
         }
-        self.detect = detect ?? LanguageDetector.detectWithConfidence
+        // Closure, not a bare function reference: detectWithConfidence takes 3 args.
+        self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
     }
 
     /// Start speaking from `tokenIndex`. Stops any in-flight speech

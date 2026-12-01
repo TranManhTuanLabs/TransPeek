@@ -31,7 +31,8 @@ struct LanguageSegmenter {
         for map: TokenIndexMap,
         from tokenIndex: Int = 0,
         fallbackLanguage: String,
-        detect: (String) -> DetectionResult = LanguageDetector.detectWithConfidence
+        // Closure, not a bare function reference: detectWithConfidence takes 3 args.
+        detect: (String) -> DetectionResult = { LanguageDetector.detectWithConfidence($0) }
     ) -> [Segment] {
         guard !map.tokens.isEmpty,
               map.tokens.indices.contains(tokenIndex) else { return [] }
