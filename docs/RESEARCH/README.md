@@ -31,6 +31,12 @@
   0.1.4; SignPath Foundation $0; Store cá nhân miễn phí; Edge TTS không có API công khai.
   Đưa vào đây để 2 repo chung 1 kho research; quyết định Windows xem
   `TranManhTuanLabs/TransPeek-Windows`, `docs/MASTER_PLAN.md`.
+- **`avspeechsynthesizer-voice-switch/`** (01/12/2026) — TTS: đổi giọng giữa chừng bằng
+  `AVSpeechSynthesizer` có bị giật/khựng không (phục vụ auto-switch lớp 2). Kết luận:
+  mượt nếu xếp tất cả utterance vào hàng đợi ngay từ đầu + cắt ở ranh giới câu; Apple
+  không cam kết mượt tuyệt đối (không có số đo chính xác, phải nghe thử thật); đổi giọng
+  không có tiếng tách, chỉ nghe như đổi người đọc; highlight từng từ chạy được theo
+  từng utterance. Xem `FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §7.
 
 ## Liên kết
 

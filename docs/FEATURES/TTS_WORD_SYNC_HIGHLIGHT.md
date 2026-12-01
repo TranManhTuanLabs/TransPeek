@@ -89,11 +89,11 @@ Cách làm (mac):
 - **Ưu tiên dùng source/target đã set (Manh 2026-11-29 20:24) — lớp 1, không cần nhận diện:** khi speak thì giọng theo đúng text đang đọc — speak text gốc thì dùng giọng của source language, speak bản dịch thì dùng giọng của target language. User đã set sẵn source/target trong panel nên không cần nhận diện, không sợ nhận diện sai. Nhận diện (lớp 2 dưới đây) chỉ dùng khi ngôn ngữ chưa biết, hoặc khi 1 text chứa 2 ngôn ngữ bên trong.
 - **Cách chung (không hardcode) — lớp 2, nhận diện theo đoạn:** user chọn tập ngôn ngữ mình nghe trong Settings (mặc định: **English + ngôn ngữ hệ thống** — vd máy Manh: EN + VI; máy user Pháp: EN + FR; đổi được trong Settings). Đoạn nào ngôn ngữ chưa biết (vd 1 text chứa 2 ngôn ngữ bên trong) thì nhận diện ngôn ngữ của đoạn đó, rồi TTS driver chuyển giọng theo.
 - **Mặc định 1 ngôn ngữ là English (Manh 2026-11-29 20:22):** English là ngôn ngữ gốc của app + ngôn ngữ phổ biến nhất, nên làm fallback mặc định (đoạn nào nhận diện không chắc thì đọc bằng giọng English). Mặc định chứ không ghi cứng — user đổi được trong Settings.
-- **Nhận diện (mac, đã tra Apple docs):** `NLLanguageRecognizer` (framework NaturalLanguage, macOS 10.14+) — `processString(_:)` + `dominantLanguage` / `languageHypotheses(withMaximum:)`; giới hạn tập ứng viên bằng `languageConstraints` (= tập ngôn ngữ user đã chọn) và gợi ý bằng `languageHints` để đoạn ngắn vẫn nhận diện đúng. Lưu ý theo Apple docs: đoạn càng dài càng chính xác, đoạn chỉ vài từ thì độ chính xác thấp — nên đoạn quá ngắn (vd 1–2 từ, tên riêng, từ mượn) thì KHÔNG chuyển giọng, giữ giọng hiện tại.
+- **Nhận diện (mac, đã tra Apple docs + kiểm chứng code):** `NLLanguageRecognizer` (framework NaturalLanguage, macOS 10.14+) — `processString(_:)` + `dominantLanguage` / `languageHypotheses(withMaximum:)`; gợi ý bằng `languageHints` để đoạn ngắn vẫn nhận diện đúng. **KHÔNG đặt `languageConstraints`** — đã sửa lại 2026-12-01 sau khi đọc `Sources/Services/LanguageDetector.swift`: code này ghi rõ bài học đắt (CI #249–#251) — nhét ~100–250 ngôn ngữ vào constraints làm recognizer vỡ hẳn (tiếng Ba Lan rõ ràng mà nhận thành English rồi Indonesian), thu hẹp còn mã 2 ký tự hay hạ gợi ý English cũng không cứu được; recognizer chính xác nhất khi KHÔNG đặt constraints (dùng đủ model có sẵn, ~60 ngôn ngữ lớn) + `languageHints`. Tập ngôn ngữ user chọn ({EN, VI}…) chỉ quyết định giọng nào có sẵn để dùng, KHÔNG giới hạn recognizer. Lưu ý theo Apple docs: đoạn càng dài càng chính xác, đoạn chỉ vài từ thì độ chính xác thấp — nên đoạn quá ngắn (vd 1–2 từ, tên riêng, từ mượn) thì KHÔNG chuyển giọng, giữ giọng hiện tại.
 - **Chuyển giọng = chia utterance theo đoạn:** mac `AVSpeechSynthesizer` 1 utterance chỉ mang 1 giọng — nên TTS driver xếp 1 utterance cho mỗi đoạn, mỗi utterance dùng giọng của ngôn ngữ đoạn đó. Nhờ `TokenIndexMap` (bước 1) đã biết ranh giới đoạn + ngôn ngữ từng đoạn nên driver chỉ việc đổi giọng ở ranh giới.
 - **Phạm vi:** nằm trong TTS driver chung nên chạy ở cả 2 nơi — trên trang (click-to-listen + đọc nối tiếp) và trong reader (Full/Lite). Đây chính là engine cho control "autoswitch voice nhận diện 2 ngôn ngữ" đã nêu trong `SPEECH_PLAYER.md` §1 (panel nhanh trên indicator).
 - **Windows:** chưa có cơ chế nhận diện tương đương đã kiểm chứng — chat Windows kiểm chứng cơ chế detection của mình (không đoán tên API), nguyên tắc chung giữ nguyên (tập ngôn ngữ user chọn + fallback English + không chuyển giọng với đoạn quá ngắn).
-- **Thứ tự làm:** sau bước 3 (WordPlayer + highlight từng từ + resume), vì cần `TokenIndexMap` + TTS driver đã thống nhất rồi mới gắn auto-switch lên trên.
+- **Thứ tự làm:** WordPlayer đã xong và gộp vào main (PR #12, 2026-12-01). Lớp 2 đang làm trên nhánh `feature/auto-switch-highlight` (xem mục dưới) — cần `TokenIndexMap` + TTS driver đã thống nhất rồi mới gắn auto-switch lên trên.
 - **Nguyên tắc chung (Manh 2026-11-29 21:03): TTS speak theo ngôn ngữ trong context, switch giọng cho đúng.** Giọng đi theo text đang đọc, không đi theo 1 ngôn ngữ cố định:
   - Context trộn EN + VI trong câu → nhận diện từng đoạn + auto-switch.
   - Context chỉ EN → speak đúng giọng EN (không cần switch).
@@ -102,12 +102,32 @@ Cách làm (mac):
 
   | # | Source | System | Tập TTS mặc định | Đọc text gốc (trộn EN+VI) | Đọc bản dịch |
   |---|---|---|---|---|---|
-  | 1 | Auto (thường dùng nhất) | EN | {EN, VI} | Nhận diện từng đoạn, giới hạn {EN, VI} | Giọng VI theo target |
+  | 1 | Auto (thường dùng nhất) | EN | {EN, VI} | Nhận diện từng đoạn (không giới hạn constraints), giọng theo đoạn | Giọng VI theo target |
   | 2 | English (chọn thẳng) | EN | {EN, VI} | Bắt đầu giọng EN + gợi ý EN; đoạn nào chắc là VI thì chuyển VI, hết đoạn VI thì về EN | Giọng VI |
   | 3 | Auto | VI | {EN, VI} | Như case 1 | Giọng VI |
   | 4 | English | VI | {EN, VI} | Như case 2 | Giọng VI |
 
   Tập TTS = {English (fallback)} ∪ {ngôn ngữ hệ thống} ∪ {source nếu chọn thẳng} ∪ {target}, bỏ trùng — không ghi cứng cặp nào. System EN hay VI đều ra {EN, VI} trong ví dụ này vì VI đã có trong target. Nhận diện chỉ chạy khi cần (source Auto hoặc text trộn 2 ngôn ngữ); đoạn quá ngắn hoặc nhận diện không chắc thì không chuyển giọng, giữ giọng hiện tại.
+
+### Lớp 2 — hướng làm đã chốt + kết quả tra cứu (Manh 2026-12-01, đang làm trên nhánh `feature/auto-switch-highlight`)
+
+**Lớp 1 đã chạy sẵn, không cần làm (kiểm chứng code 2026-12-01):** loa input trong panel gọi `speak(..., language: sourceLanguage)`, loa output gọi `speak(..., language: targetLanguage)` — giọng đã theo đúng text đang đọc. Chỉ còn lớp 2 (text trộn 2 ngôn ngữ trong 1 đoạn).
+
+**Tra cứu đổi giọng có bị giật/khựng không (2026-12-01, báo cáo đầy đủ ở `docs/RESEARCH/avspeechsynthesizer-voice-switch/report.md`):**
+- **Kết luận: mượt nếu làm đúng cách, nhưng Apple không cam kết mượt tuyệt đối — phải nghe thử thật sau khi làm xong.** Apple chỉ nói khoảng lặng giữa 2 utterance tối thiểu bằng tổng 2 độ trễ (đặt 0 thì tối thiểu là 0), không hứa là không có khoảng lặng; không có số đo chính xác nào được công bố, con số mili-giây nào cũng là bịa.
+- **Cắt ở ranh giới câu thì nghe như ngắt câu tự nhiên; cắt giữa chừng 1 câu thì sẽ nghe rõ.** Nên chia đoạn theo câu, không chia giữa câu.
+- **Đổi giọng: không thấy ai báo có tiếng "tách", khởi động lại hay giật** — chỉ nghe như đổi người đọc (giọng Anh rồi giọng Việt). Lần đầu dùng 1 giọng thì chậm (~300 ms đến 1 giây), dùng lại thì nhanh — nên giữ sẵn 1 synthesizer duy nhất + cache giọng đã dùng (provider đã cache `cachedVoices`).
+- **Cách làm đúng:** 1 synthesizer duy nhất giữ lâu dài, mỗi đoạn ngôn ngữ là 1 utterance mới, **xếp tất cả vào hàng đợi ngay từ đầu** — KHÔNG nối từng cái qua `didFinish` (cách nối đó chậm hơn vì phải đợi câu trước dứt hẳn mới gọi câu sau), độ trễ pre/post đặt 0.
+- **Highlight từng từ vẫn chạy được:** Apple báo vị trí từ theo từng utterance riêng, tính từ đầu đoạn đó — app cộng thêm vị trí bắt đầu của đoạn là ra đúng từ trong cả bài.
+- **Lưu ý test:** chưa thấy lỗi riêng trên macOS mới về nối câu/đổi giọng; chỉ có 1 báo cáo giọng Enhanced bị im khi bật App Sandbox — lúc test nhớ thử giọng Việt trên bản sandbox.
+
+**Các bước làm (mỗi bước 1 commit + CI xanh rồi mới làm bước sau):**
+1. **Chia đoạn theo ngôn ngữ (`LanguageSegmenter`, ĐÃ XONG — commit `c5024d9b`, Tests #441):** gom token từ `TokenIndexMap` theo câu (1 nguồn thật duy nhất, không viết lại logic tách câu), nhận diện từng câu bằng `LanguageDetector.detectWithConfidence` (hints, KHÔNG constraints — xem trên); câu ngắn/không chắc thì giữ giọng đoạn trước (câu đầu thì dùng giọng fallback); câu cùng ngôn ngữ kề nhau thì gộp thành 1 đoạn (giữ nguyên khoảng trắng giữa câu trong text của utterance).
+2. **Provider nói nhiều utterance (`speakSegmentsWithWordTracking`, đang chuẩn bị):** thêm vào protocol `TTSProvider` + `AppleTTSProvider` — 1 utterance mới cho mỗi đoạn (mỗi đoạn 1 giọng + tốc độ riêng của ngôn ngữ đó, mang trong `TTSSpeechSegment`), **xếp tất cả vào hàng đợi ngay từ đầu** trên 1 synthesizer duy nhất, độ trễ 0; delegate mới (`SegmentSpeechDelegate`) nhận diện utterance nào đang nói qua `ObjectIdentifier(utterance)` → báo `(segmentIndex, range)` cho từng từ, và chỉ kết thúc khi utterance CUỐI CÙNG xong (các utterance chạy theo thứ tự hàng đợi); dừng giữa chừng thì `stopSpeaking` hủy cả hàng đợi. Provider khác dùng bản mặc định: nói từng đoạn nối tiếp nhau (vẫn đủ từ, chỉ không mượt bằng).
+3. **Nối `TTSDriver` (chưa làm):** driver chia đoạn bằng `LanguageSegmenter` từ token hiện tại, nói qua đường multi-utterance mới của coordinator; vị trí từ báo về được cộng thêm vị trí bắt đầu của đoạn rồi map lại thành token qua `TokenIndexMap` (dùng lại helper `tokenIndex(forUtteranceRange:baseLocation:)`). Text 1 ngôn ngữ thì chỉ có 1 đoạn — hành vi y như hiện tại. Pause/stop giữ nguyên (dừng synthesizer, resume chia lại đoạn từ token đang dừng).
+4. **Highlight Basic Reading (chưa làm):** chỉ 1 tích **"Highlight current word"** (đổi tên từ "Highlight current line" + sửa đường nối) — bật thì tô từ hiện tại + câu/cụm/đoạn theo đúng màu + lớp đang bật trong Settings, thay nền line cũ (`Color.accentColor.opacity(0.18)`); KHÔNG thêm 6 tích từng lớp trong Read (trùng với 6 tích đã có trong Settings, 2 chỗ điều khiển 1 thứ dễ lệch).
+
+**Chưa làm trong đợt này:** đường trên trang (click-to-listen + đọc nối tiếp) cũng sẽ dùng chung driver multi-utterance — nhưng cần chia đoạn từ text thô (không có `TokenIndexMap` như trong reader), làm riêng sau khi reader chạy ổn.
 
 ### Quy tắc chi phí cloud — đừng xài phí tiền user (BYOK)
 
