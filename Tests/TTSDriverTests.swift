@@ -3,11 +3,12 @@ import XCTest
 
 @testable import TransPeek
 
-/// Tests for `TTSDriver` (step 2c). The speech call is injected
-/// as a fake, so no real audio is spoken: the fake records the
-/// utterance text, reports canned word ranges, and returns true
-/// (finished on its own). The real coordinator is only there
-/// because the driver holds one — its `stop()` is a no-op here.
+/// Tests for `TTSDriver` (step 2c, rewired for auto-switch Layer 2
+/// step 3). The speech call is injected as a fake, so no real audio
+/// is spoken: the fake records the segments, reports canned word
+/// ranges with their segment index, and returns true (finished on
+/// its own). The real coordinator is only there because the driver
+/// holds one — its `stop()` is a no-op here.
 @MainActor
 final class TTSDriverTests: XCTestCase {
     private var coordinator: TTSCoordinator!
@@ -22,22 +23,30 @@ final class TTSDriverTests: XCTestCase {
         map = TokenIndexMap(text: "Hello world, this is a test.", wpm: 500, chunkSize: 6)
     }
 
-    // MARK: - Utterance + mapping (no speech)
+    // MARK: - Segments + mapping (no speech)
 
-    func testUtteranceTextFromFirstTokenIsWholeText() {
+    func testSegmentsFromFirstTokenIsWholeText() {
         let driver = makeDriver()
-        XCTAssertEqual(driver.utteranceText(from: 0), "Hello world, this is a test.")
+        let segments = driver.languageSegments(from: 0)
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual((map.text as NSString).substring(with: segments[0].range), "Hello world, this is a test.")
+        XCTAssertEqual(segments[0].language, "en")
     }
 
-    func testUtteranceTextFromMiddleTokenStartsAtThatWord() {
+    func testSegmentsFromMiddleTokenStartsAtThatWord() {
         let driver = makeDriver()
-        // Token 2 is "this" — the utterance starts exactly there.
-        XCTAssertEqual(driver.utteranceText(from: 2), "this is a test.")
+        let segments = driver.languageSegments(from: 2)
+        XCTAssertEqual(segments.count, 1)
+        // Token 2 is "this" — the segment starts exactly there.
+        XCTAssertEqual((map.text as NSString).substring(with: segments[0].range), "this is a test.")
+        XCTAssertEqual(segments[0].language, "en")
     }
 
-    func testUtteranceTextFromLastToken() {
+    func testSegmentsFromLastToken() {
         let driver = makeDriver()
-        XCTAssertEqual(driver.utteranceText(from: 5), "test.")
+        let segments = driver.languageSegments(from: 5)
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual((map.text as NSString).substring(with: segments[0].range), "test.")
     }
 
     func testTokenIndexForUtteranceRange() {
@@ -52,22 +61,35 @@ final class TTSDriverTests: XCTestCase {
         XCTAssertEqual(driver.tokenIndex(forUtteranceRange: NSRange(location: 11, length: 4), baseLocation: base), 5)
     }
 
-    func testEmptyMapUtteranceIsEmpty() {
+    func testEmptyMapSegmentsAreEmpty() {
         let empty = TokenIndexMap(text: "", wpm: 500, chunkSize: 6)
         let driver = TTSDriver(coordinator: coordinator, map: empty, language: "en")
-        XCTAssertEqual(driver.utteranceText(from: 0), "")
+        XCTAssertTrue(driver.languageSegments(from: 0).isEmpty)
+    }
+
+    func testMixedTextSegmentsSwitchLanguage() {
+        // Deterministic detector: "vi" if the sentence contains
+        // "Xin", else "en" (same fake as LanguageSegmenterTests).
+        let mixed = TokenIndexMap(text: "Hello world, this is a test. Xin chào thế giới, đây là một bài kiểm tra.", wpm: 500, chunkSize: 6)
+        let driver = TTSDriver(coordinator: coordinator, map: mixed, language: "en", detect: fakeDetect)
+        let segments = driver.languageSegments(from: 0)
+        XCTAssertEqual(segments.count, 2)
+        XCTAssertEqual(segments[0].language, "en")
+        XCTAssertEqual((mixed.text as NSString).substring(with: segments[0].range), "Hello world, this is a test.")
+        XCTAssertEqual(segments[1].language, "vi")
+        XCTAssertEqual((mixed.text as NSString).substring(with: segments[1].range), "Xin chào thế giới, đây là một bài kiểm tra.")
     }
 
     // MARK: - Play / pause / stop (fake speech)
 
     func testPlaySpeaksFromCursorAndAdvances() async {
-        // Fake: report the first word of the utterance (location 0),
-        // then finish.
+        // Fake: report the first word of the first segment
+        // (location 0), then finish.
         let spoken = expectation(description: "fake speak called")
         var spokenText = ""
-        let fake: @MainActor (String, String, @escaping @MainActor (NSRange) -> Void) async -> Bool = { text, _, onRange in
-            spokenText = text
-            onRange(NSRange(location: 0, length: 5))
+        let fake: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool = { segments, onRange in
+            spokenText = segments[0].text
+            onRange(0, NSRange(location: 0, length: 5))
             spoken.fulfill()
             return true
         }
@@ -82,21 +104,21 @@ final class TTSDriverTests: XCTestCase {
         player.onFinished = { finished.fulfill() }
         player.play(with: driver, from: 2)
         await fulfillment(of: [spoken], timeout: 5)
-        // The utterance starts at token 2 ("this")...
+        // The read starts at token 2 ("this")...
         XCTAssertEqual(spokenText, "this is a test.")
         // ...and the first spoken word advances the player to token 2.
         XCTAssertEqual(advanced, [2])
-        // The utterance finished: the driver stops playing.
+        // The read finished: the driver stops playing.
         await fulfillment(of: [finished], timeout: 5)
         XCTAssertFalse(player.isPlaying)
     }
 
     func testPlayFromMiddleReportsMiddleToken() async {
-        // Fake: report a word in the middle of the utterance
+        // Fake: report a word in the middle of the first segment
         // (location 5 = "is") — the player must land on token 3.
         let spoken = expectation(description: "fake speak called")
-        let fake: @MainActor (String, String, @escaping @MainActor (NSRange) -> Void) async -> Bool = { _, _, onRange in
-            onRange(NSRange(location: 5, length: 2))
+        let fake: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool = { _, onRange in
+            onRange(0, NSRange(location: 5, length: 2))
             spoken.fulfill()
             return true
         }
@@ -111,12 +133,39 @@ final class TTSDriverTests: XCTestCase {
         XCTAssertEqual(advanced, [2, 3])
     }
 
+    func testPlayMixedTextAdvancesIntoSecondSegment() async {
+        // Mixed text: segment 0 = "Hello world, this is a test."
+        // (en, tokens 0-5), segment 1 = "Xin chào thế giới, đây là
+        // một bài kiểm tra." (vi, tokens 6-15). Fake: report the
+        // first word of segment 1 ("Xin", location 0 in that
+        // segment) — the player must land on token 6.
+        let mixed = TokenIndexMap(text: "Hello world, this is a test. Xin chào thế giới, đây là một bài kiểm tra.", wpm: 500, chunkSize: 6)
+        let spoken = expectation(description: "fake speak called")
+        let fake: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool = { segments, onRange in
+            XCTAssertEqual(segments.count, 2)
+            XCTAssertEqual(segments[0].language, "en")
+            XCTAssertEqual(segments[1].language, "vi")
+            onRange(1, NSRange(location: 0, length: 3))
+            spoken.fulfill()
+            return true
+        }
+        let driver = TTSDriver(coordinator: coordinator, map: mixed, language: "en", speak: fake, detect: fakeDetect)
+        let player = WordPlayer(map: mixed)
+        var advanced: [Int] = []
+        player.onTokenIndexChanged = { advanced.append($0) }
+        player.play(with: driver, from: 0)
+        await fulfillment(of: [spoken], timeout: 5)
+        // `play(from: 0)` keeps the cursor at 0 (no notification —
+        // no change), then "Xin" advances it to token 6.
+        XCTAssertEqual(advanced, [6])
+    }
+
     func testPauseKeepsCursor() async {
         // Fake: never finish (waits until cancelled) — the driver
         // keeps playing until pause() stops it.
         let started = expectation(description: "fake speak started")
-        let fake: @MainActor (String, String, @escaping @MainActor (NSRange) -> Void) async -> Bool = { _, _, onRange in
-            onRange(NSRange(location: 0, length: 5))
+        let fake: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool = { _, onRange in
+            onRange(0, NSRange(location: 0, length: 5))
             started.fulfill()
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             return false
@@ -135,8 +184,8 @@ final class TTSDriverTests: XCTestCase {
 
     func testStopResetsCursor() async {
         let started = expectation(description: "fake speak started")
-        let fake: @MainActor (String, String, @escaping @MainActor (NSRange) -> Void) async -> Bool = { _, _, onRange in
-            onRange(NSRange(location: 0, length: 5))
+        let fake: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool = { _, onRange in
+            onRange(0, NSRange(location: 0, length: 5))
             started.fulfill()
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             return false
@@ -162,5 +211,14 @@ final class TTSDriverTests: XCTestCase {
 
     private func makeDriver() -> TTSDriver {
         TTSDriver(coordinator: coordinator, map: map, language: "en")
+    }
+
+    /// Deterministic detector for mixed-text tests: "vi" if the
+    /// sentence contains "Xin", else "en".
+    private func fakeDetect(_ text: String) -> DetectionResult {
+        if text.contains("Xin") {
+            return DetectionResult(language: "vi", confidence: 0.9, isReliable: true)
+        }
+        return DetectionResult(language: "en", confidence: 0.9, isReliable: true)
     }
 }

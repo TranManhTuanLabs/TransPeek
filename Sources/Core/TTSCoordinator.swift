@@ -118,6 +118,34 @@ final class TTSCoordinator {
         return generation == speechGeneration
     }
 
+    /// Speak several language segments as ONE continuous read
+    /// (auto-switch Layer 2 — Manh 2026-12-01): each segment is one
+    /// utterance with its own voice, all queued upfront by the
+    /// provider, so the voice switches without a pause between
+    /// segments. The callback reports each word with its segment
+    /// index and its range in that segment's text. Same generation +
+    /// Apple-fallback pattern as `speakContinuous`, and likewise
+    /// does NOT touch `onPlaybackEnded`, `currentText` or
+    /// `playbackState`.
+    @MainActor func speakContinuousSegments(
+        _ segments: [TTSSpeechSegment],
+        onWordRange: @escaping @MainActor (Int, NSRange) -> Void
+    ) async -> Bool {
+        let generation = speechGeneration
+        let provider = registry.activeProvider
+        activePlaybackProvider = provider
+        do {
+            try await provider.speakSegmentsWithWordTracking(segments, accent: Defaults[.ttsAccent], onWordRange: onWordRange)
+        } catch {
+            // Same Apple fallback as speakContinuous.
+            if provider.id != AppleTTSProvider.providerID,
+               let apple = registry.provider(withID: AppleTTSProvider.providerID) {
+                try? await apple.speakSegmentsWithWordTracking(segments, accent: Defaults[.ttsAccent], onWordRange: onWordRange)
+            }
+        }
+        return generation == speechGeneration
+    }
+
     var isPlaying: Bool {
         if case .playing = playbackState { return true }
         if case .loading = playbackState { return true }
@@ -137,7 +165,10 @@ final class TTSCoordinator {
         }
     }
 
-    private func effectiveRate(for language: String) -> Float {
+    /// Speech rate for a language: the per-language override when
+    /// the user set one, else the global rate. Internal so the TTS
+    /// driver can give each language segment its own rate.
+    func effectiveRate(for language: String) -> Float {
         if let override = Defaults[.ttsLanguageRates][language] {
             return Float(override)
         }
