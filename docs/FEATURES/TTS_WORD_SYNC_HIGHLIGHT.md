@@ -136,6 +136,27 @@ cũ chỉ chạy run cuối, xem commit nào đỏ thì biết đúng bước đ
 - Cloud TTS là Pro, BYOK: user nhập API key của họ (vd Azure), **Azure tự tính và tự thu tiền user trực tiếp** — app không thấy hóa đơn, không thu tiền API, nên **app KHÔNG cần tính token/phí**. App chỉ cần: chỗ nhập key (lưu vào Keychain), gọi API bằng key đó, và báo lỗi rõ khi key sai / hết quota / mất mạng.
 - **Azure tính theo ký tự, không phải token như LLM** — nên khi làm mục (2) prefetch, **chỉ tổng hợp trước 2–3 part sắp tới, đừng tổng hợp cả cuốn sách 1 lúc**. User mới nghe 1 trang mà app đã tổng hợp hết thì phí tiền của họ. Prefetch càng ít thừa càng tốt.
 
+### On-device vs cloud + chia theo câu hay cụm từ (chuẩn bị trước, Manh 2026-12-01)
+
+**Chia đoạn theo câu, KHÔNG theo cụm từ, KHÔNG theo đoạn văn (CHỐT):** "đoạn" ở đây là câu, "cụm" là cụm từ trong câu. Câu là điểm cân bằng đúng — đủ dài để nhận diện chắc chắn, ranh giới câu là chỗ ngắt tự nhiên nên đổi giọng nghe như đổi người đọc ở đầu câu mới. Cắt theo cụm từ trong câu thì nhận diện cụm ngắn không chắc (cụm 1–2 từ thường không đủ chữ để detector tin) + đổi giọng giữa chừng 1 câu nghe rõ tiếng khựng (theo tra cứu ở trên). Cắt theo đoạn văn/cụm (cluster = 1 nhóm câu) thì còn thô hơn câu — 1 đoạn văn trộn 2 ngôn ngữ sẽ đọc hết bằng 1 giọng. Đánh đổi của chia theo câu: 1 câu trộn 2 ngôn ngữ (vd "Tôi đang học English mỗi ngày") thì đọc hết bằng 1 giọng (giọng của ngôn ngữ chiếm đa số) — từ "English" sẽ đọc bằng giọng Việt. Muốn sửa thì phải cắt theo cụm từ, nhưng cái giá là nhận diện không chắc + nghe khựng giữa câu — nên giữ theo câu.
+
+**On-device TTS (Apple, đang dùng — miễn phí, offline):**
+- Không tốn tiền, không cần mạng, không tính theo ký tự. Giọng đọc tới từ nào thì biết ngay qua delegate hệ thống (`willSpeakRange`) — word tracking miễn phí, không cần tổng hợp trước.
+- Hạn chế: giọng không tự nhiên bằng giọng AI cloud; giọng phải cài sẵn trên máy (chưa cài thì im lặng/fallback); không có word timing cho text đã tổng hợp trước (vì tổng hợp trực tiếp lúc đọc).
+- Auto-switch làm được ngay bằng multi-utterance (Lớp 2 đang làm): mỗi đoạn ngôn ngữ là 1 utterance, 1 giọng, xếp hàng đợi trước.
+
+**Cloud TTS (Azure, Pro, BYOK — chuẩn bị cho sau):**
+- Giọng neural tự nhiên hơn nhiều. Tính phí theo ký tự đã tổng hợp (user trả Azure trực tiếp, app không thấy hóa đơn).
+- Word tracking cần part + timepoints: tổng hợp trước từng part, lấy timepoints = vị trí từng từ theo thời gian (không có delegate báo từ trực tiếp như on-device).
+- Text trộn ngôn ngữ thì mỗi đoạn ngôn ngữ là 1 lần tổng hợp riêng — tổng ký tự thì như nhau (chỉ chia nhỏ ra), không tốn thêm ký tự, chỉ thêm lần gọi API.
+
+**Cách giảm phí cloud (chuẩn bị trước khi làm):**
+1. **Chỉ tổng hợp 2–3 part sắp tới** (prefetch giới hạn) — đừng tổng hợp cả cuốn sách. Đây là cách giảm phí chính: tiền chỉ tính trên ký tự ĐÃ tổng hợp, nên đừng tổng hợp đoạn user chưa nghe tới.
+2. **Cache audio + timepoints theo hash của text** (text + giọng + tốc độ): đọc lại cùng đoạn thì dùng lại bản đã tổng hợp, không tổng hợp lại, không tốn thêm ký tự.
+3. **Chỉ tổng hợp khi user thực sự bấm Play** (không tổng hợp trước khi user nghe); dừng giữa chừng thì hủy part đang tổng hợp dở, không tổng hợp tiếp.
+4. **Part càng nhỏ thì càng ít lãng phí khi user dừng sớm** (part lớn mà user dừng giữa chừng thì số ký tự đã tổng hợp trong part đó vẫn tính tiền) — nhưng part quá nhỏ thì nhiều lần gọi API; chọn size part theo câu/đoạn ngắn, cân bằng 2 đầu này khi làm thật.
+5. **Cho user chọn giọng theo tier giá** (giọng neural đắt hơn giọng standard) + ghi chú rõ trong UI, để user tự cân đối chất lượng/tiền — app không tự chọn giọng đắt thay user.
+
 ## Liên kết
 
 - [Speech Player](SPEECH_PLAYER.md) — luật loa play/pause/resume, pause giữ highlight, hết unit gỡ highlight
