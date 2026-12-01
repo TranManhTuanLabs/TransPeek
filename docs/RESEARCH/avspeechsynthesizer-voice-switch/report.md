@@ -1,5 +1,7 @@
 # AVSpeechSynthesizer voice-switch gap — research report
 
+> **Cập nhật 2026-12-01 (Manh chốt, đảo khuyến nghị ở dưới):** báo cáo này khuyến nghị chia đoạn theo câu (vì cắt giữa câu sẽ nghe rõ tiếng khựng) — nhưng Manh chốt **chia theo TỪ** (chuỗi từ liên tiếp cùng ngôn ngữ): từ Anh trong câu Việt PHẢI đọc bằng giọng Anh, vì giọng Việt thuần đọc từ Anh sai phát âm, nghe khó chịu hơn cái khựng giữa câu. Cái khựng đó chấp nhận được. Các phát hiện trong báo cáo (khoảng lặng giữa utterance, không có cam kết mượt tuyệt đối, xếp hàng đợi trước, chi phí warm-up, highlight theo utterance) vẫn đúng và vẫn áp dụng — chỉ đổi mức chia từ câu thành chuỗi từ. 5 mức chia (block/paragraph/sentence/phrase/word) và hướng làm hiện tại xem `docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §7.
+
 ## Summary — verdict
 
 **Mostly smooth, but not provably seamless — and the distinction matters for this use case.**
