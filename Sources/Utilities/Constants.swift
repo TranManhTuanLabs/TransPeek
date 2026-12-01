@@ -882,10 +882,14 @@ extension Defaults.Keys {
     /// Style 2 = basic reading page. A mode preference like the color
     /// scheme, so "Reset to default" does NOT reset it.
     static let rsvpReadingStyle = Key<ReadingStyle>("transpeek_rsvpReadingStyle", default: .style1)
-    /// Highlight the current line in Style 2 (Manh 2026-11-21): a toggle
-    /// in Settings, default OFF. While TTS is playing the highlight
-    /// turns itself on (computed in the view, not stored here).
-    static let rsvpHighlightCurrentLine = Key<Bool>("transpeek_rsvpHighlightCurrentLine", default: false)
+    /// Highlight the current word in Style 2 (Manh 2026-11-21, renamed
+    /// from "Highlight current line" 2026-12-01 — the toggle now gates
+    /// the per-word highlight, using the Settings highlight colors):
+    /// a toggle in Settings, default OFF. While TTS is playing the
+    /// highlight turns itself on (computed in the view, not stored
+    /// here). Renaming the key resets the toggle to OFF for anyone
+    /// who had the old line highlight on.
+    static let rsvpHighlightCurrentWord = Key<Bool>("transpeek_rsvpHighlightCurrentWord", default: false)
     /// Whether text starts reading automatically when it is sent in
     /// (Manh 2026-11-20): when ON (default), every time text arrives
     /// from the select-text icon the Fast Read window starts reading

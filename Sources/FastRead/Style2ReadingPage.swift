@@ -1,11 +1,13 @@
+import Defaults
 import SwiftUI
 
 /// Style 2 ("basic reading") page — a scrollable reading page, not RSVP
 /// chunks. The whole text is shown at once and the reader scrolls freely;
 /// Play advances a focus line one line at a time (the line is Style 2's
-/// focus, the way the centred chunk is Style 1's). The current line is
-/// highlighted only when the "Highlight current line" toggle is on, or
-/// automatically while TTS is reading this text, so the spoken line stays
+/// focus, the way the centred chunk is Style 1's). The current word is
+/// highlighted (with its sentence/cluster, per the Settings highlight
+/// layers) only when the "Highlight current word" toggle is on, or
+/// automatically while TTS is reading this text, so the spoken word stays
 /// visible. Shared by the Window Read and the Fast Read Lite panel — the
 /// only difference is the horizontal padding.
 struct Style2ReadingPage: View {
@@ -14,15 +16,27 @@ struct Style2ReadingPage: View {
     /// book page, so the page lines up with the Style 1 text.
     var horizontalPadding: CGFloat = 32
 
-    /// The line highlight is on when the toggle is on, or automatically
-    /// while the TTS read-along is speaking (so the spoken line stays
+    /// The Settings highlight colors + Show toggles (read live, so a
+    /// change in Settings applies at once — the same colors the on-page
+    /// highlight uses, so the reader looks exactly like the page).
+    /// The block layer is deliberately NOT used here: the block is the
+    /// whole text being read, so it would wash out the entire page.
+    @Default(.highlightWordHex) private var wordHex: String
+    @Default(.highlightWordShown) private var wordShown: Bool
+    @Default(.highlightSentenceHex) private var sentenceHex: String
+    @Default(.highlightSentenceShown) private var sentenceShown: Bool
+    @Default(.highlightClusterHex) private var clusterHex: String
+    @Default(.highlightClusterShown) private var clusterShown: Bool
+
+    /// The word highlight is on when the toggle is on, or automatically
+    /// while the TTS read-along is speaking (so the spoken word stays
     /// visible without the reader having to turn the toggle on first).
     /// TTS here means the read-along toggle is on AND the read is
     /// playing (Manh 2026-11-21, CI314 fix) — the chunk speech does
     /// not register as "playing this text" on the coordinator, so the
     /// view model owns the state, not the coordinator.
     private var isHighlightVisible: Bool {
-        viewModel.highlightCurrentLine || (viewModel.ttsEnabled && viewModel.isPlaying)
+        viewModel.highlightCurrentWord || (viewModel.ttsEnabled && viewModel.isPlaying)
     }
 
     /// Reading colors for the chosen scheme (same mapping as the Style 1
@@ -36,7 +50,7 @@ struct Style2ReadingPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(viewModel.style2Lines.enumerated()), id: \.offset) { index, line in
-                        Text(line)
+                        lineText(line, at: index)
                             // Body size is the focus-size control scaled
                             // down (0.4×, the same ratio as the Style 1
                             // around text) — the "Focus size" picker is
@@ -53,13 +67,6 @@ struct Style2ReadingPage: View {
                             // stays a ScrollView and scrolls the same.
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            // The focused line gets a soft highlight when
-                            // highlighting is on; other lines stay plain.
-                            .background(
-                                isHighlightVisible && index == viewModel.style2CurrentLineIndex
-                                    ? Color.accentColor.opacity(0.18)
-                                    : Color.clear
-                            )
                             .id(index)
                     }
                 }
@@ -79,5 +86,74 @@ struct Style2ReadingPage: View {
                 }
             }
         }
+    }
+
+    /// The line as one Text: each word is its own Text piece (joined
+    /// with `+`, so the line still flows as a single paragraph), and
+    /// the current word — plus its sentence/cluster, per the Settings
+    /// layers — gets a background when highlighting is on. Other lines
+    /// stay plain. Word wins over sentence, sentence over cluster
+    /// (the most specific layer on top, like the on-page draw order).
+    private func lineText(_ line: String, at lineIndex: Int) -> Text {
+        guard isHighlightVisible, lineIndex == viewModel.style2CurrentLineIndex else {
+            return Text(line)
+        }
+        let map = viewModel.tokenMap
+        guard map.lineStartWordIndices.indices.contains(lineIndex),
+              viewModel.currentTokenIdx < map.tokens.count else { return Text(line) }
+        let lineStart = map.lineStartWordIndices[lineIndex]
+        let current = map.tokens[viewModel.currentTokenIdx]
+        var wordIndex = 0
+        var result = Text("")
+        for run in lineRuns(line) {
+            if run.isWord {
+                let tokenIndex = lineStart + wordIndex
+                var wordText = Text(run.text)
+                if map.tokens.indices.contains(tokenIndex) {
+                    let token = map.tokens[tokenIndex]
+                    if tokenIndex == viewModel.currentTokenIdx, wordShown {
+                        wordText = wordText.background(wordColor)
+                    } else if token.sentenceIndex == current.sentenceIndex, sentenceShown {
+                        wordText = wordText.background(sentenceColor)
+                    } else if token.paragraphIndex == current.paragraphIndex, clusterShown {
+                        wordText = wordText.background(clusterColor)
+                    }
+                }
+                result = result + wordText
+                wordIndex += 1
+            } else {
+                result = result + Text(run.text)
+            }
+        }
+        return result
+    }
+
+    /// The line split into word runs and space runs, preserving the
+    /// exact spacing — so the rendered line looks identical to the
+    /// plain Text it replaces.
+    private func lineRuns(_ line: String) -> [(text: String, isWord: Bool)] {
+        var runs: [(text: String, isWord: Bool)] = []
+        var index = line.startIndex
+        while index < line.endIndex {
+            let start = index
+            let isWord = line[index] != " "
+            while index < line.endIndex && (line[index] != " ") == isWord {
+                index = line.index(after: index)
+            }
+            runs.append((text: String(line[start..<index]), isWord: isWord))
+        }
+        return runs
+    }
+
+    /// Layer colors from Settings, at the same translucent fill opacity
+    /// the on-page highlight uses (0.30, so the text stays readable).
+    private var wordColor: Color {
+        Color(HighlightColors.nsColor(hex: wordHex, alpha: HighlightColors.fillAlpha, fallbackHex: HighlightColors.wordDefaultHex))
+    }
+    private var sentenceColor: Color {
+        Color(HighlightColors.nsColor(hex: sentenceHex, alpha: HighlightColors.fillAlpha, fallbackHex: HighlightColors.sentenceDefaultHex))
+    }
+    private var clusterColor: Color {
+        Color(HighlightColors.nsColor(hex: clusterHex, alpha: HighlightColors.fillAlpha, fallbackHex: HighlightColors.clusterDefaultHex))
     }
 }

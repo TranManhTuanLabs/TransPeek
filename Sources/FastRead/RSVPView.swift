@@ -119,11 +119,12 @@ final class RSVPViewModel: ObservableObject {
             }
         }
     }
-    /// Highlight the current line in Style 2 (Manh 2026-11-21): a toggle
-    /// in Settings, default OFF. While TTS is playing the highlight
-    /// turns itself on (computed in the view, not stored here).
-    @Published var highlightCurrentLine: Bool {
-        didSet { Defaults[.rsvpHighlightCurrentLine] = highlightCurrentLine }
+    /// Highlight the current word in Style 2 (Manh 2026-11-21, renamed
+    /// from "Highlight current line" 2026-12-01): a toggle in Settings,
+    /// default OFF. While TTS is playing the highlight turns itself on
+    /// (computed in the view, not stored here).
+    @Published var highlightCurrentWord: Bool {
+        didSet { Defaults[.rsvpHighlightCurrentWord] = highlightCurrentWord }
     }
     /// TTS (speech) on/off for this read (Manh 2026-11-21, CI314 fix):
     /// the speaker button toggles whether the RSVP read-along speaks.
@@ -196,7 +197,7 @@ final class RSVPViewModel: ObservableObject {
         contextDisplayStyle: RSVPContextDisplayStyle = .onPause,
         autoPlay: Bool = true,
         readingStyle: ReadingStyle = .style1,
-        highlightCurrentLine: Bool = false,
+        highlightCurrentWord: Bool = false,
         ttsEnabled: Bool = Defaults[.rsvpTTSEnabled]
     ) {
         self.text = text
@@ -208,7 +209,7 @@ final class RSVPViewModel: ObservableObject {
         self.contextDisplayStyle = contextDisplayStyle
         self.autoPlay = autoPlay
         self.readingStyle = readingStyle
-        self.highlightCurrentLine = highlightCurrentLine
+        self.highlightCurrentWord = highlightCurrentWord
         self.ttsEnabled = ttsEnabled
         self.engine = RSVPEngine(text: text, wpm: wpm, chunkSize: chunkSize)
         self.tokenMap = TokenIndexMap(text: text, wpm: wpm, chunkSize: chunkSize)
@@ -1033,13 +1034,14 @@ struct RSVPView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            // Highlight the current line in Style 2 (Manh 2026-11-21):
-            // OFF by default. While TTS is playing the highlight turns
-            // itself on (computed in the view), so the spoken line stays
+            // Highlight the current word in Style 2 (Manh 2026-11-21,
+            // renamed from "Highlight current line" 2026-12-01): OFF by
+            // default. While TTS is playing the highlight turns itself
+            // on (computed in the view), so the spoken word stays
             // visible without turning this on first.
-            Toggle("Highlight current line", isOn: $viewModel.highlightCurrentLine)
+            Toggle("Highlight current word", isOn: $viewModel.highlightCurrentWord)
                 .padding(.top, 4)
-                .help("Highlight the current line in the Basic Reading style")
+                .help("Highlight the current word in the Basic Reading style")
             // Reset the reading settings to their defaults (Manh
             // 2026-11-18, round 7): speed 500, focus font 80, context
             // size 40%, context display "Only show when paused",
