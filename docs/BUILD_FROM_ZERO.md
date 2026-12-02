@@ -1,7 +1,7 @@
 # Build From Zero — TransPeek (mac)
 
 > Hướng dẫn build app từ máy trắng (chưa cài gì), từ lúc clone tới lúc chạy được.
-> Chi tiết CI: `TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md`, `TEST-BUILD-WORKFLOW-GITHUB/BUILD-TEST-WORKFLOW-GITHUB-CI.md`.
+> Chi tiết CI: `GIT-CI-BUILD-SETUP.md`.
 > Kiến trúc tổng: `ARCHITECTURE.md`. Quy tắc làm việc: `AGENTS.md`.
 
 ## 1. Cần gì (máy Mac)
@@ -88,7 +88,7 @@ xcodebuild test -workspace TransPeek.xcworkspace -scheme TransPeek \
   commit đã bỏ từ lâu, không dùng nữa. Chỉ những lần đẩy không đụng code
   mới không chạy CI: chỉ sửa docs (`docs/**`, `*.md`), chỉ sửa workflow
   (`.github/workflows/**`), hoặc chỉ bump version (`Project.swift`) —
-  xem `TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md`.
+  xem `GIT-CI-BUILD-SETUP.md`.
 - `release.yml` (dispatch-only, không gõ version, không push tag): đọc
   version từ `Project.swift`, lấy đúng artifact của lần Tests xanh, kiểm
   tra version/build của app, đóng gói ZIP + DMG + appcast, tạo bản nháp
@@ -109,8 +109,7 @@ xcodebuild test -workspace TransPeek.xcworkspace -scheme TransPeek \
 
 ## Liên kết
 
-- [Setup CI + intervention log](TEST-BUILD-WORKFLOW-GITHUB/GIT-CI-BUILD-SETUP.md)
-- [CI detail](TEST-BUILD-WORKFLOW-GITHUB/BUILD-TEST-WORKFLOW-GITHUB-CI.md)
+- [Setup CI + intervention log](GIT-CI-BUILD-SETUP.md)
 - [Kiến trúc](ARCHITECTURE.md)
 - [Quy tắc làm việc](AGENTS.md)
 - [Trạng thái dự án](PROJECT_STATE.md)

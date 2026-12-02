@@ -19,9 +19,7 @@ Tests/            # XCTest
 Resources/        # tài nguyên
 docs/
   SPEC-v0.1.md    # SPEC + tên đã chốt
-  TEST-BUILD-WORKFLOW-GITHUB/
-    GIT-CI-BUILD-SETUP.md
-    BUILD-TEST-WORKFLOW-GITHUB-CI.md
+  GIT-CI-BUILD-SETUP.md # setup + intervention log
   FEATURES/       # mô tả từng tính năng
   UI/UX_DESIGN/   # spec UX (panel CHƯA VIẾT — chưa chốt size)
   ARCHITECTURE.md # doc này
