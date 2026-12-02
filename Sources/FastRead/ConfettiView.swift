@@ -31,7 +31,11 @@ struct ConfettiView: View {
 
     var body: some View {
         if !burstDone {
-            TimelineView(.animation) { timeline in
+            // Periodic ticks (not .animation): the timeline must advance
+            // on its own in the Full window — .animation only redrew
+            // after a re-render (a font-size swipe), so the confetti
+            // stayed invisible until then (Manh 2026-12-03).
+            TimelineView(.periodic(from: Date(), by: 1.0 / 60.0)) { timeline in
                 Canvas { context, size in
                     let elapsed = timeline.date.timeIntervalSince(start)
                     for piece in pieces {
@@ -56,6 +60,9 @@ struct ConfettiView: View {
                     }
                 }
             }
+            // Fill the overlay area: the Canvas has no intrinsic size,
+            // so without this it can end up zero-sized and invisible.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
             .onAppear {
                 start = Date()

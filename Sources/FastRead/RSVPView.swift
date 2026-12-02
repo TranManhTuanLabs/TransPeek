@@ -29,9 +29,11 @@ final class RSVPViewModel: ObservableObject {
     @Published var text: String {
         didSet {
             // A new text starts Style 2 at the first line too (the RSVP
-            // slide index is reset inside rebuildEngine).
+            // slide index is reset inside rebuildEngine). Start from
+            // word 0 — the old word index belongs to the previous text
+            // (Manh 2026-12-03: a reused Full window started mid-text).
             style2CurrentLineIndex = 0
-            rebuildEngine(keepingWordAt: currentWordIndex)
+            rebuildEngine(keepingWordAt: 0)
         }
     }
     /// Reading speed in words per minute (default 500, range 50–2000,
@@ -835,6 +837,7 @@ struct RSVPView: View {
         .overlay {
             if viewModel.completionText != nil {
                 ConfettiView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         // Match the control colors to the chosen theme (Manh 2026-11-18):

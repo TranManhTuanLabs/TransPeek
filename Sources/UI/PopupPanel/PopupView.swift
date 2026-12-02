@@ -348,7 +348,8 @@ struct PopupView: View {
     /// action (pin/unpin), a filled/unfilled state, and it changes
     /// color on hover — so it reads as a button and it is one.
     /// Bigger + turmeric + border (Manh 2026-12-03): the pin was too
-    /// small and easy to miss — 1/3 bigger, turmeric (same as the
+    /// small and easy to miss — a touch bigger (1.2×; the 1/3 bigger
+    /// was way too big, Manh 2026-12-03 01:32), turmeric (same as the
     /// Fast Read button border), and a thin turmeric circle so it
     /// reads as a button, not a stray glyph.
     private var pinButton: some View {
@@ -356,7 +357,7 @@ struct PopupView: View {
             coordinator.isPinned.toggle()
         } label: {
             Image(systemName: coordinator.isPinned ? "pin.fill" : "pin")
-                .font(.system(size: CGFloat(fontSize - 2) * 4 / 3))
+                .font(.system(size: CGFloat(fontSize - 2) * 1.2))
                 .foregroundStyle(Color(red: 0.78, green: 0.50, blue: 0.05))
                 // Pin tilted left (Manh 2026-11-21): a pinned pushpin leans
                 // at an angle, not straight up — rotate -30° so the icon
@@ -367,8 +368,9 @@ struct PopupView: View {
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
         // Turmeric circle border (Manh 2026-12-03): the padding keeps
-        // the circle off the glyph.
-        .padding(3)
+        // the circle off the glyph. Tighter (2, was 3 — the 1/3 bigger
+        // icon made the circle too large, Manh 2026-12-03 01:32).
+        .padding(2)
         .overlay(Circle().stroke(Color(red: 0.78, green: 0.50, blue: 0.05), lineWidth: 1))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
