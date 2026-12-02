@@ -1,20 +1,23 @@
 import SwiftUI
 
 /// Confetti burst when a read finishes (Manh 2026-12-03).
-/// Falling paper pieces over the congratulations + share row.
-/// Shown when the read completes, hides itself after the burst.
+/// Falling paper pieces, gold stars and flying ribbons over the
+/// congratulations + share row. Hides itself after the burst.
 struct ConfettiView: View {
     /// One piece: fixed random traits, position is a function of time.
+    private enum Shape { case circle, rectangle, star, ribbon }
+
     private struct Piece {
         let x: CGFloat
         let size: CGFloat
         let color: Color
-        let isCircle: Bool
+        let shape: Shape
         let delay: Double
         let duration: Double
         let sway: CGFloat
         let swaySpeed: Double
         let spin: Double
+        let wavePhase: Double
     }
 
     /// Longest a piece can take (delay + fall), so the burst is done by then.
@@ -24,6 +27,9 @@ struct ConfettiView: View {
         Color(red: 0.78, green: 0.50, blue: 0.05),
         .blue, .pink, .green, .purple, .orange, .yellow, .red
     ]
+
+    /// Gold for the stars (Manh 2026-12-03).
+    private static let gold = Color(red: 0.95, green: 0.72, blue: 0.08)
 
     @State private var pieces: [Piece] = []
     @State private var burstDone = false
@@ -52,10 +58,21 @@ struct ConfettiView: View {
                             x: -piece.size / 2, y: -piece.size / 2,
                             width: piece.size, height: piece.size
                         )
-                        if piece.isCircle {
+                        switch piece.shape {
+                        case .circle:
                             pieceContext.fill(Path(ellipseIn: rect), with: .color(piece.color))
-                        } else {
+                        case .rectangle:
                             pieceContext.fill(Path(rect), with: .color(piece.color))
+                        case .star:
+                            pieceContext.fill(Self.starPath(in: rect), with: .color(piece.color))
+                        case .ribbon:
+                            // Wavy strip; the wave phase moves with time
+                            // so the ribbon flutters while it falls.
+                            let phase = piece.wavePhase + elapsed * piece.swaySpeed * 2
+                            let path = Self.ribbonPath(
+                                length: piece.size, amplitude: 4, phase: phase
+                            )
+                            pieceContext.stroke(path, with: .color(piece.color), lineWidth: 3)
                         }
                     }
                 }
@@ -67,16 +84,48 @@ struct ConfettiView: View {
             .onAppear {
                 start = Date()
                 pieces = (0..<90).map { _ in
-                    Piece(
+                    let roll = Double.random(in: 0...1)
+                    let shape: Shape
+                    let color: Color
+                    let size: CGFloat
+                    let duration: Double
+                    let sway: CGFloat
+                    let spin: Double
+                    if roll < 0.15 {
+                        // Gold star (Manh 2026-12-03).
+                        shape = .star
+                        color = Self.gold
+                        size = CGFloat.random(in: 10...16)
+                        duration = Double.random(in: 2.5...4.0)
+                        sway = CGFloat.random(in: 10...30)
+                        spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
+                    } else if roll < 0.33 {
+                        // Flying ribbon (Manh 2026-12-03).
+                        shape = .ribbon
+                        color = Self.palette.randomElement() ?? .blue
+                        size = CGFloat.random(in: 28...42)
+                        duration = Double.random(in: 3.0...4.5)
+                        sway = CGFloat.random(in: 20...45)
+                        spin = Double.random(in: -90...90)
+                    } else {
+                        shape = Bool.random() ? .circle : .rectangle
+                        color = Self.palette.randomElement() ?? .blue
+                        size = CGFloat.random(in: 6...12)
+                        duration = Double.random(in: 2.5...4.0)
+                        sway = CGFloat.random(in: 10...30)
+                        spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
+                    }
+                    return Piece(
                         x: CGFloat.random(in: 0...1),
-                        size: CGFloat.random(in: 6...12),
-                        color: Self.palette.randomElement() ?? .blue,
-                        isCircle: Bool.random(),
+                        size: size,
+                        color: color,
+                        shape: shape,
                         delay: Double.random(in: 0...0.6),
-                        duration: Double.random(in: 2.5...4.0),
-                        sway: CGFloat.random(in: 10...30),
+                        duration: duration,
+                        sway: sway,
                         swaySpeed: Double.random(in: 1...3),
-                        spin: Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
+                        spin: spin,
+                        wavePhase: Double.random(in: 0...(2 * .pi))
                     )
                 }
                 // Hide after the burst so the timeline stops ticking.
@@ -85,5 +134,45 @@ struct ConfettiView: View {
                 }
             }
         }
+    }
+
+    /// 5-point star path inside a rect (outer radius = half the rect).
+    private static func starPath(in rect: CGRect) -> Path {
+        var path = Path()
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let outer = min(rect.width, rect.height) / 2
+        let inner = outer * 0.45
+        for i in 0..<10 {
+            let angle = -Double.pi / 2 + Double(i) * Double.pi / 5
+            let radius = i.isMultiple(of: 2) ? outer : inner
+            let point = CGPoint(
+                x: center.x + CGFloat(cos(angle)) * radius,
+                y: center.y + CGFloat(sin(angle)) * radius
+            )
+            if i == 0 {
+                path.move(to: point)
+            } else {
+                path.addLine(to: point)
+            }
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// Wavy strip path, centred on the origin, for a flying ribbon.
+    private static func ribbonPath(length: CGFloat, amplitude: CGFloat, phase: Double) -> Path {
+        var path = Path()
+        let steps = 16
+        for i in 0...steps {
+            let x = -length / 2 + length * CGFloat(i) / CGFloat(steps)
+            let y = amplitude * CGFloat(sin(phase + Double(i) / Double(steps) * 2 * .pi))
+            let point = CGPoint(x: x, y: y)
+            if i == 0 {
+                path.move(to: point)
+            } else {
+                path.addLine(to: point)
+            }
+        }
+        return path
     }
 }

@@ -630,6 +630,9 @@ earlier version of this section is gone: both views use
   falls over the reading area, together with the completion line +
   share row (§6) — in both the Full window (`RSVPView`) and Lite
   (`CompactReadingView`, panel + Rest window). The burst lasts ~5 s.
+  The burst mixes paper pieces (circles + rectangles) with gold stars
+  (~15%, 5-point star, gold) and flying ribbons (~18%, wavy strips
+  that flutter while they fall, slower fall + wider sway) (Manh 2026-12-03).
 - **Auto-exit — normal reads only:** 6 s after a normal read finishes,
   the surface closes by itself — Lite: unpin + dismiss the panel
   (`FocusTimerStore.schedulePanelAutoExit`, via `onDismissPanel`);
