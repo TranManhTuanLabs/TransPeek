@@ -40,7 +40,8 @@ Top to bottom:
   book page while paused (§3).
 - **Completion line + share row** (above the progress bar, shown together
   when the read finishes): "Congratulations!" + share icons (Facebook,
-  Threads, X, Reddit, LinkedIn, Mail).
+  Threads, X, Reddit, LinkedIn, Mail) + a confetti burst over the
+  reading area (Manh 2026-12-03, §12).
 - **Progress bar** (click to seek): "current / total" + a capsule bar.
 - **Bottom row:** **"Reading time"** at the **left** (moved from the top
   bar, 2026-11-18); the four controls **centered** (Rewind, Play/Pause,
@@ -282,6 +283,9 @@ This is the core of the design (Manh 2026-11-18, from SwiftRead):
   pre-fill; **Facebook and LinkedIn share the link only** (they cannot
   carry prefilled text — Facebook's `sharer.php` accepts only `u=`; the
   `quote` param was removed in 2017).
+- **Confetti (Manh 2026-12-03, §12):** a confetti burst falls over the
+  reading area when the read finishes, together with the completion line
+  and share row — in both the Full window and Lite (panel + Rest window).
 
 ## 7. Entries (how to open the window)
 
@@ -395,7 +399,11 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   "TransPeek — Rest", 560×400, min 480×320): opens when a work /
   eye-rest interval ends and "Run reminder in:" is "FastRead Lite
   Window". RSVP-reads the reminder, then shows the rest countdown
-  (5 min / 20 s) and closes itself; Done closes early. Never touches
+  (5 min / 20 s) and closes itself; Done closes early. **Confetti
+  first (Manh 2026-12-03, §12):** when the reminder read finishes,
+  the confetti + congratulations show for ~5 s before the countdown
+  screen appears (same in the panel — a reminder read never
+  auto-exits, it always ends in the countdown). Never touches
   an open Fast Read window.
 - **Focus timer** (`Sources/FocusTimer/FocusTimerStore.swift`,
   card `Sources/UI/PopupPanel/FocusTimerCard.swift` in panel left):
@@ -614,6 +622,34 @@ never captures Space while the user types in another app.
 earlier version of this section is gone: both views use
 `ReadKeyboardFocus`, and the panel's keyed opener is
 `showForFastRead()`.
+
+## 12. Confetti + auto-exit after a read finishes (Manh 2026-12-03)
+
+- **Confetti on finish:** when any read finishes (normal or reminder),
+  a confetti burst (`ConfettiView`, `Sources/FastRead/ConfettiView.swift`)
+  falls over the reading area, together with the completion line +
+  share row (§6) — in both the Full window (`RSVPView`) and Lite
+  (`CompactReadingView`, panel + Rest window). The burst lasts ~5 s.
+- **Auto-exit — normal reads only:** 6 s after a normal read finishes,
+  the surface closes by itself — Lite: unpin + dismiss the panel
+  (`FocusTimerStore.schedulePanelAutoExit`, via `onDismissPanel`);
+  Full: close the window (`RSVPView`, like pressing Esc). The 6 s
+  gives the reader time to see the congratulations + share + confetti
+  before the surface goes away.
+- **Cancel:** any tap/click or keypress INSIDE the panel/window cancels
+  a pending auto-exit (tap cancels via a simultaneous gesture, so it
+  fires alongside the tapped control's own action; replay / Space /
+  seek clears `isFinished`, which cancels the timer). Hover alone and
+  clicks outside the app do NOT cancel. Once cancelled it stays
+  cancelled — no restart.
+- **Reminder reads never auto-exit:** a reminder read (Focus Rest /
+  `.workBreak` or Rest Eyes / `.eyeRest`) ends in the rest countdown
+  screen, not in an auto-exit. When it finishes, the confetti +
+  congratulations show for ~5 s first, then the countdown Done screen
+  appears (panel: `startPanelReminderCountdown` waits 5 s; Rest window:
+  the `.task(id: viewModel.isFinished)` waits 5 s before starting the
+  countdown). If the user replays or closes during those 5 s, the
+  countdown never appears.
 
 ## References
 

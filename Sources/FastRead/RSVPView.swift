@@ -692,7 +692,7 @@ struct RSVPView: View {
     @State private var showingSettings = false
     @State private var showingHotkeys = false
     /// Auto-exit timer after the read finishes (Manh 2026-12-03):
-    /// 8s to see the congratulations + share + confetti, then the
+    /// 6s to see the congratulations + share + confetti, then the
     /// window closes via `onClose`. Cancelled on any interaction.
     @State private var autoExitTask: Task<Void, Never>?
 
@@ -862,7 +862,7 @@ struct RSVPView: View {
             // that never changes while this view lives.
             viewModel.ttsCoordinator = ttsCoordinator
         }
-        // Auto-exit 8s after the read finishes (Manh 2026-12-03):
+        // Auto-exit 6s after the read finishes (Manh 2026-12-03):
         // the window closes via `onClose`, like pressing Esc. Replay /
         // Space / seek clears `isFinished`, which cancels the timer.
         .onChange(of: viewModel.isFinished) { _, finished in
@@ -870,7 +870,7 @@ struct RSVPView: View {
             autoExitTask = nil
             guard finished else { return }
             autoExitTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(8))
+                try? await Task.sleep(for: .seconds(6))
                 guard !Task.isCancelled else { return }
                 onClose?()
             }

@@ -112,7 +112,7 @@ final class FocusTimerStore: ObservableObject {
     /// forward; `PopupView` switches to the Fast Read tab from the
     /// pending `panelRightRequest`.
     var onShowPanel: (() -> Void)?
-    /// Called when a normal panel read finishes and the 8s auto-exit
+    /// Called when a normal panel read finishes and the 6s auto-exit
     /// fires (set by `AppDelegate`): unpins and dismisses the panel.
     var onDismissPanel: (() -> Void)?
 
@@ -194,7 +194,7 @@ final class FocusTimerStore: ObservableObject {
     private var tickerToken = 0
     private var panelCountdownTask: Task<Void, Never>?
     /// Auto-exit timer after a normal panel read finishes (Manh
-    /// 2026-12-03): fires 8s after `isFinished`, dismissed via
+    /// 2026-12-03): fires 6s after `isFinished`, dismissed via
     /// `onDismissPanel`. Cancelled on any interaction or read stop.
     private var panelAutoExitTask: Task<Void, Never>?
 
@@ -557,7 +557,7 @@ final class FocusTimerStore: ObservableObject {
     }
 
     /// Auto-exit after a normal panel read finishes (Manh 2026-12-03):
-    /// 8s to see the congratulations + share + confetti, then dismiss
+    /// 6s to see the congratulations + share + confetti, then dismiss
     /// the panel via `onDismissPanel`. Reminder reads never reach here
     /// (`panelReadingCountdownSeconds` is set — they show the rest
     /// countdown instead). Any interaction cancels it (see below).
@@ -567,7 +567,7 @@ final class FocusTimerStore: ObservableObject {
         else { return }
         panelAutoExitTask?.cancel()
         panelAutoExitTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(8))
+            try? await Task.sleep(for: .seconds(6))
             guard !Task.isCancelled, let self else { return }
             self.panelAutoExitTask = nil
             self.onDismissPanel?()
