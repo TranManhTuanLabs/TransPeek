@@ -513,15 +513,27 @@ final class FocusTimerStore: ObservableObject {
 
     /// Start the rest countdown after a reminder read finishes
     /// (called by the panel-right view when it sees `isFinished`).
-    /// At zero the panel returns to the demo.
+    /// Celebration first (Manh 2026-12-03): the reader stays visible
+    /// showing congratulations + confetti for 5s, then the countdown
+    /// screen replaces it. At zero the panel returns to the demo.
     func startPanelReminderCountdown() {
         guard panelReminderCountdown == nil,
               let seconds = panelReadingCountdownSeconds, seconds > 0
         else { return }
-        panelReminderCountdown = seconds
         panelCountdownTask?.cancel()
         panelCountdownTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            // Wait out the confetti burst before switching screens.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            // A replay, a new read, or a panel close during the 5s
+            // clears the countdown seconds / finished flag, so do
+            // not show the countdown afterwards.
+            guard self.panelReminderCountdown == nil,
+                  let seconds = self.panelReadingCountdownSeconds, seconds > 0,
+                  self.panelReadingViewModel?.isFinished == true
+            else { return }
+            self.panelReminderCountdown = seconds
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { break }
@@ -533,6 +545,15 @@ final class FocusTimerStore: ObservableObject {
                 self.panelReminderCountdown = current - 1
             }
         }
+    }
+
+    /// Cancel a pending rest countdown (replay during the 5s
+    /// celebration). Only the pre-countdown delay is cancellable;
+    /// once the countdown is running, its tick task must keep ticking.
+    func cancelPanelReminderCountdown() {
+        guard panelReminderCountdown == nil else { return }
+        panelCountdownTask?.cancel()
+        panelCountdownTask = nil
     }
 
     /// Auto-exit after a normal panel read finishes (Manh 2026-12-03):

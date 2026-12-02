@@ -239,6 +239,13 @@ private struct RestWindowView: View {
                 countdown = nil
                 return
             }
+            // Celebration first (Manh 2026-12-03): the reader stays
+            // visible showing congratulations + confetti for 5s, then
+            // the countdown replaces it. The .task(id:) cancels this
+            // on replay or dismiss, so the countdown never appears
+            // after the user has moved on.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, viewModel.isFinished else { return }
             countdown = countdownSeconds
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))

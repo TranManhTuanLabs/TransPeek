@@ -95,8 +95,10 @@ struct PanelFastReadView: View {
                         store.schedulePanelAutoExit()
                     } else {
                         // Replay / Space / seek clears `isFinished` —
-                        // the user is reading again, cancel the exit.
+                        // the user is reading again, cancel the exit
+                        // and the pending rest countdown.
                         store.cancelPanelAutoExit()
+                        store.cancelPanelReminderCountdown()
                     }
                 }
             }
