@@ -826,6 +826,13 @@ struct RSVPView: View {
         }
         .frame(minWidth: 880, minHeight: 550)
         .background(pageBackground)
+        // Confetti when a read finishes (Manh 2026-12-03): paper
+        // pieces fall over the congratulations + share row.
+        .overlay {
+            if viewModel.completionText != nil {
+                ConfettiView()
+            }
+        }
         // Match the control colors to the chosen theme (Manh 2026-11-18):
         // without this, the bordered buttons (Rewind / Fast-forward /
         // Settings / "?" / Maximize) and the pickers render with the

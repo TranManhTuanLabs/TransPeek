@@ -344,13 +344,20 @@ struct PopupView: View {
         selectedTab = .shortcut
     }
 
+    /// Pin button (Manh 2026-11-21): the pin is a button — it has an
+    /// action (pin/unpin), a filled/unfilled state, and it changes
+    /// color on hover — so it reads as a button and it is one.
+    /// Bigger + turmeric + border (Manh 2026-12-03): the pin was too
+    /// small and easy to miss — 1/3 bigger, turmeric (same as the
+    /// Fast Read button border), and a thin turmeric circle so it
+    /// reads as a button, not a stray glyph.
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
         } label: {
             Image(systemName: coordinator.isPinned ? "pin.fill" : "pin")
-                .font(.system(size: CGFloat(fontSize - 2)))
-                .foregroundStyle(coordinator.isPinned ? Color.accentColor : Color.secondary)
+                .font(.system(size: CGFloat(fontSize - 2) * 4 / 3))
+                .foregroundStyle(Color(red: 0.78, green: 0.50, blue: 0.05))
                 // Pin tilted left (Manh 2026-11-21): a pinned pushpin leans
                 // at an angle, not straight up — rotate -30° so the icon
                 // reads as "pinned" on all 3 tabs. (Was -45°, Manh said
@@ -359,6 +366,10 @@ struct PopupView: View {
         }
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
+        // Turmeric circle border (Manh 2026-12-03): the padding keeps
+        // the circle off the glyph.
+        .padding(3)
+        .overlay(Circle().stroke(Color(red: 0.78, green: 0.50, blue: 0.05), lineWidth: 1))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
     }
@@ -560,8 +571,9 @@ struct PopupView: View {
                         // experiment, still light, just easier to
                         // see); 0.6 (Manh 2026-11-20, 17:20 — gently
                         // up from 0.4, let's try) proved a touch too
-                        // strong, so 0.5 now (Manh 2026-11-20, 18:45 —
-                        // back down from 0.6). No fill, no
+                        // strong, so 0.5 (Manh 2026-11-20, 18:45 —
+                        // back down from 0.6); 0.7 now (Manh
+                        // 2026-12-03 — brighter/bolder border). No fill, no
                         // text/icon color change. The small padding
                         // is just so the border doesn't touch the text.
                         .padding(.horizontal, 6)
@@ -570,7 +582,7 @@ struct PopupView: View {
                     .buttonStyle(.plain)
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color.blue.opacity(0.5), lineWidth: 1)
+                            .stroke(Color.blue.opacity(0.7), lineWidth: 1)
                             .allowsHitTesting(false)
                     )
                     .help("OCR Screen Translate")
@@ -748,8 +760,9 @@ struct PopupView: View {
                         // experiment, still light, just easier to
                         // see); 0.6 (Manh 2026-11-20, 17:20 — gently
                         // up from 0.4, let's try) proved a touch too
-                        // strong, so 0.5 now (Manh 2026-11-20, 18:45 —
-                        // back down from 0.6). The small
+                        // strong, so 0.5 (Manh 2026-11-20, 18:45 —
+                        // back down from 0.6); 0.7 now (Manh
+                        // 2026-12-03 — brighter/bolder border). The small
                         // padding is just so the border doesn't touch
                         // the text.
                         .padding(.horizontal, 6)
@@ -758,7 +771,7 @@ struct PopupView: View {
                     .buttonStyle(.plain)
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color(red: 0.78, green: 0.50, blue: 0.05).opacity(0.5), lineWidth: 1)
+                            .stroke(Color(red: 0.78, green: 0.50, blue: 0.05).opacity(0.7), lineWidth: 1)
                             .allowsHitTesting(false)
                     )
                     .help("Fast Read (RSVP)")

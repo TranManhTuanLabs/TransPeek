@@ -514,6 +514,13 @@ struct CompactReadingView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(pageBackground)
+            // Confetti when a read finishes (Manh 2026-12-03): paper
+            // pieces fall over the congratulations + share row.
+            .overlay {
+                if viewModel.completionText != nil {
+                    ConfettiView()
+                }
+            }
             .preferredColorScheme(viewModel.colorScheme == .dark ? .dark : .light)
             // Shared read keyboard + focus (Manh 2026-11-22, see
             // `ReadKeyboardFocus`): focus + Space/arrows live in one
