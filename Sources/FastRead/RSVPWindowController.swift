@@ -68,11 +68,11 @@ final class RSVPWindowController: NSObject, NSWindowDelegate {
             colorScheme: Defaults[.rsvpColorScheme],
             contextDisplayStyle: Defaults[.rsvpContextDisplayStyle],
             autoPlay: Defaults[.rsvpAutoPlay],
-            // Reading style + line highlight (Manh 2026-11-21): the
+            // Reading style + word highlight (Manh 2026-11-21): the
             // reader's persisted picks, so a reopened window keeps the
             // style it was left in.
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentLine: Defaults[.rsvpHighlightCurrentLine]
+            highlightCurrentWord: Defaults[.rsvpHighlightCurrentWord]
         )
         self.viewModel = viewModel
         // The read-along speaks through the coordinator (Manh 2026-11-21,

@@ -964,13 +964,13 @@ struct CompactReadingView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            // Highlight the current line in Style 2 (Manh 2026-11-21):
+            // Highlight the current word in Style 2 (Manh 2026-11-21):
             // OFF by default. While TTS is playing the highlight turns
-            // itself on (computed in the view), so the spoken line stays
+            // itself on (computed in the view), so the spoken word stays
             // visible without turning this on first.
-            Toggle("Highlight current line", isOn: $viewModel.highlightCurrentLine)
+            Toggle("Highlight current word", isOn: $viewModel.highlightCurrentWord)
                 .padding(.top, 4)
-                .help("Highlight the current line in the Basic Reading style")
+                .help("Highlight the current word in the Basic Reading style")
             // Reset the reading settings to their defaults (Manh
             // 2026-11-18, round 7): speed 500, focus font 80, context
             // size 40%, context display "Only show when paused",
