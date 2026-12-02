@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Confetti burst when a read finishes (Manh 2026-12-03).
-/// Falling paper pieces, gold stars and flying ribbons over the
+/// Mostly gold stars + twisted ribbons, fewer paper pieces, over the
 /// congratulations + share row. Hides itself after the burst.
 struct ConfettiView: View {
     /// One piece: fixed random traits, position is a function of time.
@@ -66,11 +66,11 @@ struct ConfettiView: View {
                         case .star:
                             pieceContext.fill(Self.starPath(in: rect), with: .color(piece.color))
                         case .ribbon:
-                            // Wavy strip; the wave phase moves with time
-                            // so the ribbon flutters while it falls.
+                            // Twisted strip; the wave phase moves with time
+                            // so the twist travels while it falls.
                             let phase = piece.wavePhase + elapsed * piece.swaySpeed * 2
                             let path = Self.ribbonPath(
-                                length: piece.size, amplitude: 4, phase: phase
+                                length: piece.size, amplitude: 5, phase: phase
                             )
                             pieceContext.stroke(path, with: .color(piece.color), lineWidth: 3)
                         }
@@ -91,7 +91,7 @@ struct ConfettiView: View {
                     let duration: Double
                     let sway: CGFloat
                     let spin: Double
-                    if roll < 0.15 {
+                    if roll < 0.30 {
                         // Gold star (Manh 2026-12-03).
                         shape = .star
                         color = Self.gold
@@ -99,8 +99,8 @@ struct ConfettiView: View {
                         duration = Double.random(in: 2.5...4.0)
                         sway = CGFloat.random(in: 10...30)
                         spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
-                    } else if roll < 0.33 {
-                        // Flying ribbon (Manh 2026-12-03).
+                    } else if roll < 0.60 {
+                        // Twisted ribbon (Manh 2026-12-03).
                         shape = .ribbon
                         color = Self.palette.randomElement() ?? .blue
                         size = CGFloat.random(in: 28...42)
@@ -159,13 +159,15 @@ struct ConfettiView: View {
         return path
     }
 
-    /// Wavy strip path, centred on the origin, for a flying ribbon.
-    private static func ribbonPath(length: CGFloat, amplitude: CGFloat, phase: Double) -> Path {
+    /// Twisted strip path, centred on the origin, for a flying ribbon.
+    /// Several twists along the length, like a twisted streamer, so it
+    /// reads as a twisted string/cloth rather than a gentle wave.
+    private static func ribbonPath(length: CGFloat, amplitude: CGFloat, phase: Double, cycles: Double = 2.5) -> Path {
         var path = Path()
-        let steps = 16
+        let steps = 24
         for i in 0...steps {
             let x = -length / 2 + length * CGFloat(i) / CGFloat(steps)
-            let y = amplitude * CGFloat(sin(phase + Double(i) / Double(steps) * 2 * .pi))
+            let y = amplitude * CGFloat(sin(phase + Double(i) / Double(steps) * cycles * 2 * .pi))
             let point = CGPoint(x: x, y: y)
             if i == 0 {
                 path.move(to: point)
