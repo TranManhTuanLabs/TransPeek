@@ -88,6 +88,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Migrate old settings to new namespaced keys (one-time)
         migrateDefaults()
 
+        // Diagnostics recording (Manh 2026-12-03): resume the
+        // 5-minute sampler if the Diagnose toggle was left on.
+        DiagnosticsLog.startIfEnabled()
+
         permissionManager = PermissionManager()
         coordinator = TranslationCoordinator(permissionManager: permissionManager, registry: registry)
         settingsController = SettingsWindowController(

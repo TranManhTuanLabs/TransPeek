@@ -904,6 +904,10 @@ extension Defaults.Keys {
     /// A mode preference like the color scheme, so "Reset to default"
     /// does NOT reset it.
     static let rsvpTTSEnabled = Key<Bool>("transpeek_rsvpTTSEnabled", default: false)
+    /// Diagnostics log on/off (Manh 2026-12-03): the menubar
+    /// Diagnose submenu's "Record diagnostics log" toggle. Default
+    /// OFF — when off, nothing is recorded and nothing runs.
+    static let diagnosticsLoggingEnabled = Key<Bool>("transpeek_diagnosticsLoggingEnabled", default: false)
 
     // Focus timer + rest eyes (Manh 2026-11-20, focus timer + panel
     // decor — the Focus & Rest card in panel left). Pomodoro STANDARD

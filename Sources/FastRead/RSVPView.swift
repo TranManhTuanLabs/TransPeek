@@ -255,6 +255,15 @@ final class RSVPViewModel: ObservableObject {
         playStartDate = nil
         isFinished = true
         isPlaying = false
+        // Full Style 2 has no `isPlaying` branch of its own, so the
+        // finish-time @Published changes can be coalesced and the
+        // view never re-renders (the congratulations only appeared
+        // after a font-size swipe forced a re-render). Force the
+        // invalidation on the next runloop turn, like the swipe does.
+        Task { @MainActor in self.objectWillChange.send() }
+        // Diagnostics log (Manh 2026-12-03): one line in `read.log`
+        // per finished read (only written when recording is on).
+        DiagnosticsLog.logReadFinished(elapsed: elapsedSeconds, congratulationsShown: completionText != nil)
     }
 
     /// Reset the reading settings to their defaults (Manh 2026-11-18,

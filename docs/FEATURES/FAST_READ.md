@@ -650,6 +650,60 @@ earlier version of this section is gone: both views use
   the `.task(id: viewModel.isFinished)` waits 5 s before starting the
   countdown). If the user replays or closes during those 5 s, the
   countdown never appears.
+- **Full congratulations bug (Manh 2026-12-03, fixed):** in the Full
+  window (Style 2) the congratulations + share + confetti did not
+  appear when a read finished — only after a vertical swipe (which
+  changes the font size and forces a re-render). Root cause, proven
+  from the code: `finishRead()` did run and set the state on the
+  exact view model the view observes (all `@MainActor`, one
+  controller / one view model / one hosting view, `rebuildEngine`
+  always re-wires `onFinished`), but Full Style 2 has no
+  `isPlaying` branch of its own, so SwiftUI coalesced/missed that
+  one finish-time invalidation and never re-evaluated the body
+  (Lite is unaffected: it builds a fresh view model per read and
+  its body branches on `isPlaying`). The earlier ConfettiView fix
+  (60 fps timeline + fill frame) did not help because the text +
+  share row were missing too, not just the confetti. Fix: `finishRead`
+  sends a deferred `objectWillChange` on the next runloop turn
+  (`Task { @MainActor in self.objectWillChange.send() }`), the same
+  invalidation the swipe was providing. Manual check (no unit test
+  covers this — it is a view-update issue, not a model issue): in
+  the Full window, read a short text to the end; the congratulations
+  + share + confetti must appear at once, with no swipe.
+
+## 13. Diagnose menu (Manh 2026-12-03)
+
+- **Where:** the menubar menu, below "Check for Updates...". One
+  submenu, "Diagnose" (learned from the Windows tray Diagnose
+  submenu). The "Record diagnostics log" toggle lives ONLY inside
+  this submenu — not duplicated above it (Manh 2026-12-03: two
+  copies just make the menubar long for no reason).
+- **Submenu items:**
+  - **Record diagnostics log** — on/off toggle, a native Toggle in
+    the menu so it draws as a checkmark item (✓ when ON). Tapping
+    it changes the displayed state WITHOUT closing the menu
+    (`.menuActionDismissBehavior(.disabled)` on the Toggle, macOS
+    13.3+), so the new state is visible at once. Default OFF.
+  - **Open CPU log** — opens `cpu.log`.
+  - **Open read log** — opens `read.log`.
+  - No "Write diagnostics log" item (Manh 2026-12-03: redundant —
+    when recording is ON the logs are written automatically).
+- **One file per incident type** (like Windows, where each incident
+  has its own log file and menu items): CPU & memory → `cpu.log`;
+  read finishes → `read.log`. Both live in
+  `~/Library/Application Support/TransPeek/`.
+- **When ON:** the CPU sampler appends one line to `cpu.log` every
+  5 min (CPU % + resident memory, via Mach `task_info`, no
+  subprocess), and each finished read appends one line to `read.log`
+  (time, elapsed, whether the congratulations should show, thread).
+  When OFF (default), nothing is written and nothing runs.
+- **Setting:** persisted (`transpeek_diagnosticsLoggingEnabled`,
+  default OFF); the sampler resumes at launch if it was left on.
+- **Implementation:** `Sources/Core/DiagnosticsLog.swift`
+  (`@MainActor` enum; every write is guarded so diagnostics can
+  never crash the app), `Sources/UI/MenuBar/MenuItemView.swift`
+  (submenu), `Sources/Utilities/Constants.swift` (key),
+  `Sources/FastRead/RSVPView.swift` (`finishRead` logs the line).
 
 ## References
 
