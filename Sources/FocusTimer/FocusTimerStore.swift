@@ -467,11 +467,11 @@ final class FocusTimerStore: ObservableObject {
             colorScheme: Defaults[.rsvpColorScheme],
             contextDisplayStyle: Defaults[.rsvpContextDisplayStyle],
             autoPlay: true,
-            // Reading style + word highlight (Manh 2026-11-21): the
+            // Reading style + text highlight (Manh 2026-11-21): the
             // reader's persisted picks, so the Lite read keeps the
             // style it was left in.
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentWord: Defaults[.rsvpHighlightCurrentWord]
+            highlightCurrentText: Defaults[.rsvpHighlightCurrentText]
         )
         panelReadingCountdownSeconds = countdownSeconds
         // The kind rides with the countdown (both set here, cleared

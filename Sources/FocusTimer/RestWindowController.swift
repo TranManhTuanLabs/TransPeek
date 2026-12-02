@@ -52,13 +52,13 @@ final class RestWindowController: NSObject, NSWindowDelegate {
             colorScheme: Defaults[.rsvpColorScheme],
             contextDisplayStyle: Defaults[.rsvpContextDisplayStyle],
             autoPlay: true,
-            // Reading style + word highlight (Manh 2026-11-21): the
+            // Reading style + text highlight (Manh 2026-11-21): the
             // reader's persisted picks. The speaker state comes from
             // the shared key (`transpeek_rsvpTTSEnabled`), so the Rest
             // window's speaker follows the same on/off as Full + Lite
             // (Manh 2026-11-23, shared + remembered).
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentWord: Defaults[.rsvpHighlightCurrentWord]
+            highlightCurrentText: Defaults[.rsvpHighlightCurrentText]
         )
         self.viewModel = viewModel
 

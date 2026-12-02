@@ -6,8 +6,8 @@ import SwiftUI
 /// Play advances a focus line one line at a time (the line is Style 2's
 /// focus, the way the centred chunk is Style 1's). The current word is
 /// highlighted (with its sentence/cluster, per the Settings highlight
-/// layers) only when the "Highlight current word" toggle is on, or
-/// automatically while TTS is reading this text, so the spoken word stays
+/// layers) only when the "Highlight current text" toggle is on, or
+/// automatically while TTS is reading this text, so the spoken text stays
 /// visible. Shared by the Window Read and the Fast Read Lite panel — the
 /// only difference is the horizontal padding.
 struct Style2ReadingPage: View {
@@ -29,14 +29,14 @@ struct Style2ReadingPage: View {
     @Default(.highlightClusterShown) private var clusterShown: Bool
 
     /// The word highlight is on when the toggle is on, or automatically
-    /// while the TTS read-along is speaking (so the spoken word stays
+    /// while the TTS read-along is speaking (so the spoken text stays
     /// visible without the reader having to turn the toggle on first).
     /// TTS here means the read-along toggle is on AND the read is
     /// playing (Manh 2026-11-21, CI314 fix) — the chunk speech does
     /// not register as "playing this text" on the coordinator, so the
     /// view model owns the state, not the coordinator.
     private var isHighlightVisible: Bool {
-        viewModel.highlightCurrentWord || (viewModel.ttsEnabled && viewModel.isPlaying)
+        viewModel.highlightCurrentText || (viewModel.ttsEnabled && viewModel.isPlaying)
     }
 
     /// Reading colors for the chosen scheme (same mapping as the Style 1
@@ -94,6 +94,9 @@ struct Style2ReadingPage: View {
     /// layers — gets a backgroundColor when highlighting is on. Other lines
     /// stay plain. Word wins over sentence, sentence over cluster
     /// (the most specific layer on top, like the on-page draw order).
+    /// Space runs between two words of the same sentence/cluster get
+    /// that layer's colour too, so the band is one continuous stretch
+    /// instead of separate islands behind each word.
     /// AttributedString, not Text + background(): background() returns
     /// `some View` and cannot be joined back into a Text.
     private func lineText(_ line: String, at lineIndex: Int) -> Text {
@@ -105,9 +108,11 @@ struct Style2ReadingPage: View {
               viewModel.currentTokenIdx < map.tokens.count else { return Text(line) }
         let lineStart = map.lineStartWordIndices[lineIndex]
         let current = map.tokens[viewModel.currentTokenIdx]
+        let runs = lineRuns(line)
+        let wordCount = runs.reduce(0) { $0 + ($1.isWord ? 1 : 0) }
         var wordIndex = 0
         var result = AttributedString()
-        for run in lineRuns(line) {
+        for run in runs {
             var piece = AttributedString(run.text)
             if run.isWord {
                 let tokenIndex = lineStart + wordIndex
@@ -122,6 +127,25 @@ struct Style2ReadingPage: View {
                     }
                 }
                 wordIndex += 1
+            } else if wordIndex > 0, wordIndex < wordCount {
+                // Space between two words of this line: paint it with the
+                // sentence/cluster colour of the words on both sides, so
+                // the band is continuous (spaces had no background, which
+                // is why the highlight looked fragmented).
+                let prevIndex = lineStart + wordIndex - 1
+                let nextIndex = lineStart + wordIndex
+                if map.tokens.indices.contains(prevIndex),
+                   map.tokens.indices.contains(nextIndex) {
+                    let prev = map.tokens[prevIndex]
+                    let next = map.tokens[nextIndex]
+                    if prev.sentenceIndex == next.sentenceIndex,
+                       prev.sentenceIndex == current.sentenceIndex, sentenceShown {
+                        piece.backgroundColor = sentenceColor
+                    } else if prev.paragraphIndex == next.paragraphIndex,
+                              prev.paragraphIndex == current.paragraphIndex, clusterShown {
+                        piece.backgroundColor = clusterColor
+                    }
+                }
             }
             result += piece
         }
