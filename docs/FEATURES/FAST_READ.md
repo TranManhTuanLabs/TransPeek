@@ -684,9 +684,11 @@ earlier version of this section is gone: both views use
 - **Submenu items:**
   - **Record diagnostics log** — on/off toggle, a native Toggle in
     the menu so it draws as a checkmark item (✓ when ON). Tapping
-    it changes the displayed state WITHOUT closing the menu
-    (`.menuActionDismissBehavior(.disabled)` on the Toggle, macOS
-    13.3+), so the new state is visible at once. Default OFF.
+    it flips the state and the menu closes (same as Windows) —
+    `.menuActionDismissBehavior(.disabled)` would keep it open, but
+    it does not compile on macOS ("'disabled' is unavailable in
+    macOS", Tests run for 9970afa), so the new state shows when the
+    menu is reopened. Default OFF.
   - **Open CPU log** — opens `cpu.log`.
   - **Open read log** — opens `read.log`.
   - No "Write diagnostics log" item (Manh 2026-12-03: redundant —

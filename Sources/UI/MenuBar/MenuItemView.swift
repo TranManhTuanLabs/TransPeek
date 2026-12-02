@@ -181,11 +181,10 @@ struct MenuItemView: View {
         // `cpu.log`, read finishes go to `read.log`.
         Menu {
             // Record toggle: a native Toggle in a menu draws as a
-            // checkmark item. `.menuActionDismissBehavior(.disabled)`
-            // keeps the menu open after a tap, so the new on/off
-            // state is visible at once instead of the menu hiding.
+            // checkmark item. The menu closes after a tap (same as
+            // Windows): `.menuActionDismissBehavior(.disabled)` does
+            // not compile on macOS, so the state shows on reopen.
             Toggle("Record diagnostics log", isOn: $diagnosticsLoggingEnabled)
-                .menuActionDismissBehavior(.disabled)
                 .onChange(of: diagnosticsLoggingEnabled) { _, enabled in
                     DiagnosticsLog.isEnabled = enabled
                 }
