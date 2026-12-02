@@ -88,12 +88,14 @@ struct Style2ReadingPage: View {
         }
     }
 
-    /// The line as one Text: each word is its own Text piece (joined
-    /// with `+`, so the line still flows as a single paragraph), and
-    /// the current word — plus its sentence/cluster, per the Settings
-    /// layers — gets a background when highlighting is on. Other lines
+    /// The line as one Text: each word is its own AttributedString piece
+    /// (joined with `+=`, so the line still flows as a single paragraph),
+    /// and the current word — plus its sentence/cluster, per the Settings
+    /// layers — gets a backgroundColor when highlighting is on. Other lines
     /// stay plain. Word wins over sentence, sentence over cluster
     /// (the most specific layer on top, like the on-page draw order).
+    /// AttributedString, not Text + background(): background() returns
+    /// `some View` and cannot be joined back into a Text.
     private func lineText(_ line: String, at lineIndex: Int) -> Text {
         guard isHighlightVisible, lineIndex == viewModel.style2CurrentLineIndex else {
             return Text(line)
@@ -104,28 +106,26 @@ struct Style2ReadingPage: View {
         let lineStart = map.lineStartWordIndices[lineIndex]
         let current = map.tokens[viewModel.currentTokenIdx]
         var wordIndex = 0
-        var result = Text("")
+        var result = AttributedString()
         for run in lineRuns(line) {
+            var piece = AttributedString(run.text)
             if run.isWord {
                 let tokenIndex = lineStart + wordIndex
-                var wordText = Text(run.text)
                 if map.tokens.indices.contains(tokenIndex) {
                     let token = map.tokens[tokenIndex]
                     if tokenIndex == viewModel.currentTokenIdx, wordShown {
-                        wordText = wordText.background(wordColor)
+                        piece.backgroundColor = wordColor
                     } else if token.sentenceIndex == current.sentenceIndex, sentenceShown {
-                        wordText = wordText.background(sentenceColor)
+                        piece.backgroundColor = sentenceColor
                     } else if token.paragraphIndex == current.paragraphIndex, clusterShown {
-                        wordText = wordText.background(clusterColor)
+                        piece.backgroundColor = clusterColor
                     }
                 }
-                result = result + wordText
                 wordIndex += 1
-            } else {
-                result = result + Text(run.text)
             }
+            result += piece
         }
-        return result
+        return Text(result)
     }
 
     /// The line split into word runs and space runs, preserving the
