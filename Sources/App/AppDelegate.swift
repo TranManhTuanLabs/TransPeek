@@ -157,6 +157,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         focusTimerStore.onShowPanel = { [weak self] in
             self?.panelController.showForFastRead()
         }
+        // Auto-exit after a normal panel read finishes (Manh
+        // 2026-12-03): unpin first (a pinned panel never auto-hides),
+        // then dismiss — the same full cleanup as closing by hand.
+        focusTimerStore.onDismissPanel = { [weak self] in
+            self?.coordinator.isPinned = false
+            self?.panelController.dismiss()
+        }
         // A break reminder that fired while reading waits (Manh
         // 2026-11-20, 05:33): show it when the Fast Read window closes,
         // and let the store ask whether the window is open.

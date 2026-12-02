@@ -112,6 +112,9 @@ final class FocusTimerStore: ObservableObject {
     /// forward; `PopupView` switches to the Fast Read tab from the
     /// pending `panelRightRequest`.
     var onShowPanel: (() -> Void)?
+    /// Called when a normal panel read finishes and the 8s auto-exit
+    /// fires (set by `AppDelegate`): unpins and dismisses the panel.
+    var onDismissPanel: (() -> Void)?
 
     // MARK: - Pomodoro
 
@@ -190,6 +193,10 @@ final class FocusTimerStore: ObservableObject {
     private var tickerTask: Task<Void, Never>?
     private var tickerToken = 0
     private var panelCountdownTask: Task<Void, Never>?
+    /// Auto-exit timer after a normal panel read finishes (Manh
+    /// 2026-12-03): fires 8s after `isFinished`, dismissed via
+    /// `onDismissPanel`. Cancelled on any interaction or read stop.
+    private var panelAutoExitTask: Task<Void, Never>?
 
     // MARK: - Pomodoro controls
 
@@ -491,6 +498,8 @@ final class FocusTimerStore: ObservableObject {
     func stopPanelReading(showPending: Bool = true) {
         panelCountdownTask?.cancel()
         panelCountdownTask = nil
+        panelAutoExitTask?.cancel()
+        panelAutoExitTask = nil
         panelReminderCountdown = nil
         panelReadingCountdownSeconds = nil
         panelReadingReminderKind = nil
@@ -524,6 +533,30 @@ final class FocusTimerStore: ObservableObject {
                 self.panelReminderCountdown = current - 1
             }
         }
+    }
+
+    /// Auto-exit after a normal panel read finishes (Manh 2026-12-03):
+    /// 8s to see the congratulations + share + confetti, then dismiss
+    /// the panel via `onDismissPanel`. Reminder reads never reach here
+    /// (`panelReadingCountdownSeconds` is set — they show the rest
+    /// countdown instead). Any interaction cancels it (see below).
+    func schedulePanelAutoExit() {
+        guard panelReadingCountdownSeconds == nil,
+              panelReadingViewModel?.isFinished == true
+        else { return }
+        panelAutoExitTask?.cancel()
+        panelAutoExitTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled, let self else { return }
+            self.panelAutoExitTask = nil
+            self.onDismissPanel?()
+        }
+    }
+
+    /// Cancel a pending panel auto-exit (replay, tap, or read stop).
+    func cancelPanelAutoExit() {
+        panelAutoExitTask?.cancel()
+        panelAutoExitTask = nil
     }
 
     // MARK: - Formatting

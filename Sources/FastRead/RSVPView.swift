@@ -689,6 +689,10 @@ struct RSVPView: View {
 
     @State private var showingSettings = false
     @State private var showingHotkeys = false
+    /// Auto-exit timer after the read finishes (Manh 2026-12-03):
+    /// 8s to see the congratulations + share + confetti, then the
+    /// window closes via `onClose`. Cancelled on any interaction.
+    @State private var autoExitTask: Task<Void, Never>?
 
     private var slide: RSVPEngine.Slide? { viewModel.currentSlide }
 
@@ -854,6 +858,30 @@ struct RSVPView: View {
             // onChange needed — the coordinator is one shared instance
             // that never changes while this view lives.
             viewModel.ttsCoordinator = ttsCoordinator
+        }
+        // Auto-exit 8s after the read finishes (Manh 2026-12-03):
+        // the window closes via `onClose`, like pressing Esc. Replay /
+        // Space / seek clears `isFinished`, which cancels the timer.
+        .onChange(of: viewModel.isFinished) { _, finished in
+            autoExitTask?.cancel()
+            autoExitTask = nil
+            guard finished else { return }
+            autoExitTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(8))
+                guard !Task.isCancelled else { return }
+                onClose?()
+            }
+        }
+        // Any tap in the window cancels a pending auto-exit (Manh
+        // 2026-12-03) — Share, buttons, reading area. Simultaneous so
+        // it fires alongside the tapped control's own action.
+        .simultaneousGesture(TapGesture().onEnded { _ in
+            autoExitTask?.cancel()
+            autoExitTask = nil
+        })
+        .onDisappear {
+            autoExitTask?.cancel()
+            autoExitTask = nil
         }
     }
 

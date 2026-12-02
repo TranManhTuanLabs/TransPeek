@@ -87,7 +87,17 @@ struct PanelFastReadView: View {
                     onCloseReading: { store.stopPanelReading() }
                 )
                 .onChange(of: viewModel.isFinished) { _, finished in
-                    if finished { store.startPanelReminderCountdown() }
+                    if finished {
+                        store.startPanelReminderCountdown()
+                        // Auto-exit 8s after a normal read finishes
+                        // (Manh 2026-12-03) — a no-op for reminder
+                        // reads, which show the rest countdown instead.
+                        store.schedulePanelAutoExit()
+                    } else {
+                        // Replay / Space / seek clears `isFinished` —
+                        // the user is reading again, cancel the exit.
+                        store.cancelPanelAutoExit()
+                    }
                 }
             }
         }
@@ -124,6 +134,12 @@ struct PanelFastReadView: View {
                 viewModel.fontSize = max(40, viewModel.fontSize - 16)
             }
         }
+        // Any tap in the Lite reader cancels a pending auto-exit (Manh
+        // 2026-12-03) — Share, buttons, reading area. Simultaneous so
+        // it fires alongside the tapped control's own action.
+        .simultaneousGesture(TapGesture().onEnded { _ in
+            store.cancelPanelAutoExit()
+        })
     }
 
     /// Centered rest-countdown screen for panel right (Manh 2026-11-20,
