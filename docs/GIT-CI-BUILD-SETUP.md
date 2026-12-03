@@ -87,7 +87,9 @@ Related docs:
   merge via PR. Never merge a stale branch straight into main — it can
   downgrade or lose main's newer code. Since 2026-11-17, pushing to a
   `feature/**` branch runs Tests on that branch (tests + `[build-app]`
-  artifact upload; pre-release and old-artifact deletion are main-only),
+  artifact upload; since 2026-12-04 a branch push also publishes its
+  own pre-release, tag `v<MARKETING_VERSION>.<run number>-branch` —
+  old-artifact deletion stays main-only),
   so "CI green on the branch" is checked by a real run, not by a PR
   into main. The branch artifact is named
   `TransPeek-macOS-<run number>-branch` (main keeps the plain name),
@@ -367,6 +369,19 @@ Related docs:
   of truth, SemVer) since 2026-11-28 — no hardcoded version in `test.yml`.
   The artifact is still kept because `release.yml` (direction B) promotes
   the tested artifact.
+- **Publish branch pre-release:** same pattern as above, but only on
+  pushes to `feature/**` (never main, never PRs): tag
+  `v<MARKETING_VERSION>.<run number>-branch`, prerelease, uploads the
+  branch zip (`TransPeek-macOS-<run number>-branch.zip`, already built by
+  "Zip app") as the release asset, so a branch build has a direct
+  download link on the Releases page. Deletes older `...-branch`
+  pre-releases of THIS branch only (filtered by the branch each release
+  targets — `target_commitish`), keeping the newest; main's previews,
+  another branch's, and `-saved` tags are never touched. The tag carries
+  no branch name (Manh 2026-12-04: "-branch is enough"). Added
+  2026-12-04. Note: `test.yml` ignores workflow-only pushes, so
+  uploading the workflow alone starts no run — the first branch
+  pre-release appears on the next code push.
 - **Upload test results:** always runs, artifact `macOS-test-results`,
   14-day retention.
 
@@ -1256,6 +1271,19 @@ each recurring problem.
   together" rule is replaced by the one-doc rule at the top of this file.
   All references across `docs/` were updated to the new path. (SeeLess
   already kept one CI setup doc; Mac and Windows follow the same frame.)
+
+- **2026-12-04 — Branch pre-release in `test.yml` (Manh approved, same
+  as Android + Windows).** Problem: only main published a pre-release,
+  so a branch build had to be downloaded by hand from the Actions run
+  page. Fix: new step "Publish branch pre-release" (pushes to
+  `feature/**` only, green build + tests only): tag
+  `v<MARKETING_VERSION>.<run number>-branch`, `--target` the branch,
+  re-run safe (delete-then-create, same as the main step). Cleanup keeps
+  only the newest preview of the same branch (filtered by
+  `target_commitish` — the tag carries no branch name). Main's behavior
+  is untouched. Live test: the next code push on the branch should
+  publish the first `...-branch` pre-release (a workflow-only push
+  starts no run — `test.yml` ignores `.github/workflows/**`).
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 
