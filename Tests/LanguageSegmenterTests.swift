@@ -179,6 +179,23 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[0].lastTokenIndex, 3)
     }
 
+    func testThreeLetterWordConStaysVietnameseAfterEnglishWord() {
+        // "con" (3 letters, Manh 2026-12-03): "con đàn ông" in the sample
+        // status reads English in build #469. It follows the Vietnamese
+        // words around it ("các" before, "đàn" after), while "manly"
+        // keeps its own English segment.
+        let map = TokenIndexMap(text: "Tại sao manly lại không thích các con đàn ông?")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "vi", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 3)
+        XCTAssertEqual(segments.map(\.language), ["vi", "en", "vi"])
+        XCTAssertEqual(segments[0].firstTokenIndex, 0) // "Tại sao"
+        XCTAssertEqual(segments[0].lastTokenIndex, 1)
+        XCTAssertEqual(segments[1].firstTokenIndex, 2) // "manly"
+        XCTAssertEqual(segments[1].lastTokenIndex, 2)
+        XCTAssertEqual(segments[2].firstTokenIndex, 3) // "lại ... con ... ông?"
+        XCTAssertEqual(segments[2].lastTokenIndex, 9)
+    }
+
     func testRealDetectorSplitsEnglishAndVietnamese() {
         // Every Vietnamese word here carries a distinctive
         // diacritic (ế ớ ộ ệ ấ ẹ), so the real recognizer should
