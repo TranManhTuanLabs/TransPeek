@@ -630,10 +630,12 @@ earlier version of this section is gone: both views use
   falls over the reading area, together with the completion line +
   share row (§6) — in both the Full window (`RSVPView`) and Lite
   (`CompactReadingView`, panel + Rest window). The burst lasts ~5 s.
-  The burst is mostly gold stars (~30%, 5-point star, gold) and
-  twisted ribbons (~30%, twisted strips like a twisted streamer,
-  that flutter while they fall, slower fall + wider sway), with
-  fewer paper pieces (circles + rectangles, ~40%) (Manh 2026-12-03).
+  The burst is mostly paper pieces (circles + rectangles, ~60%),
+  with a few gold stars (~20%, 5-point star, gold) and a few
+  natural twisted cloth ribbons (~20%, irregular flutter, not a
+  regular spring, slower fall + wider sway). No turmeric/yellow
+  in the palette — too many yellow-family pieces looked
+  turmeric-heavy (Manh 2026-12-03).
 - **Auto-exit — normal reads only:** 6 s after a normal read finishes,
   the surface closes by itself — Lite: unpin + dismiss the panel
   (`FocusTimerStore.schedulePanelAutoExit`, via `onDismissPanel`);

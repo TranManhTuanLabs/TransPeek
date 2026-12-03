@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Confetti burst when a read finishes (Manh 2026-12-03).
-/// Mostly gold stars + twisted ribbons, fewer paper pieces, over the
-/// congratulations + share row. Hides itself after the burst.
+/// Mostly paper pieces, a few gold stars + a few natural twisted
+/// cloth ribbons, over the congratulations + share row.
+/// Hides itself after the burst.
 struct ConfettiView: View {
     /// One piece: fixed random traits, position is a function of time.
     private enum Shape { case circle, rectangle, star, ribbon }
@@ -23,9 +24,10 @@ struct ConfettiView: View {
     /// Longest a piece can take (delay + fall), so the burst is done by then.
     private static let burstSeconds: Double = 5.0
 
+    /// No turmeric/yellow here (Manh 2026-12-03): too many
+    /// yellow-family pieces made the burst look turmeric-heavy.
     private static let palette: [Color] = [
-        Color(red: 0.78, green: 0.50, blue: 0.05),
-        .blue, .pink, .green, .purple, .orange, .yellow, .red
+        .blue, .pink, .green, .purple, .orange, .red
     ]
 
     /// Gold for the stars (Manh 2026-12-03).
@@ -66,11 +68,11 @@ struct ConfettiView: View {
                         case .star:
                             pieceContext.fill(Self.starPath(in: rect), with: .color(piece.color))
                         case .ribbon:
-                            // Twisted strip; the wave phase moves with time
-                            // so the twist travels while it falls.
+                            // Natural twisted cloth; the wave phase moves
+                            // with time so it flutters while it falls.
                             let phase = piece.wavePhase + elapsed * piece.swaySpeed * 2
                             let path = Self.ribbonPath(
-                                length: piece.size, amplitude: 5, phase: phase
+                                length: piece.size, amplitude: 4, phase: phase
                             )
                             pieceContext.stroke(path, with: .color(piece.color), lineWidth: 3)
                         }
@@ -91,7 +93,7 @@ struct ConfettiView: View {
                     let duration: Double
                     let sway: CGFloat
                     let spin: Double
-                    if roll < 0.30 {
+                    if roll < 0.20 {
                         // Gold star (Manh 2026-12-03).
                         shape = .star
                         color = Self.gold
@@ -99,8 +101,8 @@ struct ConfettiView: View {
                         duration = Double.random(in: 2.5...4.0)
                         sway = CGFloat.random(in: 10...30)
                         spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
-                    } else if roll < 0.60 {
-                        // Twisted ribbon (Manh 2026-12-03).
+                    } else if roll < 0.40 {
+                        // Natural twisted cloth ribbon (Manh 2026-12-03).
                         shape = .ribbon
                         color = Self.palette.randomElement() ?? .blue
                         size = CGFloat.random(in: 28...42)
@@ -159,15 +161,22 @@ struct ConfettiView: View {
         return path
     }
 
-    /// Twisted strip path, centred on the origin, for a flying ribbon.
-    /// Several twists along the length, like a twisted streamer, so it
-    /// reads as a twisted string/cloth rather than a gentle wave.
-    private static func ribbonPath(length: CGFloat, amplitude: CGFloat, phase: Double, cycles: Double = 2.5) -> Path {
+    /// Twisted cloth strip, centred on the origin, for a flying ribbon.
+    /// Two mixed waves + an envelope, so it flutters like natural
+    /// cloth instead of a regular spring (Manh 2026-12-03).
+    private static func ribbonPath(length: CGFloat, amplitude: CGFloat, phase: Double) -> Path {
         var path = Path()
         let steps = 24
         for i in 0...steps {
-            let x = -length / 2 + length * CGFloat(i) / CGFloat(steps)
-            let y = amplitude * CGFloat(sin(phase + Double(i) / Double(steps) * cycles * 2 * .pi))
+            let t = Double(i) / Double(steps)
+            let x = -length / 2 + length * CGFloat(t)
+            // Two waves at different speeds: the mix never repeats
+            // identically, so the strip never looks like a coil.
+            let wave = sin(phase + t * 2 * .pi)
+                + 0.45 * sin(phase * 1.6 + t * 2 * .pi * 2.3)
+            // Calmer at the ends, liveliest in the middle.
+            let envelope = 0.4 + 0.6 * sin(t * .pi)
+            let y = amplitude * CGFloat(wave) * CGFloat(envelope)
             let point = CGPoint(x: x, y: y)
             if i == 0 {
                 path.move(to: point)
