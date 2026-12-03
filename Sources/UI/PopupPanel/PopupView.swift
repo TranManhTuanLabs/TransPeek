@@ -347,10 +347,12 @@ struct PopupView: View {
     /// Pin button (Manh 2026-11-21): the pin is a button — it has an
     /// action (pin/unpin), a filled/unfilled state, and it changes
     /// color on hover — so it reads as a button and it is one.
-    /// Red + border (Manh 2026-12-03): red icon and a thin red
-    /// circle so it reads as a button, not a stray glyph. Icon back
-    /// to the same size as the other buttons — 1.2× was still too
-    /// big (Manh 2026-12-03 07:46); the circle alone makes it stand out.
+    /// Red icon + green border (Manh 2026-12-03): red icon and a
+    /// thin green circle — green matches the provider card's
+    /// completed checkmark — so it reads as a button, not a stray
+    /// glyph. Icon back to the same size as the other buttons —
+    /// 1.2× was still too big (Manh 2026-12-03 07:46); the circle
+    /// alone makes it stand out.
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
@@ -366,10 +368,11 @@ struct PopupView: View {
         }
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
-        // Red circle border (Manh 2026-12-03): the padding keeps
+        // Green circle border (Manh 2026-12-03): green matches the
+        // provider card's completed checkmark. The padding keeps
         // the circle off the glyph.
         .padding(2)
-        .overlay(Circle().stroke(.red, lineWidth: 1))
+        .overlay(Circle().stroke(.green, lineWidth: 1))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
     }
