@@ -126,6 +126,46 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[0].lastTokenIndex, 5)
     }
 
+    func testShortWordAfterEnglishBeforeVietnameseStartsVietnameseRun() {
+        // "tra"/"an"/"em"/"hay" after an English word (Manh 2026-12-03):
+        // keeping the previous voice is not enough — the previous word
+        // is English. The next word is reliably Vietnamese, so the short
+        // word starts that run instead of staying English.
+        let map = TokenIndexMap(text: "Hello em khỏe không?")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "vi", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 2)
+        XCTAssertEqual(segments.map(\.language), ["en", "vi"])
+        XCTAssertEqual(segments[0].firstTokenIndex, 0) // "Hello"
+        XCTAssertEqual(segments[0].lastTokenIndex, 0)
+        XCTAssertEqual(segments[1].firstTokenIndex, 1) // "em khỏe không?"
+        XCTAssertEqual(segments[1].lastTokenIndex, 3)
+    }
+
+    func testShortWordAtStartBeforeVietnameseIsVietnamese() {
+        // First word, no previous voice: "Em" looks ahead to "chào"
+        // (reliably Vietnamese) and starts that run, even though the
+        // fallback is English.
+        let map = TokenIndexMap(text: "Em chào anh")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "en", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual(segments[0].language, "vi")
+        XCTAssertEqual(segments[0].firstTokenIndex, 0)
+        XCTAssertEqual(segments[0].lastTokenIndex, 2)
+    }
+
+    func testShortWordAtEndAfterEnglishUsesFallback() {
+        // No next word to look ahead to: "em" after "Hello" falls back
+        // to the caller's language (Vietnamese text), not English.
+        let map = TokenIndexMap(text: "Hello em")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "vi", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 2)
+        XCTAssertEqual(segments.map(\.language), ["en", "vi"])
+        XCTAssertEqual(segments[0].firstTokenIndex, 0) // "Hello"
+        XCTAssertEqual(segments[0].lastTokenIndex, 0)
+        XCTAssertEqual(segments[1].firstTokenIndex, 1) // "em"
+        XCTAssertEqual(segments[1].lastTokenIndex, 1)
+    }
+
     func testRealDetectorSplitsEnglishAndVietnamese() {
         // Every Vietnamese word here carries a distinctive
         // diacritic (ế ớ ộ ệ ấ ẹ), so the real recognizer should
