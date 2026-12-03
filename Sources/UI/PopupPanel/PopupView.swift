@@ -352,7 +352,8 @@ struct PopupView: View {
     /// completed checkmark — so it reads as a button, not a stray
     /// glyph. Icon back to the same size as the other buttons —
     /// 1.2× was still too big (Manh 2026-12-03 07:46); the circle
-    /// alone makes it stand out.
+    /// alone makes it stand out. Deferred for later: a filled
+    /// turmeric circle with the red pin on top (Manh 2026-12-03).
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
