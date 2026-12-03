@@ -1,39 +1,23 @@
 name: Tests (macOS 15)
 
-# Fallback for the main "Tests" workflow (test.yml): the SAME tests + app
-# build, but on the older macos-15 runner instead of macos-26.
-# Why a second workflow (Manh 2026-12-03): the macos-26 runner pool is
-# often full (jobs queue ~15 min then get cancelled with 0 steps, GitHub
-# itself warns about macOS ARM64 capacity), while macos-15 usually has a
-# free runner. This workflow runs IN PARALLEL with "Tests" on every push,
-# so whichever runner is free first gives the test result + build.
+# Manual-only check for the main "Tests" workflow (test.yml): the SAME
+# tests + app build, but on the older macos-15 runner instead of macos-26.
+# Why manual-only (Manh 2026-12-04): it used to run IN PARALLEL with
+# "Tests" on every push, but that did not help — macos-15 runners come
+# from the same scarce ARM64 pool, so when GitHub is out of Macs both
+# queues starve together (9 runs: 5 famine-cancelled, 2 superseded,
+# 2 green). Kept only as a manual Xcode 16 compatibility check: run it
+# by hand from the Actions tab when the old toolchain needs proving.
 # Differences from test.yml: runs-on macos-15; artifact named
 # TransPeek-macOS15-<run>; NO pre-release publish and NO delete-old-
 # artifacts (those stay with the main "Tests" workflow, so the two never
-# clash). The repo is public so Actions minutes are free — a redundant
-# run when macos-26 is healthy costs nothing.
+# clash).
 #
 # When this workflow runs:
-# - On every push to main and to feature/** branches, and every pull request
-#   to main (but NOT for docs-only changes, workflow-only changes, or a version-only change to Project.swift — see
-#   paths-ignore below, so editing a .md file, a workflow file, or only the version number in Project.swift never
-#   starts a run).
-# - Manually, from the GitHub Actions tab ("Run workflow").
+# - Manually only, from the GitHub Actions tab ("Run workflow").
+#   NOTE: manual dispatch only works from the DEFAULT branch (main),
+#   so run it from main's copy of this file.
 on:
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - '.github/workflows/**'
-      - 'Project.swift'
-  push:
-    branches: [main, 'feature/**']
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - '.github/workflows/**'
-      - 'Project.swift'
   workflow_dispatch:
 
 # What this workflow is allowed to do:
