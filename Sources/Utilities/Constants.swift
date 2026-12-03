@@ -882,10 +882,15 @@ extension Defaults.Keys {
     /// Style 2 = basic reading page. A mode preference like the color
     /// scheme, so "Reset to default" does NOT reset it.
     static let rsvpReadingStyle = Key<ReadingStyle>("transpeek_rsvpReadingStyle", default: .style1)
-    /// Highlight the current line in Style 2 (Manh 2026-11-21): a toggle
-    /// in Settings, default OFF. While TTS is playing the highlight
-    /// turns itself on (computed in the view, not stored here).
-    static let rsvpHighlightCurrentLine = Key<Bool>("transpeek_rsvpHighlightCurrentLine", default: false)
+    /// Highlight the current text in Style 2 (Manh 2026-11-21, renamed
+    /// from "Highlight current word" 2026-12-02 — the toggle now gates
+    /// the word + sentence + cluster highlight, using the Settings
+    /// highlight colors): a toggle in Settings, default OFF. While TTS
+    /// is playing the highlight turns itself on (computed in the view,
+    /// not stored here). The stored key string stays
+    /// "transpeek_rsvpHighlightCurrentWord" so the toggle is not reset
+    /// again (renaming it reset it once already, 2026-12-01).
+    static let rsvpHighlightCurrentText = Key<Bool>("transpeek_rsvpHighlightCurrentWord", default: false)
     /// Whether text starts reading automatically when it is sent in
     /// (Manh 2026-11-20): when ON (default), every time text arrives
     /// from the select-text icon the Fast Read window starts reading
@@ -899,6 +904,10 @@ extension Defaults.Keys {
     /// A mode preference like the color scheme, so "Reset to default"
     /// does NOT reset it.
     static let rsvpTTSEnabled = Key<Bool>("transpeek_rsvpTTSEnabled", default: false)
+    /// Diagnostics log on/off (Manh 2026-12-03): the menubar
+    /// Diagnose submenu's "Record diagnostics log" toggle. Default
+    /// OFF — when off, nothing is recorded and nothing runs.
+    static let diagnosticsLoggingEnabled = Key<Bool>("transpeek_diagnosticsLoggingEnabled", default: false)
 
     // Focus timer + rest eyes (Manh 2026-11-20, focus timer + panel
     // decor — the Focus & Rest card in panel left). Pomodoro STANDARD

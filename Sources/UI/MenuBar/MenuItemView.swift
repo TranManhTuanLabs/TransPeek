@@ -7,6 +7,10 @@ import SwiftUI
 struct MenuItemView: View {
     let appDelegate: AppDelegate
 
+    /// Diagnostics recording on/off (Manh 2026-12-03): the Diagnose
+    /// submenu's toggle. Persisted, default OFF.
+    @Default(.diagnosticsLoggingEnabled) private var diagnosticsLoggingEnabled
+
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
     }
@@ -170,6 +174,33 @@ struct MenuItemView: View {
             Label("Check for Updates...", systemImage: "arrow.triangle.2.circlepath")
         }
         .disabled(!appDelegate.updaterController.canCheckForUpdates)
+
+        // Diagnose submenu (Manh 2026-12-03, learned from the
+        // Windows tray Diagnose submenu): one log file per incident
+        // type, each with its own Open item — CPU & memory goes to
+        // `cpu.log`, read finishes go to `read.log`.
+        Menu {
+            // Record toggle: a native Toggle in a menu draws as a
+            // checkmark item. The menu closes after a tap (same as
+            // Windows): `.menuActionDismissBehavior(.disabled)` does
+            // not compile on macOS, so the state shows on reopen.
+            Toggle("Record diagnostics log", isOn: $diagnosticsLoggingEnabled)
+                .onChange(of: diagnosticsLoggingEnabled) { _, enabled in
+                    DiagnosticsLog.isEnabled = enabled
+                }
+            Button {
+                DiagnosticsLog.openCPULog()
+            } label: {
+                Label("Open CPU log", systemImage: "cpu")
+            }
+            Button {
+                DiagnosticsLog.openReadLog()
+            } label: {
+                Label("Open read log", systemImage: "doc.text")
+            }
+        } label: {
+            Label("Diagnose", systemImage: "stethoscope")
+        }
 
         Button {
             appDelegate.settingsController.showWindow()

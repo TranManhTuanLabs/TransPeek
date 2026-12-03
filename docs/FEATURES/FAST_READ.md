@@ -40,7 +40,8 @@ Top to bottom:
   book page while paused (§3).
 - **Completion line + share row** (above the progress bar, shown together
   when the read finishes): "Congratulations!" + share icons (Facebook,
-  Threads, X, Reddit, LinkedIn, Mail).
+  Threads, X, Reddit, LinkedIn, Mail) + a confetti burst over the
+  reading area (Manh 2026-12-03, §12).
 - **Progress bar** (click to seek): "current / total" + a capsule bar.
 - **Bottom row:** **"Reading time"** at the **left** (moved from the top
   bar, 2026-11-18); the four controls **centered** (Rewind, Play/Pause,
@@ -282,6 +283,9 @@ This is the core of the design (Manh 2026-11-18, from SwiftRead):
   pre-fill; **Facebook and LinkedIn share the link only** (they cannot
   carry prefilled text — Facebook's `sharer.php` accepts only `u=`; the
   `quote` param was removed in 2017).
+- **Confetti (Manh 2026-12-03, §12):** a confetti burst falls over the
+  reading area when the read finishes, together with the completion line
+  and share row — in both the Full window and Lite (panel + Rest window).
 
 ## 7. Entries (how to open the window)
 
@@ -395,7 +399,11 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   "TransPeek — Rest", 560×400, min 480×320): opens when a work /
   eye-rest interval ends and "Run reminder in:" is "FastRead Lite
   Window". RSVP-reads the reminder, then shows the rest countdown
-  (5 min / 20 s) and closes itself; Done closes early. Never touches
+  (5 min / 20 s) and closes itself; Done closes early. **Confetti
+  first (Manh 2026-12-03, §12):** when the reminder read finishes,
+  the confetti + congratulations show for ~5 s before the countdown
+  screen appears (same in the panel — a reminder read never
+  auto-exits, it always ends in the countdown). Never touches
   an open Fast Read window.
 - **Focus timer** (`Sources/FocusTimer/FocusTimerStore.swift`,
   card `Sources/UI/PopupPanel/FocusTimerCard.swift` in panel left):
@@ -614,6 +622,96 @@ never captures Space while the user types in another app.
 earlier version of this section is gone: both views use
 `ReadKeyboardFocus`, and the panel's keyed opener is
 `showForFastRead()`.
+
+## 12. Confetti + auto-exit after a read finishes (Manh 2026-12-03)
+
+- **Confetti on finish:** when any read finishes (normal or reminder),
+  a confetti burst (`ConfettiView`, `Sources/FastRead/ConfettiView.swift`)
+  falls over the reading area, together with the completion line +
+  share row (§6) — in both the Full window (`RSVPView`) and Lite
+  (`CompactReadingView`, panel + Rest window). The burst lasts ~5 s.
+  The burst is mostly paper pieces (circles + rectangles, ~60%),
+  with a few gold stars (~20%, 5-point star, gold) and a few
+  natural twisted cloth ribbons (~20%, irregular flutter, not a
+  regular spring, slower fall + wider sway). No turmeric/yellow
+  in the palette — too many yellow-family pieces looked
+  turmeric-heavy (Manh 2026-12-03).
+- **Auto-exit — normal reads only:** 6 s after a normal read finishes,
+  the surface closes by itself — Lite: unpin + dismiss the panel
+  (`FocusTimerStore.schedulePanelAutoExit`, via `onDismissPanel`);
+  Full: close the window (`RSVPView`, like pressing Esc). The 6 s
+  gives the reader time to see the congratulations + share + confetti
+  before the surface goes away.
+- **Cancel:** any tap/click or keypress INSIDE the panel/window cancels
+  a pending auto-exit (tap cancels via a simultaneous gesture, so it
+  fires alongside the tapped control's own action; replay / Space /
+  seek clears `isFinished`, which cancels the timer). Hover alone and
+  clicks outside the app do NOT cancel. Once cancelled it stays
+  cancelled — no restart.
+- **Reminder reads never auto-exit:** a reminder read (Focus Rest /
+  `.workBreak` or Rest Eyes / `.eyeRest`) ends in the rest countdown
+  screen, not in an auto-exit. When it finishes, the confetti +
+  congratulations show for ~5 s first, then the countdown Done screen
+  appears (panel: `startPanelReminderCountdown` waits 5 s; Rest window:
+  the `.task(id: viewModel.isFinished)` waits 5 s before starting the
+  countdown). If the user replays or closes during those 5 s, the
+  countdown never appears.
+- **Full congratulations bug (Manh 2026-12-03, fixed):** in the Full
+  window (Style 2) the congratulations + share + confetti did not
+  appear when a read finished — only after a vertical swipe (which
+  changes the font size and forces a re-render). Root cause, proven
+  from the code: `finishRead()` did run and set the state on the
+  exact view model the view observes (all `@MainActor`, one
+  controller / one view model / one hosting view, `rebuildEngine`
+  always re-wires `onFinished`), but Full Style 2 has no
+  `isPlaying` branch of its own, so SwiftUI coalesced/missed that
+  one finish-time invalidation and never re-evaluated the body
+  (Lite is unaffected: it builds a fresh view model per read and
+  its body branches on `isPlaying`). The earlier ConfettiView fix
+  (60 fps timeline + fill frame) did not help because the text +
+  share row were missing too, not just the confetti. Fix: `finishRead`
+  sends a deferred `objectWillChange` on the next runloop turn
+  (`Task { @MainActor in self.objectWillChange.send() }`), the same
+  invalidation the swipe was providing. Manual check (no unit test
+  covers this — it is a view-update issue, not a model issue): in
+  the Full window, read a short text to the end; the congratulations
+  + share + confetti must appear at once, with no swipe.
+
+## 13. Diagnose menu (Manh 2026-12-03)
+
+- **Where:** the menubar menu, below "Check for Updates...". One
+  submenu, "Diagnose" (learned from the Windows tray Diagnose
+  submenu). The "Record diagnostics log" toggle lives ONLY inside
+  this submenu — not duplicated above it (Manh 2026-12-03: two
+  copies just make the menubar long for no reason).
+- **Submenu items:**
+  - **Record diagnostics log** — on/off toggle, a native Toggle in
+    the menu so it draws as a checkmark item (✓ when ON). Tapping
+    it flips the state and the menu closes (same as Windows) —
+    `.menuActionDismissBehavior(.disabled)` would keep it open, but
+    it does not compile on macOS ("'disabled' is unavailable in
+    macOS", Tests run for 9970afa), so the new state shows when the
+    menu is reopened. Default OFF.
+  - **Open CPU log** — opens `cpu.log`.
+  - **Open read log** — opens `read.log`.
+  - No "Write diagnostics log" item (Manh 2026-12-03: redundant —
+    when recording is ON the logs are written automatically).
+- **One file per incident type** (like Windows, where each incident
+  has its own log file and menu items): CPU & memory → `cpu.log`;
+  read finishes → `read.log`. Both live in
+  `~/Library/Application Support/TransPeek/`.
+- **When ON:** the CPU sampler appends one line to `cpu.log` every
+  5 min (CPU % + resident memory, via Mach `task_info`, no
+  subprocess), and each finished read appends one line to `read.log`
+  (time, elapsed, whether the congratulations should show, thread).
+  When OFF (default), nothing is written and nothing runs.
+- **Setting:** persisted (`transpeek_diagnosticsLoggingEnabled`,
+  default OFF); the sampler resumes at launch if it was left on.
+- **Implementation:** `Sources/Core/DiagnosticsLog.swift`
+  (`@MainActor` enum; every write is guarded so diagnostics can
+  never crash the app), `Sources/UI/MenuBar/MenuItemView.swift`
+  (submenu), `Sources/Utilities/Constants.swift` (key),
+  `Sources/FastRead/RSVPView.swift` (`finishRead` logs the line).
 
 ## References
 

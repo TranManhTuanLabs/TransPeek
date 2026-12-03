@@ -141,14 +141,13 @@ struct SpeakerButton: View {
             // (same style as the voice pickers above) because the Slider's
             // drag doesn't reach it in the Lite/Rest panel — the two voice
             // pickers have no menu problem, so a speed Picker is safe here.
-            // 4 presets (1x/1.2x/1.5x/2x, same as the quick speed panel in
-            // SPEECH_PLAYER.md §1); the full 0.6x–4x range stays in
-            // Settings → TTS. The value is stored in the same ttsSpeechRate
-            // key Settings uses, so both stay in sync. It takes effect from
-            // the next slide/line — each chunk reads the rate when it starts
-            // speaking, so there is no need to restart the read. A
-            // per-language override (if the user set one in Settings) still
-            // wins for that language.
+            // Full 0.6x–4x range (Manh 2026-12-03, Apple's max is 4x);
+            // the full range stays in Settings → TTS too. The value is
+            // stored in the same ttsSpeechRate key Settings uses, so both
+            // stay in sync. It takes effect from the next slide/line —
+            // each chunk reads the rate when it starts speaking, so there
+            // is no need to restart the read. A per-language override (if
+            // the user set one in Settings) still wins for that language.
             HStack {
                 Text("Speed")
                 Picker("Speed", selection: Binding(
@@ -173,11 +172,14 @@ struct SpeakerButton: View {
         .shadow(radius: 8)
     }
 
-    /// Speed presets for the Picker (Manh 2026-11-29): the same 4 presets
-    /// as the quick speed panel (SPEECH_PLAYER.md §1). A stored rate
-    /// outside these presets (e.g. 0.8x set in Settings) shows as the
-    /// nearest preset; picking a preset writes it back in range.
-    private static let speedPresets = [1.0, 1.2, 1.5, 2.0]
+    /// Speed presets for the Picker (Manh 2026-12-03): the full 0.6x–4x
+    /// range (Apple's max is 4x), so the reader can pick any speed right
+    /// here without opening Settings — including 0.7x. A Slider was
+    /// tried before (2026-11-21) but its drag doesn't reach it in the
+    /// Lite/Rest panel, so the Picker stays. A stored rate outside
+    /// these presets (e.g. 0.9x set in Settings) shows as the nearest
+    /// preset; picking a preset writes it back in range.
+    private static let speedPresets = [0.6, 0.7, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0]
 
     private static func nearestSpeedPreset(to multiplier: Double) -> Double {
         speedPresets.min(by: { abs($0 - multiplier) < abs($1 - multiplier) }) ?? 1.0

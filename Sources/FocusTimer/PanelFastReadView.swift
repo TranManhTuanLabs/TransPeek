@@ -87,7 +87,19 @@ struct PanelFastReadView: View {
                     onCloseReading: { store.stopPanelReading() }
                 )
                 .onChange(of: viewModel.isFinished) { _, finished in
-                    if finished { store.startPanelReminderCountdown() }
+                    if finished {
+                        store.startPanelReminderCountdown()
+                        // Auto-exit 8s after a normal read finishes
+                        // (Manh 2026-12-03) — a no-op for reminder
+                        // reads, which show the rest countdown instead.
+                        store.schedulePanelAutoExit()
+                    } else {
+                        // Replay / Space / seek clears `isFinished` —
+                        // the user is reading again, cancel the exit
+                        // and the pending rest countdown.
+                        store.cancelPanelAutoExit()
+                        store.cancelPanelReminderCountdown()
+                    }
                 }
             }
         }
@@ -124,6 +136,12 @@ struct PanelFastReadView: View {
                 viewModel.fontSize = max(40, viewModel.fontSize - 16)
             }
         }
+        // Any tap in the Lite reader cancels a pending auto-exit (Manh
+        // 2026-12-03) — Share, buttons, reading area. Simultaneous so
+        // it fires alongside the tapped control's own action.
+        .simultaneousGesture(TapGesture().onEnded { _ in
+            store.cancelPanelAutoExit()
+        })
     }
 
     /// Centered rest-countdown screen for panel right (Manh 2026-11-20,
@@ -514,6 +532,13 @@ struct CompactReadingView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(pageBackground)
+            // Confetti when a read finishes (Manh 2026-12-03): paper
+            // pieces fall over the congratulations + share row.
+            .overlay {
+                if viewModel.completionText != nil {
+                    ConfettiView()
+                }
+            }
             .preferredColorScheme(viewModel.colorScheme == .dark ? .dark : .light)
             // Shared read keyboard + focus (Manh 2026-11-22, see
             // `ReadKeyboardFocus`): focus + Space/arrows live in one
@@ -964,13 +989,13 @@ struct CompactReadingView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            // Highlight the current line in Style 2 (Manh 2026-11-21):
+            // Highlight the current text in Style 2 (Manh 2026-11-21):
             // OFF by default. While TTS is playing the highlight turns
-            // itself on (computed in the view), so the spoken line stays
+            // itself on (computed in the view), so the spoken text stays
             // visible without turning this on first.
-            Toggle("Highlight current line", isOn: $viewModel.highlightCurrentLine)
+            Toggle("Highlight current text", isOn: $viewModel.highlightCurrentText)
                 .padding(.top, 4)
-                .help("Highlight the current line in the Basic Reading style")
+                .help("Highlight the current text in the Basic Reading style")
             // Reset the reading settings to their defaults (Manh
             // 2026-11-18, round 7): speed 500, focus font 80, context
             // size 40%, context display "Only show when paused",

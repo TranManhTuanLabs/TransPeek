@@ -52,13 +52,13 @@ final class RestWindowController: NSObject, NSWindowDelegate {
             colorScheme: Defaults[.rsvpColorScheme],
             contextDisplayStyle: Defaults[.rsvpContextDisplayStyle],
             autoPlay: true,
-            // Reading style + line highlight (Manh 2026-11-21): the
+            // Reading style + text highlight (Manh 2026-11-21): the
             // reader's persisted picks. The speaker state comes from
             // the shared key (`transpeek_rsvpTTSEnabled`), so the Rest
             // window's speaker follows the same on/off as Full + Lite
             // (Manh 2026-11-23, shared + remembered).
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentLine: Defaults[.rsvpHighlightCurrentLine]
+            highlightCurrentText: Defaults[.rsvpHighlightCurrentText]
         )
         self.viewModel = viewModel
 
@@ -239,6 +239,13 @@ private struct RestWindowView: View {
                 countdown = nil
                 return
             }
+            // Celebration first (Manh 2026-12-03): the reader stays
+            // visible showing congratulations + confetti for 5s, then
+            // the countdown replaces it. The .task(id:) cancels this
+            // on replay or dismiss, so the countdown never appears
+            // after the user has moved on.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, viewModel.isFinished else { return }
             countdown = countdownSeconds
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))

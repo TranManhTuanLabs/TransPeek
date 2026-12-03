@@ -11,6 +11,10 @@ import Observation
 /// even across surfaces), and the on-page chaining controller uses one
 /// per block. The Read mode speaker (RSVP read-along toggle) is a
 /// separate control and does NOT use this player.
+/// Auto-switch Layer 2 (Manh 2026-12-02): the unit is spoken as
+/// language segments (one voice per segment), so a mixed-language
+/// block switches voice mid-sentence — the same segmenter the reader
+/// uses, applied here to the raw on-page text.
 /// @Observable so SwiftUI (the panel speaker button) redraws its glyph
 /// from `state` + `currentText`; the per-word offset and the callbacks
 /// are @ObservationIgnored (they change too often / never affect UI).
@@ -30,6 +34,12 @@ final class SpeechPlayer {
     }
 
     private let ttsCoordinator: TTSCoordinator
+    /// The speech call (default: the real coordinator's multi-segment
+    /// read). Tests inject a fake so no real audio is spoken.
+    private let speak: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool
+    /// The per-word language detector (default: the real one). Tests
+    /// inject a fake so the segmenter is deterministic.
+    private let detect: (String) -> DetectionResult
 
     /// Current state. Observers (icon glyph, panel button) read this to
     /// show play / pause / resume. Set only through play/pause/resume/
@@ -78,8 +88,18 @@ final class SpeechPlayer {
     /// The in-flight playback task (nil when idle/paused).
     @ObservationIgnored private var playTask: Task<Void, Never>?
 
-    init(ttsCoordinator: TTSCoordinator) {
+    init(
+        ttsCoordinator: TTSCoordinator,
+        speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
+        detect: ((String) -> DetectionResult)? = nil
+    ) {
         self.ttsCoordinator = ttsCoordinator
+        // Default: the real coordinator. Tests inject a fake.
+        self.speak = speak ?? { [ttsCoordinator] segments, onRange in
+            await ttsCoordinator.speakContinuousSegments(segments, onWordRange: onRange)
+        }
+        // Closure, not a bare function reference: detectWithConfidence takes 3 args.
+        self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
     }
 
     /// Whether a session is live (playing OR paused) — the speaker icon
@@ -168,21 +188,43 @@ final class SpeechPlayer {
         // TTS reports word ranges relative to THIS string, so the offset
         // is added back in the callback to map them to the full unit.
         let tail = (text as NSString).substring(from: min(offset, (text as NSString).length))
+        // Split the tail into language segments (auto-switch Layer 2
+        // on the page — Manh 2026-12-02): one utterance per segment,
+        // each with its own voice, so a mixed-language block switches
+        // voice mid-sentence. The map is only used for its tokens —
+        // wpm/chunkSize shape slides/lines, which the segmenter never
+        // reads. Single-language text yields exactly one segment, so
+        // it behaves as before.
+        let map = TokenIndexMap(text: tail)
+        let langSegments = LanguageSegmenter.segments(for: map, fallbackLanguage: language, detect: detect)
+        let speechSegments = langSegments.map { segment in
+            TTSSpeechSegment(
+                text: (tail as NSString).substring(with: segment.range),
+                language: segment.language,
+                rate: ttsCoordinator.effectiveRate(for: segment.language)
+            )
+        }
+        let bases = langSegments.map { $0.range.location }
         playTask = Task { [weak self] in
             guard let self else { return }
-            let finished = await self.ttsCoordinator.speakContinuous(
-                tail,
-                language: language,
-                onWordRange: { [weak self] range in
-                    guard let self else { return }
-                    // The word's location in the FULL unit text (the
-                    // tail's offset added back) — the resume position
-                    // and the highlight both map against the whole unit.
-                    let fullRange = NSRange(location: range.location + offset, length: range.length)
+            // No segments (empty tail) — nothing to speak; the unit
+            // is done. The post-task handling below ends the session.
+            let finished: Bool
+            if speechSegments.isEmpty {
+                finished = true
+            } else {
+                finished = await self.speak(speechSegments) { [weak self] index, range in
+                    guard let self, bases.indices.contains(index) else { return }
+                    // The word's location in the FULL unit text: the
+                    // range in its segment + the segment's start in
+                    // the tail + the tail's offset in the unit. The
+                    // resume position and the highlight both map
+                    // against the whole unit.
+                    let fullRange = NSRange(location: range.location + bases[index] + offset, length: range.length)
                     self.currentOffset = fullRange.location
                     self.onWordRange?(fullRange)
                 }
-            )
+            }
             // A newer play/stop bumped the generation — this task no
             // longer owns the session; return without touching state.
             guard self.generation == generationAtStart else { return }

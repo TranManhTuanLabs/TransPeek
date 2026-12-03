@@ -29,9 +29,11 @@ final class RSVPViewModel: ObservableObject {
     @Published var text: String {
         didSet {
             // A new text starts Style 2 at the first line too (the RSVP
-            // slide index is reset inside rebuildEngine).
+            // slide index is reset inside rebuildEngine). Start from
+            // word 0 — the old word index belongs to the previous text
+            // (Manh 2026-12-03: a reused Full window started mid-text).
             style2CurrentLineIndex = 0
-            rebuildEngine(keepingWordAt: currentWordIndex)
+            rebuildEngine(keepingWordAt: 0)
         }
     }
     /// Reading speed in words per minute (default 500, range 50–2000,
@@ -119,11 +121,12 @@ final class RSVPViewModel: ObservableObject {
             }
         }
     }
-    /// Highlight the current line in Style 2 (Manh 2026-11-21): a toggle
-    /// in Settings, default OFF. While TTS is playing the highlight
-    /// turns itself on (computed in the view, not stored here).
-    @Published var highlightCurrentLine: Bool {
-        didSet { Defaults[.rsvpHighlightCurrentLine] = highlightCurrentLine }
+    /// Highlight the current text in Style 2 (Manh 2026-11-21, renamed
+    /// from "Highlight current word" 2026-12-02): a toggle in Settings,
+    /// default OFF. While TTS is playing the highlight turns itself on
+    /// (computed in the view, not stored here).
+    @Published var highlightCurrentText: Bool {
+        didSet { Defaults[.rsvpHighlightCurrentText] = highlightCurrentText }
     }
     /// TTS (speech) on/off for this read (Manh 2026-11-21, CI314 fix):
     /// the speaker button toggles whether the RSVP read-along speaks.
@@ -196,7 +199,7 @@ final class RSVPViewModel: ObservableObject {
         contextDisplayStyle: RSVPContextDisplayStyle = .onPause,
         autoPlay: Bool = true,
         readingStyle: ReadingStyle = .style1,
-        highlightCurrentLine: Bool = false,
+        highlightCurrentText: Bool = false,
         ttsEnabled: Bool = Defaults[.rsvpTTSEnabled]
     ) {
         self.text = text
@@ -208,7 +211,7 @@ final class RSVPViewModel: ObservableObject {
         self.contextDisplayStyle = contextDisplayStyle
         self.autoPlay = autoPlay
         self.readingStyle = readingStyle
-        self.highlightCurrentLine = highlightCurrentLine
+        self.highlightCurrentText = highlightCurrentText
         self.ttsEnabled = ttsEnabled
         self.engine = RSVPEngine(text: text, wpm: wpm, chunkSize: chunkSize)
         self.tokenMap = TokenIndexMap(text: text, wpm: wpm, chunkSize: chunkSize)
@@ -252,6 +255,15 @@ final class RSVPViewModel: ObservableObject {
         playStartDate = nil
         isFinished = true
         isPlaying = false
+        // Full Style 2 has no `isPlaying` branch of its own, so the
+        // finish-time @Published changes can be coalesced and the
+        // view never re-renders (the congratulations only appeared
+        // after a font-size swipe forced a re-render). Force the
+        // invalidation on the next runloop turn, like the swipe does.
+        Task { @MainActor in self.objectWillChange.send() }
+        // Diagnostics log (Manh 2026-12-03): one line in `read.log`
+        // per finished read (only written when recording is on).
+        DiagnosticsLog.logReadFinished(elapsed: elapsedSeconds, congratulationsShown: completionText != nil)
     }
 
     /// Reset the reading settings to their defaults (Manh 2026-11-18,
@@ -688,6 +700,10 @@ struct RSVPView: View {
 
     @State private var showingSettings = false
     @State private var showingHotkeys = false
+    /// Auto-exit timer after the read finishes (Manh 2026-12-03):
+    /// 6s to see the congratulations + share + confetti, then the
+    /// window closes via `onClose`. Cancelled on any interaction.
+    @State private var autoExitTask: Task<Void, Never>?
 
     private var slide: RSVPEngine.Slide? { viewModel.currentSlide }
 
@@ -825,6 +841,14 @@ struct RSVPView: View {
         }
         .frame(minWidth: 880, minHeight: 550)
         .background(pageBackground)
+        // Confetti when a read finishes (Manh 2026-12-03): paper
+        // pieces fall over the congratulations + share row.
+        .overlay {
+            if viewModel.completionText != nil {
+                ConfettiView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
         // Match the control colors to the chosen theme (Manh 2026-11-18):
         // without this, the bordered buttons (Rewind / Fast-forward /
         // Settings / "?" / Maximize) and the pickers render with the
@@ -846,6 +870,30 @@ struct RSVPView: View {
             // onChange needed — the coordinator is one shared instance
             // that never changes while this view lives.
             viewModel.ttsCoordinator = ttsCoordinator
+        }
+        // Auto-exit 6s after the read finishes (Manh 2026-12-03):
+        // the window closes via `onClose`, like pressing Esc. Replay /
+        // Space / seek clears `isFinished`, which cancels the timer.
+        .onChange(of: viewModel.isFinished) { _, finished in
+            autoExitTask?.cancel()
+            autoExitTask = nil
+            guard finished else { return }
+            autoExitTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(6))
+                guard !Task.isCancelled else { return }
+                onClose?()
+            }
+        }
+        // Any tap in the window cancels a pending auto-exit (Manh
+        // 2026-12-03) — Share, buttons, reading area. Simultaneous so
+        // it fires alongside the tapped control's own action.
+        .simultaneousGesture(TapGesture().onEnded { _ in
+            autoExitTask?.cancel()
+            autoExitTask = nil
+        })
+        .onDisappear {
+            autoExitTask?.cancel()
+            autoExitTask = nil
         }
     }
 
@@ -1033,18 +1081,19 @@ struct RSVPView: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            // Highlight the current line in Style 2 (Manh 2026-11-21):
-            // OFF by default. While TTS is playing the highlight turns
-            // itself on (computed in the view), so the spoken line stays
+            // Highlight the current text in Style 2 (Manh 2026-11-21,
+            // renamed from "Highlight current word" 2026-12-02): OFF by
+            // default. While TTS is playing the highlight turns itself
+            // on (computed in the view), so the spoken text stays
             // visible without turning this on first.
-            Toggle("Highlight current line", isOn: $viewModel.highlightCurrentLine)
+            Toggle("Highlight current text", isOn: $viewModel.highlightCurrentText)
                 .padding(.top, 4)
-                .help("Highlight the current line in the Basic Reading style")
+                .help("Highlight the current text in the Basic Reading style")
             // Reset the reading settings to their defaults (Manh
             // 2026-11-18, round 7): speed 500, focus font 80, context
             // size 40%, context display "Only show when paused",
             // auto-play ON. The
-            // color scheme, reading style and line highlight are mode
+            // color scheme, reading style and text highlight are mode
             // preferences, so they are NOT reset.
             Button("Reset to default") {
                 viewModel.resetToDefaults()

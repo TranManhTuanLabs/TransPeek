@@ -112,6 +112,9 @@ final class FocusTimerStore: ObservableObject {
     /// forward; `PopupView` switches to the Fast Read tab from the
     /// pending `panelRightRequest`.
     var onShowPanel: (() -> Void)?
+    /// Called when a normal panel read finishes and the 6s auto-exit
+    /// fires (set by `AppDelegate`): unpins and dismisses the panel.
+    var onDismissPanel: (() -> Void)?
 
     // MARK: - Pomodoro
 
@@ -190,6 +193,10 @@ final class FocusTimerStore: ObservableObject {
     private var tickerTask: Task<Void, Never>?
     private var tickerToken = 0
     private var panelCountdownTask: Task<Void, Never>?
+    /// Auto-exit timer after a normal panel read finishes (Manh
+    /// 2026-12-03): fires 6s after `isFinished`, dismissed via
+    /// `onDismissPanel`. Cancelled on any interaction or read stop.
+    private var panelAutoExitTask: Task<Void, Never>?
 
     // MARK: - Pomodoro controls
 
@@ -467,11 +474,11 @@ final class FocusTimerStore: ObservableObject {
             colorScheme: Defaults[.rsvpColorScheme],
             contextDisplayStyle: Defaults[.rsvpContextDisplayStyle],
             autoPlay: true,
-            // Reading style + line highlight (Manh 2026-11-21): the
+            // Reading style + text highlight (Manh 2026-11-21): the
             // reader's persisted picks, so the Lite read keeps the
             // style it was left in.
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentLine: Defaults[.rsvpHighlightCurrentLine]
+            highlightCurrentText: Defaults[.rsvpHighlightCurrentText]
         )
         panelReadingCountdownSeconds = countdownSeconds
         // The kind rides with the countdown (both set here, cleared
@@ -491,6 +498,8 @@ final class FocusTimerStore: ObservableObject {
     func stopPanelReading(showPending: Bool = true) {
         panelCountdownTask?.cancel()
         panelCountdownTask = nil
+        panelAutoExitTask?.cancel()
+        panelAutoExitTask = nil
         panelReminderCountdown = nil
         panelReadingCountdownSeconds = nil
         panelReadingReminderKind = nil
@@ -504,15 +513,27 @@ final class FocusTimerStore: ObservableObject {
 
     /// Start the rest countdown after a reminder read finishes
     /// (called by the panel-right view when it sees `isFinished`).
-    /// At zero the panel returns to the demo.
+    /// Celebration first (Manh 2026-12-03): the reader stays visible
+    /// showing congratulations + confetti for 5s, then the countdown
+    /// screen replaces it. At zero the panel returns to the demo.
     func startPanelReminderCountdown() {
         guard panelReminderCountdown == nil,
               let seconds = panelReadingCountdownSeconds, seconds > 0
         else { return }
-        panelReminderCountdown = seconds
         panelCountdownTask?.cancel()
         panelCountdownTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            // Wait out the confetti burst before switching screens.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            // A replay, a new read, or a panel close during the 5s
+            // clears the countdown seconds / finished flag, so do
+            // not show the countdown afterwards.
+            guard self.panelReminderCountdown == nil,
+                  let seconds = self.panelReadingCountdownSeconds, seconds > 0,
+                  self.panelReadingViewModel?.isFinished == true
+            else { return }
+            self.panelReminderCountdown = seconds
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { break }
@@ -524,6 +545,39 @@ final class FocusTimerStore: ObservableObject {
                 self.panelReminderCountdown = current - 1
             }
         }
+    }
+
+    /// Cancel a pending rest countdown (replay during the 5s
+    /// celebration). Only the pre-countdown delay is cancellable;
+    /// once the countdown is running, its tick task must keep ticking.
+    func cancelPanelReminderCountdown() {
+        guard panelReminderCountdown == nil else { return }
+        panelCountdownTask?.cancel()
+        panelCountdownTask = nil
+    }
+
+    /// Auto-exit after a normal panel read finishes (Manh 2026-12-03):
+    /// 6s to see the congratulations + share + confetti, then dismiss
+    /// the panel via `onDismissPanel`. Reminder reads never reach here
+    /// (`panelReadingCountdownSeconds` is set — they show the rest
+    /// countdown instead). Any interaction cancels it (see below).
+    func schedulePanelAutoExit() {
+        guard panelReadingCountdownSeconds == nil,
+              panelReadingViewModel?.isFinished == true
+        else { return }
+        panelAutoExitTask?.cancel()
+        panelAutoExitTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled, let self else { return }
+            self.panelAutoExitTask = nil
+            self.onDismissPanel?()
+        }
+    }
+
+    /// Cancel a pending panel auto-exit (replay, tap, or read stop).
+    func cancelPanelAutoExit() {
+        panelAutoExitTask?.cancel()
+        panelAutoExitTask = nil
     }
 
     // MARK: - Formatting
