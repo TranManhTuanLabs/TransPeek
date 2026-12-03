@@ -347,16 +347,17 @@ struct PopupView: View {
     /// Pin button (Manh 2026-11-21): the pin is a button — it has an
     /// action (pin/unpin), a filled/unfilled state, and it changes
     /// color on hover — so it reads as a button and it is one.
-    /// Red pin on a filled turmeric circle (Manh 2026-12-03): the
-    /// deferred variant — solid turmeric fill, red pin on top. Icon
-    /// the same size as the other buttons (1.2× was still too big).
+    /// Turmeric pin on a filled black circle (Manh 2026-12-04):
+    /// black fill + turmeric pin, the highest contrast — the red on
+    /// turmeric was hard to see. Icon the same size as the other
+    /// buttons (1.2× was still too big).
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
         } label: {
             Image(systemName: coordinator.isPinned ? "pin.fill" : "pin")
                 .font(.system(size: CGFloat(fontSize - 2)))
-                .foregroundStyle(.red)
+                .foregroundStyle(Color(red: 0.78, green: 0.50, blue: 0.05))
                 // Pin tilted left (Manh 2026-11-21): a pinned pushpin leans
                 // at an angle, not straight up — rotate -30° so the icon
                 // reads as "pinned" on all 3 tabs. (Was -45°, Manh said
@@ -365,12 +366,11 @@ struct PopupView: View {
         }
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
-        // Turmeric fill behind the icon (Manh 2026-12-03): a solid
-        // circle, same turmeric as the Fast Read "A+" (0.78 / 0.50 /
-        // 0.05). Background, not overlay, so the fill sits behind
-        // the red pin instead of covering it.
+        // Black fill behind the icon (Manh 2026-12-04): a solid
+        // circle. Background, not overlay, so the fill sits behind
+        // the turmeric pin instead of covering it.
         .padding(2)
-        .background(Circle().fill(Color(red: 0.78, green: 0.50, blue: 0.05)))
+        .background(Circle().fill(Color.black))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
     }
