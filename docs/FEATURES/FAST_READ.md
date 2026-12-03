@@ -283,7 +283,7 @@ This is the core of the design (Manh 2026-11-18, from SwiftRead):
   pre-fill; **Facebook and LinkedIn share the link only** (they cannot
   carry prefilled text — Facebook's `sharer.php` accepts only `u=`; the
   `quote` param was removed in 2017).
-- **Confetti (Manh 2026-12-03, §12):** a confetti burst falls over the
+- **Confetti (Manh 2026-12-04, §12):** a confetti burst plays over the
   reading area when the read finishes, together with the completion line
   and share row — in both the Full window and Lite (panel + Rest window).
 
@@ -627,15 +627,20 @@ earlier version of this section is gone: both views use
 
 - **Confetti on finish:** when any read finishes (normal or reminder),
   a confetti burst (`ConfettiView`, `Sources/FastRead/ConfettiView.swift`)
-  falls over the reading area, together with the completion line +
+  plays over the reading area, together with the completion line +
   share row (§6) — in both the Full window (`RSVPView`) and Lite
-  (`CompactReadingView`, panel + Rest window). The burst lasts ~5 s.
-  The burst is mostly paper pieces (circles + rectangles, ~60%),
-  with a few gold stars (~20%, 5-point star, gold) and a few
-  natural twisted cloth ribbons (~20%, irregular flutter, not a
-  regular spring, slower fall + wider sway). No turmeric/yellow
-  in the palette — too many yellow-family pieces looked
-  turmeric-heavy (Manh 2026-12-03).
+  (`CompactReadingView`, panel + Rest window). One of 3 styles, picked
+  at random each burst, never the same as the previous burst (Manh
+  2026-12-04): (1) shoot-up — the current fast party-popper arc from
+  the bottom (~3.5 s, gold stars + ribbons, no turmeric/yellow in the
+  palette); (2) classic fall — the original slow paper fall from the
+  top (~5 s, paper only, turmeric + yellow in the palette); (3)
+  classic shoot-up — the original look flipped to shoot up from the
+  bottom (~5 s, paper only, turmeric + yellow). The burst is mostly
+  paper pieces (circles + rectangles, ~60%), with a few gold stars
+  (~20%, 5-point star, gold) and a few natural twisted cloth ribbons
+  (~20%, irregular flutter, not a regular spring, slower fall + wider
+  sway) — stars and ribbons only in the shoot-up style.
 - **Auto-exit — normal reads only:** 6 s after a normal read finishes,
   the surface closes by itself — Lite: unpin + dismiss the panel
   (`FocusTimerStore.schedulePanelAutoExit`, via `onDismissPanel`);

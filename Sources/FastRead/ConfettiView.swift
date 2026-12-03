@@ -1,11 +1,45 @@
 import SwiftUI
 
 /// Confetti burst when a read finishes (Manh 2026-12-03).
-/// Mostly paper pieces, a few gold stars + a few natural twisted
-/// cloth ribbons, over the congratulations + share row. Pieces shoot
-/// up from the bottom like a party popper (Android-style), then fall
-/// back — not a top-down fall. Hides itself after the burst.
+/// One of 3 styles, picked at random each burst, never the same as
+/// the previous burst (Manh 2026-12-04): the current shoot-up, the
+/// original top-down fall, and the original look shooting up.
 struct ConfettiView: View {
+    /// Celebration style: motion + palette + speed.
+    enum Style: CaseIterable {
+        case shootUp        // Current: fast party-popper arc from the bottom.
+        case classicFall    // Original (bccda8c): slow paper fall from the top.
+        case classicShootUp // Original look, flipped to shoot up.
+        /// Current palette (Manh 2026-12-03): no turmeric/yellow.
+        static let palette: [Color] = [
+            .blue, .pink, .green, .purple, .orange, .red
+        ]
+        /// Original palette (bccda8c): turmeric + yellow included.
+        static let classicPalette: [Color] = [
+            Color(red: 0.78, green: 0.50, blue: 0.05),
+            .blue, .pink, .green, .purple, .orange, .yellow, .red
+        ]
+        /// Palette for this style: classics keep the original colours.
+        var palette: [Color] {
+            self == .shootUp ? Self.palette : Self.classicPalette
+        }
+        /// Longest a piece can take (delay + flight), so the burst is done by then.
+        var burstSeconds: Double { self == .shootUp ? 3.5 : 5.0 }
+        /// Whether pieces fall straight down instead of shooting up.
+        var isFall: Bool { self == .classicFall }
+    }
+
+    /// Picks a random style, never the one from the previous burst.
+    @MainActor
+    enum StylePicker {
+        private static var last: Style?
+        static func next() -> Style {
+            let picked = Style.allCases.filter { $0 != last }.randomElement() ?? .shootUp
+            last = picked
+            return picked
+        }
+    }
+
     /// One piece: fixed random traits, position is a function of time.
     private enum Shape { case circle, rectangle, star, ribbon }
 
@@ -24,20 +58,10 @@ struct ConfettiView: View {
         let peak: CGFloat
     }
 
-    /// Longest a piece can take (delay + flight), so the burst is done by then.
-    /// Short flights (Manh 2026-12-03): the old 2.5–4.5s felt slow — a
-    /// party popper shoots up fast, so pieces now fly in 1.2–2.5s.
-    private static let burstSeconds: Double = 3.5
-
-    /// No turmeric/yellow here (Manh 2026-12-03): too many
-    /// yellow-family pieces made the burst look turmeric-heavy.
-    private static let palette: [Color] = [
-        .blue, .pink, .green, .purple, .orange, .red
-    ]
-
     /// Gold for the stars (Manh 2026-12-03).
     private static let gold = Color(red: 0.95, green: 0.72, blue: 0.08)
 
+    @State private var style: Style = .shootUp
     @State private var pieces: [Piece] = []
     @State private var burstDone = false
     @State private var start = Date()
@@ -54,14 +78,20 @@ struct ConfettiView: View {
                     for piece in pieces {
                         let t = (elapsed - piece.delay) / piece.duration
                         guard t >= 0, t <= 1 else { continue }
-                        // Shoot up from the bottom, then fall back (Manh 2026-12-03):
-                        // a party-popper arc, not a top-down fall. The parabola
-                        // peaks (arc = 1) near half the flight, ends just below
-                        // the bottom edge (arc slightly negative) at t = 1.
-                        let bottom = size.height + 20
-                        let rise = piece.peak * size.height
-                        let arc = (2.85 * t - 2.90 * t * t) / 0.7
-                        let y = bottom - rise * CGFloat(arc)
+                        let y: CGFloat
+                        if style.isFall {
+                            // Original fall (bccda8c): straight down from above the top.
+                            y = -20 + CGFloat(t) * (size.height + 40)
+                        } else {
+                            // Shoot up from the bottom, then fall back (Manh 2026-12-03):
+                            // a party-popper arc, not a top-down fall. The parabola
+                            // peaks (arc = 1) near half the flight, ends just below
+                            // the bottom edge (arc slightly negative) at t = 1.
+                            let bottom = size.height + 20
+                            let rise = piece.peak * size.height
+                            let arc = (2.85 * t - 2.90 * t * t) / 0.7
+                            y = bottom - rise * CGFloat(arc)
+                        }
                         let x = piece.x * size.width
                             + piece.sway * CGFloat(sin(elapsed * piece.swaySpeed))
                         var pieceContext = context
@@ -97,6 +127,8 @@ struct ConfettiView: View {
             .allowsHitTesting(false)
             .onAppear {
                 start = Date()
+                // One style per burst, picked once here (Manh 2026-12-04).
+                style = StylePicker.next()
                 pieces = (0..<90).map { _ in
                     let roll = Double.random(in: 0...1)
                     let shape: Shape
@@ -105,7 +137,10 @@ struct ConfettiView: View {
                     let duration: Double
                     let sway: CGFloat
                     let spin: Double
-                    if roll < 0.20 {
+                    // Classic styles (Manh 2026-12-04): paper only — the
+                    // original burst had no stars or ribbons, so only the
+                    // current style rolls them.
+                    if style == .shootUp, roll < 0.20 {
                         // Gold star (Manh 2026-12-03).
                         shape = .star
                         color = Self.gold
@@ -113,19 +148,24 @@ struct ConfettiView: View {
                         duration = Double.random(in: 1.2...2.0)
                         sway = CGFloat.random(in: 10...30)
                         spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
-                    } else if roll < 0.40 {
+                    } else if style == .shootUp, roll < 0.40 {
                         // Natural twisted cloth ribbon (Manh 2026-12-03).
                         shape = .ribbon
-                        color = Self.palette.randomElement() ?? .blue
+                        color = style.palette.randomElement() ?? .blue
                         size = CGFloat.random(in: 28...42)
                         duration = Double.random(in: 1.5...2.5)
                         sway = CGFloat.random(in: 20...45)
                         spin = Double.random(in: -90...90)
                     } else {
                         shape = Bool.random() ? .circle : .rectangle
-                        color = Self.palette.randomElement() ?? .blue
+                        color = style.palette.randomElement() ?? .blue
                         size = CGFloat.random(in: 6...12)
-                        duration = Double.random(in: 1.2...2.0)
+                        // Slow in the classic styles (Manh 2026-12-04): the
+                        // original fall took 2.5–4.0s, not the fast 1.2–2.0s
+                        // of the shoot-up.
+                        duration = style == .shootUp
+                            ? Double.random(in: 1.2...2.0)
+                            : Double.random(in: 2.5...4.0)
                         sway = CGFloat.random(in: 10...30)
                         spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
                     }
@@ -146,7 +186,7 @@ struct ConfettiView: View {
                     )
                 }
                 // Hide after the burst so the timeline stops ticking.
-                DispatchQueue.main.asyncAfter(deadline: .now() + Self.burstSeconds) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + style.burstSeconds) {
                     burstDone = true
                 }
             }
