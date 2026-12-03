@@ -210,28 +210,28 @@ Related docs:
 - File: `.github/workflows/test-macos15.yml`. Runner: `macos-15`. One job
   (`test`), timeout 20 min. Added 2026-12-03 (commit `5ae81d4`).
 - Same tests + app build as `test.yml`, but on the older macos-15 runner.
-  It runs IN PARALLEL with `test.yml` on every code push (same triggers
-  and `paths-ignore`), so whichever runner is free first gives the test
-  result + build.
-- Why: the macos-26 (ARM64) runner pool is often full for hours at a
-  time — e.g. 2026-12-01–03, runs queued ~15 min then cancelled with
-  0 steps, day and night. GitHub itself warns "Due to capacity
+  MANUAL-ONLY since 2026-12-04 (commits `b18a06e` on the branch,
+  `a4c2ac3` on main): it used to run IN PARALLEL with `test.yml` on every
+  code push, but that did not help — macos-15 runners come from the same
+  scarce ARM64 pool, so when GitHub is out of Macs both queues starve
+  together (9 runs: 5 famine-cancelled, 2 superseded, 2 green). Kept only
+  as a manual Xcode 16 compatibility check.
+- Why it exists at all: the macos-26 (ARM64) runner pool is often full for
+  hours at a time — e.g. 2026-12-01–03, runs queued ~15 min then cancelled
+  with 0 steps, day and night. GitHub itself warns "Due to capacity
   constraints, jobs targeting macOS arm64 runners may experience longer
-  queue times." The macos-15 pool usually has a free runner. (GitHub
-  also had a real Actions outage 2026-12-02, 16:26–20:51 UTC,
-  database-related, which made the famine worse that day — but the
-  capacity shortage exists even without an outage.)
+  queue times." (GitHub also had a real Actions outage 2026-12-02,
+  16:26–20:51 UTC, database-related, which made the famine worse that day
+  — but the capacity shortage exists even without an outage.)
 - Differences from `test.yml`: artifact named
   `TransPeek-macOS15-<run number>` (test results `macOS-15-test-results`);
   NO pre-release publish and NO delete-old-artifacts step, so the two
   workflows never clash (the pre-release and the cleanup stay with
   `test.yml`). Concurrency group `tests-macos15-...` (separate, so the
   two never cancel each other).
-- Manual dispatch limitation: GitHub only lists workflows that exist on
-  the DEFAULT branch, so `test-macos15.yml` cannot be run by hand
-  ("Run workflow") while it only exists on a feature branch — it runs on
-  push from the branch instead. Once the branch merges to main, the
-  workflow is on main and becomes manually dispatchable for any branch.
+- How to run it by hand: Actions tab → "Tests (macOS 15)" → "Run
+  workflow". NOTE: GitHub only lists workflows that exist on the DEFAULT
+  branch, so dispatch it from main's copy of the file.
 - If the macos-15 run goes red on a COMPILE error (not a queue
   failure), that means the older Xcode cannot build the code — do NOT
   "fix" the code for the old toolchain; the code is written for the
@@ -1238,6 +1238,14 @@ each recurring problem.
   that only exists on a feature branch — GitHub only lists
   default-branch workflows — so it is triggered by push instead; it
   becomes manually dispatchable once it lands on main.
+
+- **2026-12-04 — `test-macos15.yml` switched to MANUAL-ONLY (commits
+  `b18a06e` branch, `a4c2ac3` main).** Manh: the parallel-run trick did
+  not work — still waiting as usual. Evidence: 9 runs, 5 famine-cancelled,
+  2 superseded, 2 green. Cause: macos-15 runners come from the same scarce
+  ARM64 pool, so a famine starves both queues together; a second workflow
+  cannot create capacity. Kept only as a manual Xcode 16 compatibility
+  check (`workflow_dispatch` only, from main's copy). §2 updated.
 
 - **2026-12-02 — CI docs merged into ONE doc (Manh's decision, applies
   to all repos).** The separate CI detail doc was merged into this file:
