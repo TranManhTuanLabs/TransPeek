@@ -166,6 +166,19 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[1].lastTokenIndex, 1)
     }
 
+    func testFourLetterWordDetectedAsEnglishFollowsVietnameseNeighbours() {
+        // "ghen" (4 letters, Manh 2026-12-03): "Ghen tị" reads English in
+        // build #469 — the ≤3-letter rule missed it. A 4-letter word
+        // defaulting to English follows its Vietnamese neighbours, but
+        // only when no neighbour is English (a real "test"/"This" stays English).
+        let map = TokenIndexMap(text: "Ghen tị là xấu.")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "en", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual(segments[0].language, "vi")
+        XCTAssertEqual(segments[0].firstTokenIndex, 0)
+        XCTAssertEqual(segments[0].lastTokenIndex, 3)
+    }
+
     func testRealDetectorSplitsEnglishAndVietnamese() {
         // Every Vietnamese word here carries a distinctive
         // diacritic (ế ớ ộ ệ ấ ẹ), so the real recognizer should

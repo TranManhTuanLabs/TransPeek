@@ -12,7 +12,10 @@ import Foundation
 /// If the previous voice is English (or there is none) but the next word
 /// is reliably another language, the short word starts that run; with no
 /// neighbour to follow it falls back to the caller's language, so a short
-/// Vietnamese word after an English word still reads Vietnamese.
+/// Vietnamese word after an English word still reads Vietnamese. A
+/// 4-letter word ("ghen", Manh 2026-12-03) follows the same idea but
+/// only when NO neighbour is English — a real 4-letter English word
+/// ("test", "This") next to an English word stays English.
 /// Consecutive same-language words merge into one segment (one utterance).
 struct LanguageSegmenter {
     /// One language segment: the text range (UTF-16, in the map's
@@ -46,24 +49,42 @@ struct LanguageSegmenter {
         func language(of word: String, previous: String?, next: String?) -> String {
             let result = detect(word)
             if result.isReliable, let detected = result.language {
-                // Short word defaulting to English: it carries no signal
-                // (Manh 2026-12-03). "an"/"tra"/"em"/"hay" are Vietnamese,
-                // but the English hint (2.0 vs Vietnamese 0.2) makes the
-                // recognizer call them English. Keep the previous voice;
-                // if that is English (or none) but the next word is
-                // reliably another language, this word starts that run;
-                // with no neighbour to follow, use the fallback, so a
-                // short Vietnamese word after an English word still reads
-                // Vietnamese. A short word read as another language
-                // overcame that prior, so trust it. Letters only ("tra," = 3).
-                if detected == "en", word.filter(\.isLetter).count <= 3 {
-                    if let previous, previous != "en" {
-                        return previous
+                if detected == "en" {
+                    let letters = word.filter(\.isLetter).count
+                    // Short word defaulting to English: it carries no signal
+                    // (Manh 2026-12-03). "an"/"tra"/"em"/"hay" are Vietnamese,
+                    // but the English hint (2.0 vs Vietnamese 0.2) makes the
+                    // recognizer call them English. Keep the previous voice;
+                    // if that is English (or none) but the next word is
+                    // reliably another language, this word starts that run;
+                    // with no neighbour to follow, use the fallback, so a
+                    // short Vietnamese word after an English word still reads
+                    // Vietnamese. A short word read as another language
+                    // overcame that prior, so trust it. Letters only ("tra," = 3).
+                    if letters <= 3 {
+                        if let previous, previous != "en" {
+                            return previous
+                        }
+                        if let next {
+                            return next
+                        }
+                        return fallbackLanguage
                     }
-                    if let next {
-                        return next
+                    // 4 letters ("ghen", Manh 2026-12-03): same idea, but
+                    // stricter — only when NO neighbour is English, so a
+                    // real English word ("test", "This") stays English.
+                    if letters == 4 {
+                        if let previous, previous != "en", next != "en" {
+                            return previous
+                        }
+                        if previous == nil, let next {
+                            return next
+                        }
+                        if previous == nil, next == nil {
+                            return fallbackLanguage
+                        }
+                        return "en"
                     }
-                    return fallbackLanguage
                 }
                 return detected
             }
