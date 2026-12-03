@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Confetti burst when a read finishes (Manh 2026-12-03).
 /// Mostly paper pieces, a few gold stars + a few natural twisted
-/// cloth ribbons, over the congratulations + share row.
-/// Hides itself after the burst.
+/// cloth ribbons, over the congratulations + share row. Pieces shoot
+/// up from the bottom like a party popper (Android-style), then fall
+/// back — not a top-down fall. Hides itself after the burst.
 struct ConfettiView: View {
     /// One piece: fixed random traits, position is a function of time.
     private enum Shape { case circle, rectangle, star, ribbon }
@@ -19,6 +20,8 @@ struct ConfettiView: View {
         let swaySpeed: Double
         let spin: Double
         let wavePhase: Double
+        /// How high the piece shoots, as a fraction of the view height.
+        let peak: CGFloat
     }
 
     /// Longest a piece can take (delay + fall), so the burst is done by then.
@@ -49,7 +52,14 @@ struct ConfettiView: View {
                     for piece in pieces {
                         let t = (elapsed - piece.delay) / piece.duration
                         guard t >= 0, t <= 1 else { continue }
-                        let y = -20 + CGFloat(t) * (size.height + 40)
+                        // Shoot up from the bottom, then fall back (Manh 2026-12-03):
+                        // a party-popper arc, not a top-down fall. The parabola
+                        // peaks (arc = 1) near half the flight, ends just below
+                        // the bottom edge (arc slightly negative) at t = 1.
+                        let bottom = size.height + 20
+                        let rise = piece.peak * size.height
+                        let arc = (2.85 * t - 2.90 * t * t) / 0.7
+                        let y = bottom - rise * CGFloat(arc)
                         let x = piece.x * size.width
                             + piece.sway * CGFloat(sin(elapsed * piece.swaySpeed))
                         var pieceContext = context
@@ -69,7 +79,7 @@ struct ConfettiView: View {
                             pieceContext.fill(Self.starPath(in: rect), with: .color(piece.color))
                         case .ribbon:
                             // Natural twisted cloth; the wave phase moves
-                            // with time so it flutters while it falls.
+                            // with time so it flutters while it flies.
                             let phase = piece.wavePhase + elapsed * piece.swaySpeed * 2
                             let path = Self.ribbonPath(
                                 length: piece.size, amplitude: 4, phase: phase
@@ -127,7 +137,8 @@ struct ConfettiView: View {
                         sway: sway,
                         swaySpeed: Double.random(in: 1...3),
                         spin: spin,
-                        wavePhase: Double.random(in: 0...(2 * .pi))
+                        wavePhase: Double.random(in: 0...(2 * .pi)),
+                        peak: CGFloat.random(in: 0.5...0.95)
                     )
                 }
                 // Hide after the burst so the timeline stops ticking.

@@ -6,8 +6,10 @@ import Foundation
 /// existing `LanguageDetector` (hints, NO languageConstraints —
 /// constraints broke detection, see `LanguageDetector.swift`); a word
 /// the detector is unsure about keeps the previous word's language,
-/// and the first word falls back to the caller's language. Consecutive
-/// same-language words merge into one segment (one utterance).
+/// and the first word falls back to the caller's language. A short
+/// word (≤3 letters) read as English also keeps the previous voice —
+/// it carries no signal and the English hint dominates (Manh 2026-12-03).
+/// Consecutive same-language words merge into one segment (one utterance).
 struct LanguageSegmenter {
     /// One language segment: the text range (UTF-16, in the map's
     /// text) plus the token range it covers and the language to
@@ -38,6 +40,14 @@ struct LanguageSegmenter {
         func language(of word: String, previous: String?) -> String {
             let result = detect(word)
             if result.isReliable, let detected = result.language {
+                // Short word defaulting to English: keep the previous voice
+                // (Manh 2026-12-03). "an"/"tra" are Vietnamese, but the
+                // English hint (2.0 vs Vietnamese 0.2) makes the recognizer
+                // call them English. A short word read as another language
+                // overcame that prior, so trust it. Letters only ("tra," = 3).
+                if detected == "en", word.filter(\.isLetter).count <= 3 {
+                    return previous ?? fallbackLanguage
+                }
                 return detected
             }
             return previous ?? fallbackLanguage

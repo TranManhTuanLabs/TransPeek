@@ -112,6 +112,20 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[3].lastTokenIndex, 4)
     }
 
+    func testShortWordDetectedAsEnglishKeepsPreviousLanguage() {
+        // "tra"/"an" read as English (Manh 2026-12-03): in a Vietnamese
+        // sentence both are Vietnamese, but the recognizer + the English
+        // hint call them English. A short word (≤3 letters) defaulting to
+        // English keeps the previous voice, so the whole sentence is one
+        // Vietnamese segment. The fake detector returns "en" for ASCII words.
+        let map = TokenIndexMap(text: "Kiểm tra an toàn rất tốt.")
+        let segments = LanguageSegmenter.segments(for: map, fallbackLanguage: "vi", detect: fakeDetect)
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual(segments[0].language, "vi")
+        XCTAssertEqual(segments[0].firstTokenIndex, 0)
+        XCTAssertEqual(segments[0].lastTokenIndex, 5)
+    }
+
     func testRealDetectorSplitsEnglishAndVietnamese() {
         // Every Vietnamese word here carries a distinctive
         // diacritic (ế ớ ộ ệ ấ ẹ), so the real recognizer should

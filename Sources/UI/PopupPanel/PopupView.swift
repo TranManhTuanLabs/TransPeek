@@ -347,13 +347,9 @@ struct PopupView: View {
     /// Pin button (Manh 2026-11-21): the pin is a button — it has an
     /// action (pin/unpin), a filled/unfilled state, and it changes
     /// color on hover — so it reads as a button and it is one.
-    /// Red icon + green border (Manh 2026-12-03): red icon and a
-    /// thin green circle — green matches the provider card's
-    /// completed checkmark — so it reads as a button, not a stray
-    /// glyph. Icon back to the same size as the other buttons —
-    /// 1.2× was still too big (Manh 2026-12-03 07:46); the circle
-    /// alone makes it stand out. Deferred for later: a filled
-    /// turmeric circle with the red pin on top (Manh 2026-12-03).
+    /// Red pin on a filled turmeric circle (Manh 2026-12-03): the
+    /// deferred variant — solid turmeric fill, red pin on top. Icon
+    /// the same size as the other buttons (1.2× was still too big).
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
@@ -369,11 +365,12 @@ struct PopupView: View {
         }
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
-        // Green circle border (Manh 2026-12-03): green matches the
-        // provider card's completed checkmark. The padding keeps
-        // the circle off the glyph.
+        // Turmeric fill behind the icon (Manh 2026-12-03): a solid
+        // circle, same turmeric as the Fast Read "A+" (0.78 / 0.50 /
+        // 0.05). Background, not overlay, so the fill sits behind
+        // the red pin instead of covering it.
         .padding(2)
-        .overlay(Circle().stroke(.green, lineWidth: 1))
+        .background(Circle().fill(Color(red: 0.78, green: 0.50, blue: 0.05)))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
     }
