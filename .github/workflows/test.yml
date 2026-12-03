@@ -231,7 +231,8 @@ jobs:
       # find the artifact. Same pattern as the Windows repo: tag
       # "v<MARKETING_VERSION>.<run number>", prerelease, keep only the
       # newest one. The version is read from Project.swift (single source
-      # of truth, SemVer) — no hardcoded version here.
+      # of truth, SemVer) — no hardcoded version here. Feature-branch
+      # pushes get their own pre-release below (tag ...-branch).
       # The artifact upload above is still kept — release.yml (direction B)
       # promotes the tested artifact, and this pre-release is only a
       # convenience download for testing. Needs contents: write (see
@@ -251,6 +252,35 @@ jobs:
           gh release create "$tag" --prerelease --title "TransPeek macOS preview — Build CI #${{ github.run_number }}" --notes "Preview build from Tests run #${{ github.run_number }} (commit ${{ github.sha }}). Download the .zip, unzip, and open TransPeek.app. For testing only — the stable release is on the Releases page." "$zip"
           old=$(gh api "repos/${{ github.repository }}/releases?per_page=100" | jq -r --arg pat "^v${ESCAPED_VERSION}[.][0-9]+$" '[.[] | select(.prerelease and (.tag_name | test($pat)))] | sort_by(.created_at) | reverse | .[1:] | .[].tag_name')
           for t in $old; do echo "Deleting old pre-release $t"; gh release delete "$t" --yes --cleanup-tag; done
+
+      # Publish a branch pre-release (2026-12-04, Manh) — same pattern as
+      # the main step above, but for feature-branch pushes: tag
+      # "v<MARKETING_VERSION>.<run number>-branch", prerelease, keep only
+      # the newest preview OF THIS BRANCH. The zip is the one "Zip app"
+      # already built above (it carries the -branch suffix on feature
+      # branches). The tag carries no branch name (Manh: "-branch is
+      # enough"), so the cleanup below filters by the branch each release
+      # targets (target_commitish) — a build never deletes main's
+      # pre-releases, another branch's, or a -saved tag (they do not match
+      # the -branch pattern). --target is required: gh release create
+      # would otherwise target the default branch (main) instead of this
+      # branch. Only runs on pushes to feature/** — never on main, never
+      # on pull_request events.
+      - name: Publish branch pre-release (direct download, keep only the newest of this branch)
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Single source of truth: MARKETING_VERSION in Project.swift (SemVer).
+          MARKETING_VERSION=$(sed -n 's/.*"MARKETING_VERSION": *"\([^"]*\)".*/\1/p' Project.swift | head -n 1)
+          # Escape dots for the regex below (0.1.5 -> 0[.]1[.]5).
+          ESCAPED_VERSION=$(printf '%s' "$MARKETING_VERSION" | sed 's/\./[.]/g')
+          tag="v${MARKETING_VERSION}.${{ github.run_number }}-branch"
+          zip="TransPeek-macOS-${{ github.run_number }}-branch.zip"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" --target "${{ github.ref_name }}" --prerelease --title "TransPeek macOS branch preview — Tests #${{ github.run_number }}" --notes "Preview build from Tests run #${{ github.run_number }} on branch ${{ github.ref_name }} (commit ${{ github.sha }}). Download the .zip, unzip, and open TransPeek.app. For testing only — the stable release is on the Releases page." "$zip"
+          old=$(gh api "repos/${{ github.repository }}/releases?per_page=100" | jq -r --arg pat "^v${ESCAPED_VERSION}[.][0-9]+-branch$" --arg branch "${{ github.ref_name }}" '[.[] | select(.prerelease and (.tag_name | test($pat)) and (.target_commitish == $branch))] | sort_by(.created_at) | reverse | .[1:] | .[].tag_name')
+          for t in $old; do echo "Deleting old branch pre-release $t"; gh release delete "$t" --yes --cleanup-tag; done
       # Always upload the test report (build/Tests.xcresult), even when tests
       # fail — that is how a failing test is diagnosed, because the console log
       # hides Swift Testing failure details. Kept 14 days.
