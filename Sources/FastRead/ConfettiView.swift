@@ -24,8 +24,10 @@ struct ConfettiView: View {
         let peak: CGFloat
     }
 
-    /// Longest a piece can take (delay + fall), so the burst is done by then.
-    private static let burstSeconds: Double = 5.0
+    /// Longest a piece can take (delay + flight), so the burst is done by then.
+    /// Short flights (Manh 2026-12-03): the old 2.5–4.5s felt slow — a
+    /// party popper shoots up fast, so pieces now fly in 1.2–2.5s.
+    private static let burstSeconds: Double = 3.5
 
     /// No turmeric/yellow here (Manh 2026-12-03): too many
     /// yellow-family pieces made the burst look turmeric-heavy.
@@ -108,7 +110,7 @@ struct ConfettiView: View {
                         shape = .star
                         color = Self.gold
                         size = CGFloat.random(in: 10...16)
-                        duration = Double.random(in: 2.5...4.0)
+                        duration = Double.random(in: 1.2...2.0)
                         sway = CGFloat.random(in: 10...30)
                         spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
                     } else if roll < 0.40 {
@@ -116,14 +118,14 @@ struct ConfettiView: View {
                         shape = .ribbon
                         color = Self.palette.randomElement() ?? .blue
                         size = CGFloat.random(in: 28...42)
-                        duration = Double.random(in: 3.0...4.5)
+                        duration = Double.random(in: 1.5...2.5)
                         sway = CGFloat.random(in: 20...45)
                         spin = Double.random(in: -90...90)
                     } else {
                         shape = Bool.random() ? .circle : .rectangle
                         color = Self.palette.randomElement() ?? .blue
                         size = CGFloat.random(in: 6...12)
-                        duration = Double.random(in: 2.5...4.0)
+                        duration = Double.random(in: 1.2...2.0)
                         sway = CGFloat.random(in: 10...30)
                         spin = Double.random(in: 360...720) * (Bool.random() ? 1 : -1)
                     }
@@ -138,7 +140,9 @@ struct ConfettiView: View {
                         swaySpeed: Double.random(in: 1...3),
                         spin: spin,
                         wavePhase: Double.random(in: 0...(2 * .pi)),
-                        peak: CGFloat.random(in: 0.5...0.95)
+                        // Shoot higher (Manh 2026-12-03): from the bottom up
+                        // to at least 70% of the height, up to the top.
+                        peak: CGFloat.random(in: 0.7...1.0)
                     )
                 }
                 // Hide after the burst so the timeline stops ticking.
