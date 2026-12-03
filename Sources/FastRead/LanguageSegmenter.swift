@@ -14,8 +14,9 @@ import Foundation
 /// neighbour to follow it falls back to the caller's language, so a short
 /// Vietnamese word after an English word still reads Vietnamese. A
 /// 4-letter word ("ghen", Manh 2026-12-03) follows the same idea but
-/// only when NO neighbour is English — a real 4-letter English word
-/// ("test", "This") next to an English word stays English.
+/// only when the next word also confirms a non-English run — a real
+/// 4-letter English word at the end ("Envy.") or next to an English
+/// word ("test", "This") stays English.
 /// Consecutive same-language words merge into one segment (one utterance).
 struct LanguageSegmenter {
     /// One language segment: the text range (UTF-16, in the map's
@@ -71,10 +72,12 @@ struct LanguageSegmenter {
                         return fallbackLanguage
                     }
                     // 4 letters ("ghen", Manh 2026-12-03): same idea, but
-                    // stricter — only when NO neighbour is English, so a
-                    // real English word ("test", "This") stays English.
+                    // stricter — only when the next word also confirms a
+                    // non-English run, so a real English word at the end
+                    // ("Envy.", no next word) stays English. "Ghen" is
+                    // saved by its next word ("tị").
                     if letters == 4 {
-                        if let previous, previous != "en", next != "en" {
+                        if let previous, previous != "en", let next, next != "en" {
                             return previous
                         }
                         if previous == nil, let next {
