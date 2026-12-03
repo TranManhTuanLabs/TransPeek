@@ -347,18 +347,17 @@ struct PopupView: View {
     /// Pin button (Manh 2026-11-21): the pin is a button — it has an
     /// action (pin/unpin), a filled/unfilled state, and it changes
     /// color on hover — so it reads as a button and it is one.
-    /// Turmeric + border (Manh 2026-12-03): turmeric (same as the
-    /// Fast Read button border) and a thin turmeric circle so it
-    /// reads as a button, not a stray glyph. Icon back to the same
-    /// size as the other buttons — 1.2× was still too big (Manh
-    /// 2026-12-03 07:46); the circle alone makes it stand out.
+    /// Red + border (Manh 2026-12-03): red icon and a thin red
+    /// circle so it reads as a button, not a stray glyph. Icon back
+    /// to the same size as the other buttons — 1.2× was still too
+    /// big (Manh 2026-12-03 07:46); the circle alone makes it stand out.
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
         } label: {
             Image(systemName: coordinator.isPinned ? "pin.fill" : "pin")
                 .font(.system(size: CGFloat(fontSize - 2)))
-                .foregroundStyle(Color(red: 0.78, green: 0.50, blue: 0.05))
+                .foregroundStyle(.red)
                 // Pin tilted left (Manh 2026-11-21): a pinned pushpin leans
                 // at an angle, not straight up — rotate -30° so the icon
                 // reads as "pinned" on all 3 tabs. (Was -45°, Manh said
@@ -367,10 +366,10 @@ struct PopupView: View {
         }
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
-        // Turmeric circle border (Manh 2026-12-03): the padding keeps
+        // Red circle border (Manh 2026-12-03): the padding keeps
         // the circle off the glyph.
         .padding(2)
-        .overlay(Circle().stroke(Color(red: 0.78, green: 0.50, blue: 0.05), lineWidth: 1))
+        .overlay(Circle().stroke(.red, lineWidth: 1))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
     }
