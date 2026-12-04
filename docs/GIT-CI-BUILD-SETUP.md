@@ -459,13 +459,16 @@ Related docs:
   the dispatch no longer asks for a version number; bump it in
   `Project.swift`, push, wait for Tests green, then dispatch. Direction B
   (build once, promote the tested artifact):
-  run tests → find the green `test.yml` run for the commit → download
-  THAT already-built, already-signed app artifact (it does NOT archive
+  find the green `test.yml` run for the commit → download THAT
+  already-built, already-signed app artifact (it does NOT archive
   or sign the app again) → verify it → ZIP + DMG + PopClip/OpenClip
   extensions → generate the appcast (Sparkle EdDSA private key from
   the secret `SPARKLE_ED_PRIVATE_KEY`, base64 of the 32-byte seed) →
   create a draft GitHub Release with all 5 files (a dispatch always
-  creates a draft; a tag push publishes directly). The old archive
+  creates a draft; a tag push publishes directly). Since 2026-12-04
+  `release.yml` no longer re-runs the tests or installs/generates tuist
+  (commit `09c2552`, see §4) — the shipped build is exactly the
+  build Tests already built for the commit. The old archive
   flow (archive unsigned + sign by hand, green at Release #7 attempt 4,
   commit `47d86ab`, 2026-11-12) is superseded — it stamped the Release
   workflow's own run number as the build number, so Sparkle would have
@@ -1246,6 +1249,8 @@ each recurring problem.
   ARM64 pool, so a famine starves both queues together; a second workflow
   cannot create capacity. Kept only as a manual Xcode 16 compatibility
   check (`workflow_dispatch` only, from main's copy). §2 updated.
+
+- **2026-12-04 — `release.yml` no longer re-runs tests or installs/generates tuist (commit `09c2552`).** Manh approved (~05:00–05:07): once Release #45 went green (attempt 7, 25/25 steps, head `63482fde`), the re-run became redundant. Removed 4 steps: "Run tests" (`xcodebuild test`, 15 min), "Upload test results" (`macOS-test-results` artifact), "Install Tuist via mise" and "Resolve dependencies and generate project" (`tuist install && tuist generate`). Reason: the shipped build is exactly the build Tests already built for this commit (Direction B), so re-running the tests proves nothing new; `tuist generate` only creates project files — it does not compile code or sign the app — and no remaining step uses the generated project (the app was signed in `test.yml`; `release.yml` only verifies the signature with `codesign --verify`). "Find tested build" still requires a green Tests run with the app artifact for the commit and fails loudly otherwise. A macOS runner is still needed for packaging (DMG/appcast/codesign). Header comment in `release.yml` updated; §3 updated. Verified: YAML parses clean, triggers still `workflow_dispatch` only, no new Tests run started from the workflow-only commit (editing a workflow does not run CI — `test.yml` paths-ignores `.github/workflows/**`). Next: apply the same removal to the other repos, starting with Windows.
 
 - **2026-12-02 — CI docs merged into ONE doc (Manh's decision, applies
   to all repos).** The separate CI detail doc was merged into this file:
