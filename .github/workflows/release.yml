@@ -1,11 +1,18 @@
 name: Release
 
 # Builds a real release from a v* tag (or manually, as a draft, via
-# workflow_dispatch): runs tests, takes the exact app artifact test.yml
-# already built and signed for this commit, then creates the DMG, the
-# Sparkle appcast and the GitHub Release with the ZIP + DMG + appcast +
-# PopClip/OpenClip extensions.
+# workflow_dispatch): takes the exact app artifact test.yml already built
+# and signed for this commit, then creates the DMG, the Sparkle appcast
+# and the GitHub Release with the ZIP + DMG + appcast + PopClip/OpenClip
+# extensions.
 #
+# Since 2026-12-04 this workflow does NOT run tests again and does NOT
+# install or generate tuist: the shipped build is exactly the build
+# Tests already built for this commit (Direction B), so re-running is
+# redundant — `tuist generate` only creates project files, it does not
+# compile code or sign the app; the app was signed in test.yml and this
+# workflow only verifies the signature (`codesign --verify`). A macOS
+# runner is still needed for packaging (DMG/appcast/codesign).
 # Direction B (2026-11-12): build ONCE, promote the artifact. test.yml
 # builds the app (on a [build-app] commit), signs it by hand with the
 # self-signed certificate "TransPeek Self-Signed 100Years" (Direction 4b,
@@ -56,20 +63,6 @@ jobs:
       - name: Install create-dmg
         run: brew install create-dmg
 
-      - name: Install Tuist via mise
-        uses: jdx/mise-action@v2
-        with:
-          install: true
-
-      # Signing.xcconfig is git-ignored (only .example is in the repo), so
-      # copy it before generate — Project.swift references it and `tuist
-      # generate` fails its lint ("Configuration file not found", "Fatal
-      # linting issues found") without it. test.yml does the same copy.
-      - name: Resolve dependencies and generate project
-        run: |
-          cp Configurations/Signing.xcconfig.example Configurations/Signing.xcconfig
-          tuist install && tuist generate
-
       # Single source of truth: MARKETING_VERSION in Project.swift (SemVer).
       # Bump it there, push, wait for Tests green, then run this workflow —
       # no version is typed in. Tag-triggered runs still use the tag name.
@@ -100,33 +93,6 @@ jobs:
           exit 1
           fi
           echo "No published release v${{ steps.version.outputs.version }} — safe to proceed."
-
-      # SPARKLE_ED_PUBLIC_KEY is the Sparkle updater key (do not hardcode a
-      # different one): without it the built app has no updater key and Sparkle
-      # cannot start. CODE_SIGNING_ALLOWED=NO because tests do not need a
-      # signed app — without it xcodebuild tries to sign with the placeholder
-      # identity in Signing.xcconfig (YOUR_TEAM_ID) and fails before any test
-      # runs (Release #15, 2026-11-13).
-      - name: Run tests
-        timeout-minutes: 15
-        run: |
-          xcodebuild test \
-            -workspace TransPeek.xcworkspace \
-            -scheme TransPeek \
-            -destination 'platform=macOS' \
-            -resultBundlePath build/Tests.xcresult \
-            MACOSX_DEPLOYMENT_TARGET=15.0 \
-            SPARKLE_ED_PUBLIC_KEY=+aGGc4fF2j3XJ3maoDbbwh/MmxP7BqDBdRs4A/r8f2M= \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: macOS-test-results
-          path: build/Tests.xcresult
-          if-no-files-found: ignore
-          retention-days: 14
 
       # Find the green Tests run that built the artifact for this commit.
       # The release ships exactly that artifact (direction B) — the build
