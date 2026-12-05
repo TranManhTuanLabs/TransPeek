@@ -42,8 +42,7 @@ concurrency:
 # run instead — needs GitHub login); flip to 'true' to publish again.
 env:
   PUBLISH_BRANCH_PREVIEW: 'false'
-  
-  jobs:
+jobs:
   test:
     # macOS runner. Every run gets a fresh virtual machine, so nothing from a
     # previous run survives — only uploaded artifacts are kept.
