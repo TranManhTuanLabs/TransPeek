@@ -480,6 +480,17 @@ Related docs:
   §4. For a real release, push the tag first so the tag exists; a
   dispatch-only draft gets filed under an auto-generated
   `untagged-...` tag.
+### How to release correctly — read this before touching a pre-release (Manh 2026-12-05)
+
+The correct flow, in order. Do not skip a step, and do not turn a pre-release into a release by editing it.
+
+1. **Push the code to main, wait for Tests green.** The release ships exactly the build Tests already built for that commit. Never dispatch the Release workflow while Tests on main is still running or red (Release #43 failed exactly this way — the version guard blocked a stale build).
+2. **Test the pre-release (preview).** Every green Tests run on main publishes a pre-release (`v<version>.<run>`, e.g. `v0.1.17.480`); every green run on a feature branch publishes a branch pre-release (`v<version>.<run>-branch`) when the toggle is on. Download it, test live. A pre-release is a TEST build, not a release.
+3. **Dispatch the Release workflow (`release.yml`, Actions → Release → Run workflow).** It downloads the tested artifact from the green Tests run, verifies it, packages DMG/ZIP/appcast, and creates a **draft** GitHub Release. It does NOT re-run tests or rebuild the app.
+4. **Check the draft, then press Publish.** The draft is only visible to collaborators; its tag URL 404s until published. Publishing makes it the **Latest** release. The appcast feed (`releases/latest/download/appcast.xml`) then serves the new version, and "Check for Updates" notifies users.
+
+**NEVER do this:** do NOT open a pre-release on the Releases page and change its "Release label" to **Latest**. That is how the `v0.1.17.480` preview was accidentally made the Latest release (2026-12-04). A preview has no `appcast.xml`, so the auto-update feed breaks and users downloading "Latest" get a test build. A pre-release stays a pre-release. The ONLY way to make a Latest release is the Release workflow (step 3) + Publish (step 4). If a pre-release was accidentally set to Latest, set its label back to Pre-release immediately (Releases → edit the release → "Release label" → Pre-release) and verify `v<stable>` is Latest again.
+
 - **Release naming + Download note (2026-11-19, commits `4beb9a1`,
   `32ee9c5`).** The release title is now automatic: `TransPeek macOS
   Release v<version> — Build CI #<Tests run number>` (matches the

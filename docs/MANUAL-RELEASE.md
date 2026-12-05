@@ -232,6 +232,8 @@ If the version, build number or enclosure URL is wrong, fix the inputs
    file.
 5. Publish.
 
+> **Warning — do not turn a pre-release into a release here.** This page creates a NEW release. If you open an existing pre-release (preview build) and switch its "Release label" to Latest, users get a test build and auto-update breaks (a preview has no `appcast.xml`) — that happened to `v0.1.17.480` (2026-12-04). A pre-release stays a pre-release; make a Latest release only via the Release workflow — see `GIT-CI-BUILD-SETUP.md` §3, "How to release correctly".
+
 ## 7. Verify after publishing
 
 - Feed: `https://github.com/TranManhTuanLabs/TransPeek/releases/latest/download/appcast.xml`
