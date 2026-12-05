@@ -118,11 +118,11 @@ jobs:
             MACOSX_DEPLOYMENT_TARGET=15.0 \
             SPARKLE_ED_PUBLIC_KEY=+aGGc4fF2j3XJ3maoDbbwh/MmxP7BqDBdRs4A/r8f2M= \
             CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
+          | xcbeautify
 
       # Build the Release app on every code push (always build — Manh 2026-11-18,
       # no more "[build-app]" gate: the repo is public so Actions minutes are
-      # free, and forgetting the tag used to cost a whole second run).
+# free, and forgetting the tag used to cost a whole second run).
       # CURRENT_PROJECT_VERSION is set to the GitHub run number, so the app's
       # build number (shown in About as "Build CI #<run>" and in the menubar
       # header) always matches the run that built it.
