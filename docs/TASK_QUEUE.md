@@ -16,6 +16,7 @@
 
 ## NỢ / LÀM SAU
 
+- [ ] **Timer fallback for highlight (mac — TransPeek, Manh 2026-12-04, do AFTER release v0.1.17 — present a frame before building)** — learn the Windows two-layer design as a FALLBACK, not a replacement: keep voice-callback highlight as the primary (word-accurate); add a timer fallback layer that highlights when no word callback arrives for a while, re-syncing to the absolute position when callbacks return; choose the driver DYNAMICALLY mid-read instead of once at the start. Apply the pointer-merge rules (timer is the only continuous writer, snap FORWARD only, never past the current segment boundary, all updates on one thread, pause freezes the pointer, stop increments the epoch). Manh's 3 optimization criteria are the acceptance criteria. Details: `docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §7 (Timer fallback).
 - [ ] **Component chung cho phím/focus của read** (mac — TransPeek, làm SAU khi release v0.1.11 xong, Manh 03:04) — 1 component chung cả Full + Lite, quy tắc "read phát → mặt read thành cửa sổ chính + lấy focus ngay → Space ăn ngay". Đã ghi doc `FAST_READ.md` §11.
 - [ ] **Lẻ gộp: Style 2 vuốt ngang hơi chậm** (mac — TransPeek, chờ đủ 3-4 món) — 1 dòng/100pt → ~50pt/dòng, chỉ Style 2.
 - [ ] M4: ElevenLabs + VieNeu + nút tải engine ngoài.
