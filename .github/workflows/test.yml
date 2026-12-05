@@ -37,7 +37,13 @@ concurrency:
   group: tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-jobs:
+# Branch pre-release on/off switch (Manh 2026-12-05): 'false' = branch CI
+# runs do NOT publish a pre-release (download the build from the Actions
+# run instead — needs GitHub login); flip to 'true' to publish again.
+env:
+  PUBLISH_BRANCH_PREVIEW: 'false'
+  
+  jobs:
   test:
     # macOS runner. Every run gets a fresh virtual machine, so nothing from a
     # previous run survives — only uploaded artifacts are kept.
@@ -267,7 +273,7 @@ jobs:
       # branch. Only runs on pushes to feature/** — never on main, never
       # on pull_request events.
       - name: Publish branch pre-release (direct download, keep only the newest of this branch)
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
+        if: env.PUBLISH_BRANCH_PREVIEW == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
