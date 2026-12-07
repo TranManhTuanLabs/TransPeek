@@ -37,6 +37,12 @@
   không cam kết mượt tuyệt đối (không có số đo chính xác, phải nghe thử thật); đổi giọng
   không có tiếng tách, chỉ nghe như đổi người đọc; highlight từng từ chạy được theo
   từng utterance. Xem `FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §7.
+- **`qr-barcode-scan/`** (07/12/2026) — Quét mã QR/barcode ngay trên máy tính:
+  qr-snip chỉ quét QR trong tab trình duyệt (jsQR), code không tái dùng được;
+  TransPeek mac + Windows chụp vùng màn hình + OCR được nhưng chưa decode mã nào.
+  Khuyên nên thêm quét mã, dùng lại phím chụp ⌥S, detect trước/song song OCR;
+  mac dễ (Vision `VNDetectBarcodesRequest`), Windows dễ–trung bình (ZXing.Net).
+  Chưa có quyết định của Manh.
 
 ## Liên kết
 
