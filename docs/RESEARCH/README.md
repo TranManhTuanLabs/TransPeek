@@ -43,6 +43,14 @@
   Khuyên nên thêm quét mã, dùng lại phím chụp ⌥S, detect trước/song song OCR;
   mac dễ (Vision `VNDetectBarcodesRequest`), Windows dễ–trung bình (ZXing.Net).
   Chưa có quyết định của Manh.
+- **`grammar-checker/`** (08/12/2026) — Grammar checker trong panel dịch: Grammarly
+  không nhúng được (Text Editor SDK ngừng 01/2024, không có public API, cloud-only)
+  nên chỉ học UX; engine là Harper (open-source, offline, Rust, chỉ check tiếng Anh,
+  nhúng qua `harper-ls` LSP). Kiểm tra text gốc tiếng Anh; nút bật/tắt để riêng cạnh
+  dấu tích trạng thái; card ghim cuối list; khi tắt hiện header xám. Phụ lục §8:
+  extension Grammarly (gạch chân lớp overlay riêng, widget chữ G góc field).
+  Manh prefer gạch chân sóng đỏ trong ô input, chi tiết tính sau.
+  Chưa có quyết định của Manh.
 
 ## Liên kết
 
