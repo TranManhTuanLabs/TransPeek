@@ -51,6 +51,17 @@
   extension Grammarly (gạch chân lớp overlay riêng, widget chữ G góc field).
   Manh prefer gạch chân sóng đỏ trong ô input, chi tiết tính sau.
   Chưa có quyết định của Manh.
+- **`dictionary-in-panel/`** (08/12/2026) — Dictionary lookup inside the panel:
+  the 2 files Manh sent turned out to be Chrome extensions (.crx), not APKs
+  (Lookup v1.2, All-in-One v1.1.0); neither measures web content height
+  (Lookup: fixed 83% height ratio; All-in-One: fixed 500×610,
+  user-configurable) — the in-panel WebView fills the panel at its current
+  size. Plan: in-app WebView as default (WKWebView mac / WebView2 Windows),
+  external browser kept as a choice; dictionary opens temporarily in the
+  right-panel slot (no new dot, Back top-left returns to center); open-mode
+  picker in the Dictionary tab in Settings. No decision by Manh yet.
+  The APK analysis stays in the SeeLess report
+  (`TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md`).
 
 ## Liên kết
 

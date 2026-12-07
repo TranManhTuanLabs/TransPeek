@@ -1,0 +1,155 @@
+# Dictionary Lookup Inside the Panel — Research Report
+
+- Date: 2026-12-08
+- Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
+- Status: planned, no decision by Manh yet. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
+- Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary opens **temporarily in the right-panel slot** (no new dot, no 4th panel), with an app-drawn Back button top-left returning to the center translation tab.
+
+> The Android APK analysis ("Connect Cambridge Dictionaries" v10.0, `com.deneme.myswipe`) lives in the SeeLess report: `TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md` (§A–§C). This doc covers only the two extensions and the TransPeek in-panel plan.
+
+---
+
+## 1. The two extensions Manh sent — Chrome extensions, not APKs
+
+Correction first: both Drive files are **Chrome extensions (.crx v3)**, not APKs — verified by the `Cr24` magic bytes at the start of each file + `manifest.json` inside. Neither file is the `com.deneme.myswipe` v10.0 APK analyzed in the SeeLess report §A (the file `Connect Cambridge Dictionary_10.0_APKPure.apk` Manh mentioned is that APK, but it was not among these two Drive links).
+
+### 1.1. "Cambridge Dictionary Lookup" v1.2
+
+| Item | Value |
+|---|---|
+| File type | Chrome extension, CRX v3 (45,096 bytes), Manifest V3 |
+| Name / version | Cambridge Dictionary Lookup, 1.2 |
+| Description | "Looks up the selected text on Cambridge Dictionary" |
+| Permissions | `storage`, `contextMenus` — no permission to read page content |
+| Ads / tracking | None |
+
+How it works: no scraping, no API, no offline data — it just opens the Cambridge page in a browser popup window:
+1. **Dictionary popup window** (`eventPage.js` + `popup.js` share one formula): `chrome.windows.create({type: "popup", url, top: 5, left: availWidth - availWidth/3, width: availWidth/3, height: availHeight/1.2})`, URL `https://dictionary.cambridge.org/search/english/direct/?q=<word>` (Cambridge's search endpoint, not the direct `/dictionary/english/<word>` URL).
+2. **Popup height — the answer to Manh's question:** this extension does **not measure web content height**. The height is a fixed ratio: `availHeight / 1.2` ≈ **83% of the current browser window's height**; width = 1/3 of the width, docked right, top 5px. (Note: it reads `availWidth`/`availHeight` of the **current window** via `chrome.windows.getCurrent()` — from the right-click menu that is the browser window; from the extension's own popup, "current window" may be the popup itself; not verified by running it — either way the height is a fixed ratio, not measured content.)
+3. **One popup at a time:** stores `last_popup_tabId`; on the next lookup it checks whether the old popup is still alive, closes it if so, then opens the new one.
+4. **Entry points:** (a) toolbar popup: search box (320px wide) + recent-words table (max 15 words, `chrome.storage.sync`, click a word to look it up again, click × to delete); (b) right-click menu "Cambridge Lookup "%s"" on selected text.
+5. **Small bug:** `popup.css` has `width: 320x;` — the unit `320x` is invalid so the browser ignores the line (the popup's actual width comes from the 320px table in the HTML).
+
+### 1.2. "All-in-One Cambridge Dictionary" v1.1.0
+
+| Item | Value |
+|---|---|
+| File type | Chrome extension, CRX v3 (36,627 bytes), Manifest V3 |
+| Name / version | All-in-One Cambridge Dictionary, 1.1.0 |
+| Description | "Instantly access 30+ Cambridge dictionaries on any website. Look up words via popup, right-click menu, hotkeys, or a floating icon." |
+| Permissions | `contextMenus`, `storage`, `system.display` |
+| Author | tutq8118 (Buy Me a Coffee link in the popup) |
+| Ads / tracking | No ads, no analytics; has a Buy Me a Coffee donate link |
+
+How it works: also just opens the Cambridge page in a popup window — no scraping, no API, no offline data:
+1. **Dictionary popup window** (`background.js` → `lookupCambridge`): direct URL `https://dictionary.cambridge.org/dictionary/<dictionary>/<word>` (word lowercased + trimmed); special cases `british-grammar` → `/grammar/british-grammar/<word>`, `thesaurus` → `/thesaurus/<word>` — but these two branches are **not in the popup's dictionary menu**, so they are unreachable in practice (dead code, see item 6).
+2. **Popup size — also fixed numbers, not measured content:** default **500×610 px**, user-changeable in the Options page (width/height inputs, min 300 max 1000; code clamps to 300–1920×1080), centered on the primary display (`chrome.system.display.getInfo`, the `isPrimary` display). One popup at a time (closes the old one, waits for it to close, then opens the new one).
+3. **Auto-close on blur:** on by default (`autoCloseOnBlur: true`, switchable in Options) — click outside and the dictionary popup closes itself.
+4. **Entry points (4):** (a) toolbar popup: search box + dictionary menu (26 entries: 4 definitions + 8 bilingual + 14 semi-bilingual, **including english-vietnamese**) + lookup history (max 20, `chrome.storage.local`, duplicate moves to top, click a word to look it up again, click × to delete); (b) right-click menu "All-in-One Cambridge Dictionary (<dictionary>): '%s'"; (c) floating icon on text selection (yellow circle 26px, max z-index, placed above the right edge of the selection, clamped inside the viewport, click to look up — very similar to TransPeek's float icon); (d) hotkey Ctrl+Shift+X (mac: Cmd+Shift+X).
+5. **Toolbar popup:** fixed width 450px; height follows content, history limited to `max-height: 380px` + scroll (Chrome caps extension popups at 800×600 — that is the browser's ceiling, not measured by the extension).
+6. **Dead code / notes:** `helper.js` contains an old copy of `lookupCambridge` (fixed 500×610, ignores Options) that nobody calls (only `capitalize` from it is imported by `index.js`; `background.js` has its own copy). The description says "30+ dictionaries" but the menu lists only 26 entries.
+
+## 2. Popup height — the conclusion for Manh's question
+
+**Neither extension measures web content height.** Both use fixed sizes or fixed ratios:
+- Lookup: height = 83% of the browser window height (`availHeight/1.2`), width = 1/3, docked right.
+- All-in-One: 500×610 by default, user-configurable 300–1000 in Options, centered on the screen.
+- Toolbar popup: height follows content, with a ceiling (All-in-One: history max 380px + scroll; Chrome's 800×600 cap).
+
+**Consequence for TransPeek:** there is no "web content height" formula to copy. TransPeek's panel already has its own size (default 420×450, min 400×450, max 600×800) — the embedded dictionary **fills the panel at its current size, and the web page scrolls inside**; the panel does not resize when the dictionary opens. If a separate dictionary window is ever wanted, Lookup's ratio is the starting point (83% height, 1/3 width, docked right).
+
+## 3. What TransPeek can learn from the two extensions
+
+- **Open the official page as-is, don't scrape:** both extensions just open Cambridge URLs — the durable, terms-safe way. The WebView in TransPeek also loads the page as-is, without scraping or hiding parts of it (unlike the fragile 2016 APK approach in the SeeLess report §A.2).
+- **One lookup window at a time; a new lookup replaces the old one:** both close the old popup before opening a new one. In the TransPeek panel: a new lookup replaces the dictionary content already shown, no stacking; Back is a single step back to the translation panel.
+- **Lookup history:** Lookup keeps 15 words (synced), All-in-One keeps 20 (local), duplicates move to the top. TransPeek has no lookup history yet — optional addition later, not required for v1.
+- **All-in-One's dictionary list:** 26 URL patterns `dictionary.cambridge.org/dictionary/<dictionary>/<word>` (including english-vietnamese) — usable as extra default links for TransPeek if Manh wants more dictionaries (today there are 5 default links).
+- **Auto-close on blur (All-in-One):** TransPeek's panel already has similar auto-hide — nothing to add, just keep the behaviour consistent (see §4.3).
+- **User-configurable size (All-in-One Options):** TransPeek needs no separate size inputs for the dictionary — the panel is already resizable to 600×800; a user who wants it wider drags the panel.
+- **Floating icon on selection (All-in-One):** TransPeek already has the float icon — nothing to learn here.
+
+---
+
+## 4. Embedding plan: dictionary lookup inside the TransPeek panel (planned)
+
+### 4.1. Current state (checked against real code, main 08/12/2026)
+
+- Both mac (`Sources/UI/PopupPanel/DictionaryBarView.swift`, `DictionaryLink.swift`, `Sources/UI/Settings/DictionarySettingsView.swift`) and Windows (`src/TransPeek.Core/Dictionary/DictionaryLink.cs`, `src/TransPeek/Views/DictionaryBar.xaml(.cs)`, `src/TransPeek/Views/SettingsPages/DictionaryPage.xaml(.cs)`) are **mirrors of each other**: the same 5 default links (Oxford, Cambridge, Google, YouGlish, Cambridge Vi), `{word}`/`{text}` templates, identical URL building (first word lowercased, strict RFC 3986 percent-encoding), edit/delete/add/reset in the Dictionary tab of Settings.
+- **Today a dictionary link opens the external browser:** mac `NSWorkspace.shared.open(url)`, Windows `Launcher.LaunchUriAsync(target)` — the user leaves the app. The link row only shows when there is text to look up (lookup text = the text selected in the panel, otherwise the source text the panel was opened with).
+- Translation panel: default 420×450, min 400×450, max 600×800; 3 tabs (translation in the middle as default); the dictionary link row sits at the bottom of the panel; the link row is a no-swipe zone (decided 20/11).
+- No setting yet for how links open (WebView vs external browser) — that is the new part of this plan.
+- Direction already decided on SeeLess (07/12/2026, for reference): WebView as the main way (default), keep Custom Tab as a choice in Full, Lite is WebView only. TransPeek desktop has no Custom Tab (an Android API), so the choice here is WebView vs external browser.
+
+### 4.2. Decision: display — in-app WebView (default), external browser kept as a choice
+
+**Chosen: in-app WebView as the default.**
+
+| Option | Assessment | Verdict |
+|---|---|---|
+| **In-app WebView (WKWebView mac / WebView2 Windows)** | Stays in the app, seamless experience as Manh wants ("no leaving the app"); works with every existing dictionary link (only needs the URL, no API); no scraping, no terms risk; mac adds no dependency (WKWebView is in the OS), Windows needs the WebView2 Runtime (present on Win 11 / updated Win 10; missing → fall back to the external browser — see §4.5) | **Main way** |
+| External browser (as today) | Simplest, no extra code; but leaves the app and loses the reading context — exactly what Manh wants to stop | **Kept as a choice** in Settings (new default is WebView) |
+| "Popup browser" of installed Chrome/Edge | On desktop there is no popup-window API for native apps like `chrome.windows.create` in extensions — opening Chrome/Edge with a URL is really just "open the external browser" (only differing in which browser). Adds nothing over the default browser, only browser-picker code | **Not done** |
+| Native rendering (parse dictionary HTML into native UI) | Must scrape HTML by Cambridge's CSS classes — the fragile 2016 APK way (SeeLess report §A.2): breaks when the site redesigns + terms risk | **Not done** |
+| Custom Tab | Android API, does not exist on macOS/Windows desktop | **Not applicable** |
+
+### 4.3. Decision: layout — dictionary opens temporarily in the right-panel slot (Manh, 08/12/2026)
+
+**Chosen: when the user looks up a word from the center (translation) tab, the dictionary opens TEMPORARILY in the right-panel slot — to the right of the center panel.**
+
+- **Not a replacement of the center content:** the translation tab stays exactly as it is — the user can look at the dictionary and the translation side by side in the hub's two slots. The center translation state is untouched while the dictionary is open.
+- **Not a 4th panel beyond the right panel:** the hub keeps its 3 tabs and 3 dots — no new dot, no fixed panel number for the dictionary. The dictionary is a temporary occupant of the right slot, not a new tab.
+- **Back returns to the center:** an app-drawn Back button (like the Settings back button in Lite — drawn by the app, not the system back) sits at the top-left of the dictionary area; tapping it returns to the center translation tab. When the dictionary closes, the right slot reverts to Fast Read.
+- **Swipe left also returns to the center:** the same exit as Back — swiping left from the dictionary goes back to the center tab, exactly like leaving the right tab normally. Swipe right does nothing (there is no panel beyond the right slot, same as at the right end today).
+- The WebView fills the right slot's content area at the panel's current size; the page scrolls inside (no panel resize on open — see §2). The dots row and the panel frame are unchanged; the right dot is shown as active while the dictionary occupies the right slot.
+- New lookup while the dictionary is open: follow links inside the WebView (the Cambridge page has its own search box, so the user can look up another word without going back); to switch dictionary provider, go Back and tap another link in the dictionary row.
+- The URL loaded into the WebView is exactly `link.url(for: lookupText)` — the same URL the link row uses today, no new URL logic. (Lookup's `/search/english/direct/?q=` pattern is a fallback note if the direct `/dictionary/english/<word>` URL returns 404 — noted, not done in v1.)
+- Panel auto-hide: keep the panel's existing behaviour (no special disabling while looking up — the panel still auto-hides on its usual timer; revisit later if it gets in the way, don't complicate v1.)
+
+Why the right slot instead of replacing the center (the earlier draft's option): Manh asked for the dictionary to the right of the center panel — replacing the center would hide the translation the user was just reading, and the right slot keeps the translation visible while the dictionary is one step away, with a single Back / swipe-left step home. The right slot is Fast Read's home, but the dictionary only borrows it temporarily and the slot reverts to Fast Read on Back — nothing about Fast Read changes.
+
+### 4.4. Open-mode picker — in the Dictionary tab in Settings, next to where links are edited
+
+**One global picker for all links, not per-link.** In the Dictionary tab of Settings, right above the "Dictionary Links" list (mac: add an "Open links" section in `DictionarySettingsView`, next to the "Show links as:" picker; Windows: a similar ComboBox in `DictionaryPage`, next to `DisplayModeCombo`):
+- Options: **"In app" (WebView)** / **"In browser" (external browser)**. New default: **In app** (matches this plan's seamless goal; users who prefer the old way flip it to In browser once).
+- Why global, not per-link: how links open is an app-usage habit, not a property of each dictionary — the user sets it once and forgets it; per-link would need a picker on every link row + an extra stored field, complicating the UI for something almost nobody changes per dictionary. (Open once in the external browser — long-press/right-click on a link — is a later idea, not v1.)
+- Stored with the links (mac `Defaults`, Windows `AppSettings`), one new key, e.g. `dictionaryOpenMode`. The panel re-reads it on every open, so a Settings change applies immediately with no relaunch (same pattern as the links).
+
+### 4.5. Order + difficulty (estimate)
+
+| Step | Work | Difficulty |
+|---|---|---|
+| 1 | mac: WebView (WKWebView) in the right-panel slot + Back button + keep center translation state + swipe-left-to-center + "Open links" picker in Settings | Low–medium (WKWebView is built in; the work is the slot swap + Back + setting) |
+| 2 | Windows: WebView2 the same way + check WebView2 Runtime, fall back to the external browser when missing | Low–medium (adds the runtime check + fallback) |
+| 3 | Optional: lookup history (learn from Lookup 15 / All-in-One 20), switch dictionary provider inside the WebView without going Back | Small, after steps 1–2 work well |
+
+**Order:** mac first, Windows follows (as always). This is a new feature, queued after the current post-reset work, only when Manh says so. It does not touch the translation/provider logic — only one new view + one setting.
+
+### 4.6. Other notes
+
+- **Separate extension later (Manh plans to build one):** out of scope for this plan. The two extensions in §1 are reference material for it: All-in-One is the fuller model (popup + floating icon + right-click menu + hotkey + Options), Lookup is the minimal model (popup + right-click menu + history). Decide later, not in the same round as the in-panel WebView.
+- **Lite:** this plan is about the translation panel (center tab). Opening the dictionary from a Lite read surface follows the same pattern later (WebView, not the external browser) — not in v1.
+- **Not verified:** whether the WebView2 Runtime is present on Manh's exact Windows machine (check at step 2); whether Cambridge blocks anything inside WKWebView/WebView2 (loads the page as-is, no scraping — low risk, but not run-tested yet).
+
+---
+
+## Appendix: evidence quoted (for re-checking)
+
+| Claim | Source |
+|---|---|
+| File 1 is a Chrome extension, not an APK | Magic bytes `Cr24` + `manifest.json` in Drive file `1TjR0RbNq7ie41BO14ejqhM5s7P9tBgOf` (45,096 bytes, CRX v3) |
+| File 2 is a Chrome extension, not an APK | Magic bytes `Cr24` + `manifest.json` in Drive file `17zVSiHnRMeCdQHfTEi3apV9K0B43TL3j` (36,627 bytes, CRX v3) |
+| Lookup: popup 83% of window height (`availHeight/1.2`), 1/3 width, docked right | `popup.js` + `eventPage.js` — `height: Math.round(screen.availHeight / 1.2)` |
+| Lookup: one popup, closes old before opening new; URL `/search/english/direct/?q=` | `eventPage.js` (`last_popup_tabId`), `popup.js` (`showPopup`) |
+| Lookup: history of 15 words, `chrome.storage.sync`; right-click menu "Cambridge Lookup" | `popup.js` (`WORD_LIST_MAX = 15`), `eventPage.js` (`contextMenus`) |
+| All-in-One: popup 500×610 default, configurable 300–1000 in Options, centered on the primary display | `background.js` (`popupWidth: 500, popupHeight: 610`), `options.html` |
+| All-in-One: 26 dictionaries in the menu (including english-vietnamese); URL `/dictionary/<dict>/<word>` | `index.html` (menu), `background.js` (`lookupCambridge`) |
+| All-in-One: 26px floating icon on selection, hotkey Ctrl+Shift+X, auto-close on blur (on by default) | `content.js`, `manifest.json` (`commands`), `background.js` (`autoCloseOnBlur: true`) |
+| All-in-One: history of 20 words, `chrome.storage.local` | `index.js` + `background.js` (`cambridge-history`, `.slice(0, 20)`) |
+| TransPeek today opens dictionary links in the external browser | mac `DictionaryBarView.swift` (`NSWorkspace.shared.open`), Windows `DictionaryBar.xaml.cs` (`Launcher.LaunchUriAsync`) |
+| TransPeek has no setting for how links open | mac `DictionarySettingsView.swift`, Windows `DictionaryPage.xaml.cs` (only the Display picker + link editing) |
+
+### Not verified (stated plainly so it is not mistaken for a conclusion)
+
+- WebView2 Runtime presence on Manh's Windows machine.
+- Whether Cambridge blocks anything inside WKWebView/WebView2.
+- Lookup's `getCurrent()` ambiguity (browser window vs the popup itself) for its 83% height ratio.
