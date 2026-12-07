@@ -57,9 +57,11 @@
   (Lookup: fixed 83% height ratio; All-in-One: fixed 500×610,
   user-configurable) — the in-panel WebView fills the panel at its current
   size. Plan: in-app WebView as default (WKWebView mac / WebView2 Windows),
-  external browser kept as a choice; dictionary opens temporarily in the
-  right-panel slot (no new dot, Back top-left returns to center); open-mode
-  picker in the Dictionary tab in Settings. No decision by Manh yet.
+  external browser kept as a choice; dictionary temporarily replaces the
+  center tab's content (no new dot, Back top-left restores the translation);
+  lookup session ends on any exit (Back, swipe, panel hiding); center dot
+  stays lit, right dot never lights. Open-mode picker in the Dictionary tab
+  in Settings. Layout decided by Manh 08/12/2026; build only when he says so.
   The APK analysis stays in the SeeLess report
   (`TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md`).
 

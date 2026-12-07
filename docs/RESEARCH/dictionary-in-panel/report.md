@@ -3,7 +3,7 @@
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
 - Status: planned, no decision by Manh yet. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
-- Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary opens **temporarily in the right-panel slot** (no new dot, no 4th panel), with an app-drawn Back button top-left returning to the center translation tab.
+- Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
 
 > The Android APK analysis ("Connect Cambridge Dictionaries" v10.0, `com.deneme.myswipe`) lives in the SeeLess report: `TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md` (§A–§C). This doc covers only the two extensions and the TransPeek in-panel plan.
 
@@ -92,20 +92,20 @@ How it works: also just opens the Cambridge page in a popup window — no scrapi
 | Native rendering (parse dictionary HTML into native UI) | Must scrape HTML by Cambridge's CSS classes — the fragile 2016 APK way (SeeLess report §A.2): breaks when the site redesigns + terms risk | **Not done** |
 | Custom Tab | Android API, does not exist on macOS/Windows desktop | **Not applicable** |
 
-### 4.3. Decision: layout — dictionary opens temporarily in the right-panel slot (Manh, 08/12/2026)
+### 4.3. Decision: layout — dictionary temporarily replaces the center tab's content (Manh, 08/12/2026)
 
-**Chosen: when the user looks up a word from the center (translation) tab, the dictionary opens TEMPORARILY in the right-panel slot — to the right of the center panel.**
+**Chosen: when the user looks up a word from the center (translation) tab, the dictionary TEMPORARILY REPLACES the center tab's content.** The translation is hidden while looking up, preserved in memory, and restored exactly when the user goes back.
 
-- **Not a replacement of the center content:** the translation tab stays exactly as it is — the user can look at the dictionary and the translation side by side in the hub's two slots. The center translation state is untouched while the dictionary is open.
-- **Not a 4th panel beyond the right panel:** the hub keeps its 3 tabs and 3 dots — no new dot, no fixed panel number for the dictionary. The dictionary is a temporary occupant of the right slot, not a new tab.
-- **Back returns to the center:** an app-drawn Back button (like the Settings back button in Lite — drawn by the app, not the system back) sits at the top-left of the dictionary area; tapping it returns to the center translation tab. When the dictionary closes, the right slot reverts to Fast Read.
-- **Swipe left also returns to the center:** the same exit as Back — swiping left from the dictionary goes back to the center tab, exactly like leaving the right tab normally. Swipe right does nothing (there is no panel beyond the right slot, same as at the right end today).
-- The WebView fills the right slot's content area at the panel's current size; the page scrolls inside (no panel resize on open — see §2). The dots row and the panel frame are unchanged; the right dot is shown as active while the dictionary occupies the right slot.
+- **One lookup session, tied to the center tab:** the session ends on ANY exit — Back, swipe to another tab, or the panel hiding (click outside). After it ends, the center tab is back to its normal translation view with the 3 dots; to look up again, the user re-selects the word in the center tab and taps a dictionary link. (Manh, 08/12/2026.)
+- **No new dot, no new tab:** the hub keeps its 3 tabs and 3 dots. The center dot stays lit while the dictionary is open — truthfully, because the user never left the center tab; the dictionary is a detour inside it. The right dot must NOT light (Manh, 08/12/2026): lighting it would suggest the dictionary is a tab the user can return to, but the session is already gone once they leave.
+- **Back returns to the translation:** an app-drawn Back button (like the Settings back button in Lite — drawn by the app, not the system back) sits at the top-left of the dictionary area; tapping it restores the translation exactly as it was.
+- **Swipe away ends the session too:** the hub's tab swipe still works — swiping left or right leaves the center tab, returns to the normal 3-tab hub, and the lookup session is gone (same as Back). There is no way back to the same lookup; re-select the word and tap the link again.
+- The WebView fills the center tab's content area at the panel's current size; the page scrolls inside (no panel resize on open — see §2). The dots row and the panel frame are unchanged.
 - New lookup while the dictionary is open: follow links inside the WebView (the Cambridge page has its own search box, so the user can look up another word without going back); to switch dictionary provider, go Back and tap another link in the dictionary row.
 - The URL loaded into the WebView is exactly `link.url(for: lookupText)` — the same URL the link row uses today, no new URL logic. (Lookup's `/search/english/direct/?q=` pattern is a fallback note if the direct `/dictionary/english/<word>` URL returns 404 — noted, not done in v1.)
 - Panel auto-hide: keep the panel's existing behaviour (no special disabling while looking up — the panel still auto-hides on its usual timer; revisit later if it gets in the way, don't complicate v1.)
 
-Why the right slot instead of replacing the center (the earlier draft's option): Manh asked for the dictionary to the right of the center panel — replacing the center would hide the translation the user was just reading, and the right slot keeps the translation visible while the dictionary is one step away, with a single Back / swipe-left step home. The right slot is Fast Read's home, but the dictionary only borrows it temporarily and the slot reverts to Fast Read on Back — nothing about Fast Read changes.
+Why replacing the center instead of the right-panel slot (the option chosen earlier the same day, 02:21, before Manh stated the session rule): the session rule decides it — the lookup dies on any exit, so the translation is equally unreachable during lookup in both options (going back to it ends the session either way); the right slot's "translation one swipe away" advantage is not real. Replacing the center is also simpler (no slot-swapping, nothing about Fast Read's right slot is touched) and the dot indicator stays truthful (center lit, because the user never left the center tab). This matches Manh's first idea (hide the center content + Back top-left) and the SeeLess Lite precedent (replace content + self-drawn back button).
 
 ### 4.4. Open-mode picker — in the Dictionary tab in Settings, next to where links are edited
 
@@ -118,7 +118,7 @@ Why the right slot instead of replacing the center (the earlier draft's option):
 
 | Step | Work | Difficulty |
 |---|---|---|
-| 1 | mac: WebView (WKWebView) in the right-panel slot + Back button + keep center translation state + swipe-left-to-center + "Open links" picker in Settings | Low–medium (WKWebView is built in; the work is the slot swap + Back + setting) |
+| 1 | mac: WebView (WKWebView) replacing the center tab's content + Back button + restore translation state + session ends on exit + "Open links" picker in Settings | Low–medium (WKWebView is built in; the work is the content swap + Back + setting) |
 | 2 | Windows: WebView2 the same way + check WebView2 Runtime, fall back to the external browser when missing | Low–medium (adds the runtime check + fallback) |
 | 3 | Optional: lookup history (learn from Lookup 15 / All-in-One 20), switch dictionary provider inside the WebView without going Back | Small, after steps 1–2 work well |
 
