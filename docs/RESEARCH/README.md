@@ -65,7 +65,7 @@
   The APK analysis stays in the SeeLess report
   (`TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md`).
 - **`screenshot-capture/`** (09/12/2026) — System screenshot trigger + scrolling
-  capture: ctdoshot (MIT, Swift 5.9, macOS 13+) does region/fullscreen/window/
+  capture + Fullscreen Translator (joint doc): ctdoshot (MIT, Swift 5.9, macOS 13+) does region/fullscreen/window/
   scrolling via ScreenCaptureKit in-process; scrolling = synthetic CGEvent
   wheel scroll + 250 ms settle + re-capture + stop-on-identical + grayscale
   row-MSE overlap stitch. No public API invokes the system screenshot
@@ -77,7 +77,13 @@
   scroll loop (scrolling); no new permissions (Screen Recording +
   Accessibility already required). Entry point decided by Manh 09/12/2026:
   menubar → submenu (window capture, screenshot, video recording, scrolling
-  capture). Planned, no build decision yet.
+  capture). §7 adds the Fullscreen Translator (Google Lens-style, 1 click
+  menubar → submenu: whole-screen capture → OCR with word boxes → translate
+  per paragraph → overlay at the exact positions, white/gray background
+  hiding the original). Verdict: feasible, self-written on TransPeek's
+  existing capture + OCR + translate + overlay pieces; hard parts are text
+  fitting and overlay staleness (dismiss-on-change in v1). Planned, no
+  build decision yet.
 
 ## Liên kết
 
