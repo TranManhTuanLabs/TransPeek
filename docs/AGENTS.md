@@ -137,3 +137,24 @@
 - Áp dụng mọi repo (Manh 22/11/2026): rule này có trong AGENTS.md của
   TransPeek (mac), TransPeek-Windows, SeekZip + AGENTS.md chung của Muse —
   agent mới vào repo nào cũng đọc được ngay, không học lại từ đầu.
+
+## 10. Doc trạng thái cập nhật cùng đợt với việc — không để cũ (Manh 09/12/2026)
+
+- **Bài học:** quy tắc 17/11 "docs cập nhật theo sát dự án" chỉ được áp cho doc
+  tính năng + workflow — còn doc trạng thái (`TASK_QUEUE.md`, `MASTER_PLAN.md`,
+  `PROJECT_STATE.md`, `AI_CONTEXT.md`, `CHANGELOG.md`) không ai đụng, nên sau
+  21/11 chúng cũ dần trong khi dự án chạy tới v0.1.17 (TASK_QUEUE + MASTER_PLAN
+  vẫn ghi v0.1.10/CI341; AI_CONTEXT vẫn ghi v0.1.3, M2 chưa làm, còn cổng
+  `[build-app]`). Không CI nào kiểm tra doc nên cũ là cũ lặng — phải cập nhật
+  bằng tay, cùng đợt với việc.
+- **Quy tắc:** sau mỗi lần release (đổi version), xong 1 milestone, hoặc gộp 1 PR
+  lên main, cập nhật NGAY trong cùng đợt: `TASK_QUEUE.md` (chuyển việc xong sang
+  ĐÃ ĐÓNG, sửa ĐANG LÀM), `MASTER_PLAN.md` (version + lộ trình), `PROJECT_STATE.md`
+  (ảnh chụp nhanh), `AI_CONTEXT.md` (dòng version + quyết định đã chốt),
+  `CHANGELOG.md`. "Xong việc" = code + doc trạng thái đều xong; chưa cập nhật
+  doc trạng thái thì chưa gọi là xong.
+- **Khi Manh hỏi về trạng thái** ("có cái này không?", "làm tới đâu rồi?", "cái này
+  xong chưa?"): ĐỌC doc trạng thái trong repo TRƯỚC (`TASK_QUEUE` / `MASTER_PLAN` /
+  `PROJECT_STATE` / `CHANGELOG`), rồi mới trả lời theo những gì doc ghi. Nếu doc
+  và trí nhớ lệch nhau thì NÓI RÕ là lệch + sửa doc ngay — không trả lời từ trí
+  nhớ rồi để doc cũ tiếp.

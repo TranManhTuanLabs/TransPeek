@@ -2,20 +2,20 @@
 
 > Trạng thái: **bản nháp** — việc đang làm / chờ. Cập nhật dần khi xong hoặc có việc mới.
 > Ghi rõ session + repo cho mọi mục nợ (quy tắc 17/11: tránh áp nhầm sang repo khác).
+> Cập nhật lần cuối: **2026-12-09** (dọn các mục CI341 cũ — xem ĐÃ ĐÓNG; các mục còn lại giữ nguyên).
 
 ## ĐANG LÀM
 
-- [ ] **CI341** (mac — TransPeek): Tests run cho commit `f50688aa` (gộp Style 2 select + Lite focus + context no-scroll) — đang chạy; xanh thì gửi link test cho Manh.
-- [ ] **2 lỗi CI341 chờ Manh duyệt khung** (mac — TransPeek): (1) Style 1 Full — bấm/bôi đen chữ context thì thành ô scroll (cần component `NonScrollingSelectableText` tự chế); (2) Style 2 — vuốt lên thành cuộn thay vì chỉnh font. Đã trình khung, chờ anh bấm Ok.
+- (trống — các mục CI341 cũ đã đóng 09/12/2026; việc đang làm hiện tại xem chat mac + `MASTER_PLAN.md` §4).
 
 ## CHỜ MANH
 
-- [ ] **Test CI341 → release v0.1.11** — Manh test 3 sửa (Style 2 select, Lite reminder/rest-eye Space, context không cuộn khi font to); ok thì release v0.1.11 từ bản xanh mới nhất.
 - [ ] **Link từ điển** — Manh đang tự sưu tập, sẽ gửi 1 thể; CHỈ sửa khi Manh nói "bắt đầu fix". Sửa cả 2 repo (mac + Windows), gộp 1 commit + tự theo dõi CI.
 - [ ] **Doc UI/UX** — `SETTINGS.md` và `SETTING_UX.md` CHƯA VIẾT; các doc còn lại cập nhật dần khi hoàn thiện hoặc Manh yêu cầu.
 
 ## NỢ / LÀM SAU
 
+- [ ] **2 lỗi CI341 (ghi 22/11 — trạng thái chưa rõ, KIỂM TRA LẠI code hiện tại trước khi làm, đừng làm theo mô tả cũ)** (mac — TransPeek): (1) Style 1 Full — bấm/bôi đen chữ context thì thành ô scroll (cần component `NonScrollingSelectableText` tự chế); (2) Style 2 — vuốt lên thành cuộn thay vì chỉnh font. Đã trình khung, chờ anh bấm Ok (từ 22/11, chưa rõ đã duyệt/sửa hay chưa).
 - [ ] **Timer fallback for highlight (mac — TransPeek, Manh 2026-12-04, do AFTER release v0.1.17 — present a frame before building)** — learn the Windows two-layer design as a FALLBACK, not a replacement: keep voice-callback highlight as the primary (word-accurate); add a timer fallback layer that highlights when no word callback arrives for a while, re-syncing to the absolute position when callbacks return; choose the driver DYNAMICALLY mid-read instead of once at the start. Apply the pointer-merge rules (timer is the only continuous writer, snap FORWARD only, never past the current segment boundary, all updates on one thread, pause freezes the pointer, stop increments the epoch). Manh's 3 optimization criteria are the acceptance criteria. Details: `docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §7 (Timer fallback).
 - [ ] **Component chung cho phím/focus của read** (mac — TransPeek, làm SAU khi release v0.1.11 xong, Manh 03:04) — 1 component chung cả Full + Lite, quy tắc "read phát → mặt read thành cửa sổ chính + lấy focus ngay → Space ăn ngay". Đã ghi doc `FAST_READ.md` §11.
 - [ ] **Lẻ gộp: Style 2 vuốt ngang hơi chậm** (mac — TransPeek, chờ đủ 3-4 món) — 1 dòng/100pt → ~50pt/dòng, chỉ Style 2.
@@ -29,6 +29,8 @@
 
 ## ĐÃ ĐÓNG
 
+- [x] **CI341** (mac — TransPeek, đóng 09/12/2026) — Tests run cho commit `f50688aa` (gộp Style 2 select + Lite focus + context no-scroll) đã chạy xong từ 22/11; các sửa trong đó đã ship qua v0.1.11/v0.1.12 (23/11), hiện tại v0.1.17.
+- [x] **Test CI341 → release v0.1.11** (đóng 09/12/2026) — v0.1.12 đã publish 23/11, hiện tại v0.1.17.
 - [x] Tesseract OCR fallback (PR #10, 21/11) — Tesseract chỉ Apple Silicon, 34 ngôn ngữ.
 - [x] Speaker Option B + Style 2 (PR #9, 21/11) — TTS liên tục + word-sync.
 - [x] Block-text detection (PR #8, 21/11) — hover block text → icon float.
