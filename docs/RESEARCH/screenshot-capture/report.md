@@ -280,6 +280,13 @@ Native first (TransPeek's standing rule: check native before custom-building). "
 - **Pro gating — DECIDED (Manh, 09/12/2026): the live scroll & auto-retranslate model is a Pro feature.** When it is built, the code carries an on/off flag (same pattern as word-sync's `ProGate.wordSyncEnabled` — one flag to enable the live model or fall back to the frozen one-shot), unlocked by a one-time purchase (TransPeek Pro is one-time, ~99k–199k VND / ~$5–10, no subscription). The frozen one-shot (§7.3d) stays free. SeeLess pricing is TBD — the flag pattern carries over, the price does not.
 - **Android-specific findings live in the SeeLess repo** (`docs/TASK_QUEUE.md`, FEAT-OCR-SCREEN row): capture via MediaProjection or Accessibility `takeScreenshot()`, scroll detection via `TYPE_VIEW_SCROLLED`, and the pointer back to this doc (§7) as the shared design home.
 
+### 7.7. Circle to Search — select a region → image search (planned, Android first; PC later, 09/12/2026)
+
+- **What Manh wants:** Circle to Search — select a region on screen, then image-search it. Android first; PC later.
+- **Android — no trigger, self-build:** there is NO way to trigger Google Lens / Circle to Search itself. Circle to Search is a Pixel/Samsung system feature (hold the navigation bar / home button, circle the thing) with no public API; and the 2026-12-01 Lens research already proved no official Intent/deep-link opens Lens in Translate mode. So SeeLess builds it itself, learning the UX: capture the selected region itself (same capture as §7 / FEAT-OCR-SCREEN) → send the image to Lens via `ACTION_SEND` — Lens accepts shared images (documented since Lens 1.1; current guides: open a photo, tap Share, choose Lens; verify the exact intent filter at implementation time) — with fallback to the Lens web upload (`lens.google.com/upload`) in a Custom Tab. That is Lens search mode, not Translate mode — the Translate-mode block does not apply here.
+- **PC — deferred, discuss later (Manh, 09/12/2026):** on desktop it will drag a SQUARE like the OCR capture (not a circle gesture), then open a new tab in the default browser. No design yet; the PC shape is only noted here so the Android plan does not assume it.
+- **Plan home:** Android plan in the SeeLess repo (`docs/TASK_QUEUE.md`, FEAT-CIRCLE-SEARCH row); this section is the shared note. No build decision yet.
+
 ---
 
 ## Appendix: evidence quoted (for re-checking)
