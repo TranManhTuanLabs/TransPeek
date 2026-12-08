@@ -259,6 +259,27 @@ Native first (TransPeek's standing rule: check native before custom-building). "
 
 - **Relation to SeeLess:** the Android side has the same plan (OCR screen translate, overlay at the exact positions — see the Lens research, `~/workspace/research_notes/google-lens-screen-translate-intent-20261201-1931/report.md`). The mac design here (frozen snapshot + dismiss-on-change, per-paragraph batching, fitting ladder) is the shared design, adapted per platform. The Android work lives in the SeeLess repo.
 
+### 7.6. Xiaomi scroll & auto-retranslate (HyperOS 3) — second-hand findings; APK NOT obtained (09/12/2026)
+
+- **What Manh wanted to study:** Xiaomi's Translate app (`com.xiaomi.aiasst.vision`, GetApps) — screen translate + scroll & translate automatically (each time the screen scrolls, it re-translates the screen once), with a float panel. **The APK could NOT be downloaded from this VM** — every curl route failed (APKPure/APKMirror Cloudflare-blocked; GetApps global 404; `app.mi.com` returns a JS SPA shell; APKCombo 410; otree.pro lists the file but serves it via its app/Telegram bot, no direct link in the HTML). Full attempt log: `~/workspace/research_notes/xiaomi-translate-apk-20261209/README.md`. No static analysis was done — **do not cite anything below as APK-verified.** The file must come from Manh or a browser download.
+- **What HyperOS 3 does (official changelog, verified):** "Translate images effortlessly: You can translate the content captured by your camera or seen on your screen **with continuous translation as you scroll**." (HyperOS 3 changelog, Xiaomi Hyper XiaoAi section, reproduced on xmfirmwareupdater.com for multiple devices.) This is the scroll & auto-retranslate model: the overlay re-translates as the user scrolls, continuously.
+- **The pre-HyperOS-3 overlay is a frozen one-shot (user reports, verified):** Xiaomi Community Việt Nam, 2026-05-18 (Xiaomi 17 ProMax, HyperOS 3.0.306): users report the translation overlay has no scroll support — no way to scroll to translate as you go; after tapping translate and dragging, it behaves like Circle to Search, annoying when reading longer texts. The older overlay is the same frozen one-shot TransPeek's v1 plans (§7.3d) — and users explicitly want the scroll-and-retranslate behaviour HyperOS 3 then added.
+- **Version metadata (APKMirror + otree.pro, not the APK):** latest 5.14.5.40 (Nov 25, 2026, CN ROM build, min Android 10, target SDK 16), SHA-256 `4623f7d4…337e75`; APKMirror latest 5.14.3.40 (Sept 18, 2026, 46.79 MB). Published as "AI Subtitles" / "Translate" / "Mi AI Translate", same package. Size grew from ~1 MB (v1.0.x, 2021) to ~44–47 MB (v5.x, 2024–2026); the 4.2.1 notes (2022) say "no online ai translation, only offline real-time subtitles" — the app historically bundles offline models.
+- **Google Lens APK: not downloaded, judged not necessary.** Uptodown lists Lens 1.18.250731009, but its download is gated by a Cloudflare Turnstile challenge. Lens behaviour is already documented (§7.2 + the Lens intent research); the Xiaomi app was the priority because it is the only one with the scroll model.
+- **Design contrast — frozen one-shot (TransPeek v1) vs live re-translate on scroll (Xiaomi HyperOS 3):**
+
+| | TransPeek v1 (frozen one-shot, §7.3d) | Xiaomi HyperOS 3 (live, scroll & re-translate) |
+|---|---|---|
+| Capture | One fullscreen capture | Re-capture after each scroll |
+| OCR + translate | Once, then the overlay is a static image | Re-run on the new screen content after each scroll |
+| Overlay lifetime | Dismissed when the screen changes | Refreshed in place; the float panel stays on screen with controls (language, close) |
+| Cost | 1 OCR + 1 batched translation per lookup | 1 OCR + 1 translation per scroll step — needs a throttle/debounce (only re-translate when the content actually changed, not on every scroll event) and a scroll detector |
+| Scroll detection | Not needed (dismiss-on-change) | The missing piece to design: on mac, scroll in OTHER apps is not observable directly — candidates are Accessibility scroll notifications (`AXUIElement` observers) or re-screenshot + pixel-diff polling; on Android (SeeLess), Accessibility `TYPE_VIEW_SCROLLED` events or re-screenshot + diff |
+
+- **What the live model would need if TransPeek ever builds it (later, not v1):** (1) a scroll/change detector (mac: AX notifications or screenshot diffing; Android: `TYPE_VIEW_SCROLLED` or diffing); (2) a re-translate loop with debounce — re-translate only when the content changed, and only the newly visible part where possible; (3) overlay refresh without flicker (replace boxes in place rather than rebuilding the whole overlay); (4) a cost guard — the 429 budget the panel already watches applies per scroll step, so the loop must be throttled. The float panel concept (Xiaomi shows floating controls while translating) maps to TransPeek's menubar submenu as the trigger + the overlay itself staying click-through; a separate floating control panel is a v2 idea, not v1.
+- **Pro gating — DECIDED (Manh, 09/12/2026): the live scroll & auto-retranslate model is a Pro feature.** When it is built, the code carries an on/off flag (same pattern as word-sync's `ProGate.wordSyncEnabled` — one flag to enable the live model or fall back to the frozen one-shot), unlocked by a one-time purchase (TransPeek Pro is one-time, ~99k–199k VND / ~$5–10, no subscription). The frozen one-shot (§7.3d) stays free. SeeLess pricing is TBD — the flag pattern carries over, the price does not.
+- **Android-specific findings live in the SeeLess repo** (`docs/TASK_QUEUE.md`, FEAT-OCR-SCREEN row): capture via MediaProjection or Accessibility `takeScreenshot()`, scroll detection via `TYPE_VIEW_SCROLLED`, and the pointer back to this doc (§7) as the shared design home.
+
 ---
 
 ## Appendix: evidence quoted (for re-checking)
@@ -291,6 +312,11 @@ Native first (TransPeek's standing rule: check native before custom-building). "
 | Transparent: commercial ($4.99), click-through glass, re-reads 10×/s, hover shows original, on-device macOS Translation models, Accessibility to read text | transparent.vision |
 | ciddwd/overlay-translator (Android): Apache-2.0, MediaProjection/Shizuku, BLOCKS mode / floating window, floating-ball tap = full-screen translate, v0.4.7 (2026-09-13) | github.com/ciddwd/overlay-translator (hysenlabs + ai-tldr summaries) |
 | aidanpark/screen-translator (Android): PolyForm Noncommercial 1.0.0 — noncommercial use only, do not copy | github.com/aidanpark/screen-translator README |
+| HyperOS 3: "translate ... with continuous translation as you scroll" (Xiaomi Hyper XiaoAi) | HyperOS 3 changelog, reproduced on xmfirmwareupdater.com (multiple devices, OS3.0.x) |
+| Pre-HyperOS-3 overlay has no scroll support; users want scroll-to-translate; language picker labels Vietnamese as 越南语 | Xiaomi Community Việt Nam post, 2026-05-18 (Xiaomi 17 ProMax, HyperOS 3.0.306) |
+| `com.xiaomi.aiasst.vision` latest 5.14.5.40 (Nov 25, 2026, CN ROM, min Android 10, target SDK 16), SHA-256 `4623f7d4…337e75`; APKMirror latest 5.14.3.40 (46.79 MB) | otree.pro/en/hyperos/apps/aivision; APKMirror version list |
+| Xiaomi APK download attempts failed (APKPure/APKMirror Cloudflare, GetApps 404, otree.pro JS-gated, APKCombo 410) — no APK obtained | Attempt log: `~/workspace/research_notes/xiaomi-translate-apk-20261209/README.md` |
+| Google Lens 1.18.250731009 on Uptodown; download gated by Cloudflare Turnstile | google-lens.en.uptodown.com/android/download |
 
 ## Not verified
 
@@ -306,3 +332,4 @@ Native first (TransPeek's standing rule: check native before custom-building). "
 - Whether `screencapture` with no flags captures all displays or only the main display — SCK is the recommended path (it lists displays explicitly); confirm at implementation time.
 - The exact window level the fullscreen overlay needs — the existing `ReadingIndicatorOverlay` sets no explicit level in its file; verify at implementation time (`.screenSaver` is the usual choice for drawing above the frontmost app).
 - Tesseract TSV word boxes vs the `TesseractSwiftClient` wrapper in TransPeek (it returns text only today) — the Vision word-box path (`boundingBox(for:)`) is the primary route; the Tesseract path is the fallback.
+- Xiaomi APK internals (scroll detection method, re-translate trigger, float panel activities/services, capture method, on-device vs cloud translation) — no APK obtained; needs the file from Manh or a browser download, plus a live run on a real Xiaomi phone to settle the scroll→retranslate loop timing.
