@@ -64,6 +64,20 @@
   in Settings. Layout decided by Manh 08/12/2026; build only when he says so.
   The APK analysis stays in the SeeLess report
   (`TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md`).
+- **`screenshot-capture/`** (09/12/2026) — System screenshot trigger + scrolling
+  capture: ctdoshot (MIT, Swift 5.9, macOS 13+) does region/fullscreen/window/
+  scrolling via ScreenCaptureKit in-process; scrolling = synthetic CGEvent
+  wheel scroll + 250 ms settle + re-capture + stop-on-identical + grayscale
+  row-MSE overlap stitch. No public API invokes the system screenshot
+  toolbar (Cmd+Shift+5) — closest are `screencapture -i -U` (the real system
+  crosshair + toolbar) and `SCContentSharingPicker` (Apple's recommended
+  picker); synthesizing the shortcut via `CGEventPost` is not built on
+  (Accessibility-gated, sandbox-blocked, unverified). Plan: ScreenCaptureKit
+  in-app (window/screenshot), SCStream + AVAssetWriter (video), ctdoshot's
+  scroll loop (scrolling); no new permissions (Screen Recording +
+  Accessibility already required). Entry point decided by Manh 09/12/2026:
+  menubar → submenu (window capture, screenshot, video recording, scrolling
+  capture). Planned, no build decision yet.
 
 ## Liên kết
 
