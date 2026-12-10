@@ -3,6 +3,7 @@
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
 - Status: planned UX spec, layout approved by Manh 08/12/2026. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
+- Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
 
 > The Android APK analysis ("Connect Cambridge Dictionaries" v10.0, `com.deneme.myswipe`) lives in the SeeLess report: `TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md` (§A–§C). This doc covers only the two extensions and the TransPeek in-panel plan.
@@ -133,6 +134,22 @@ Why replacing the center instead of the right-panel slot (the option chosen earl
 - **Separate extension later (Manh plans to build one):** out of scope for this plan. The two extensions in §1 are reference material for it: All-in-One is the fuller model (popup + floating icon + right-click menu + hotkey + Options), Lookup is the minimal model (popup + right-click menu + history). Decide later, not in the same round as the in-panel WebView.
 - **Lite:** this plan is about the translation panel (center tab). Opening the dictionary from a Lite read surface follows the same pattern later (WebView, not the external browser) — not in v1.
 - **Not verified:** whether the WebView2 Runtime is present on Manh's exact Windows machine (check at step 2); whether Cambridge blocks anything inside WKWebView/WebView2 (loads the page as-is, no scraping — low risk, but not run-tested yet).
+
+### 4.7. Planned build plan — what will be done, in order
+
+This is the plan for when Manh says to build it. Nothing here is started; each step is gated by the one before it.
+
+**Gate 0 — WebView stability test (spike, mac first).** Before any of the planned spec becomes real architecture, prove the embedded WebView works: load each of the 5 default dictionary pages (Oxford, Cambridge, Google, YouGlish, Cambridge Vi) in a WKWebView inside the panel at 420×450 and at 600×800; check the page renders, scrolls inside the panel, in-page links/search work, and the panel's auto-hide does not fight the lookup. Pass = all 5 load and read normally. Fail = stay with the external browser and revisit — the planned spec stays a plan. This is the same bar as the Android WebView test Manh approved.
+
+**Step 1 — mac (WKWebView).** Center-tab content swap + app-drawn Back button + session rules (§4.3) + "Open links" picker in Settings (§4.4). Verify by hand: tap a link → the dictionary fills the center and the center dot stays lit; Back → the translation is restored exactly; swipe to another tab or hide the panel → the session ends and the center is back to normal; flip the picker in Settings → the next lookup follows the new mode with no relaunch; the dictionary row stays a no-swipe zone; all 5 default links plus custom links still work.
+
+**Step 2 — Windows (WebView2).** The same behaviour as step 1, plus: check the WebView2 Runtime is present; if missing, fall back to the external browser and tell the user why. Verify on Manh's Windows machine with the same checklist as step 1.
+
+**Step 3 — optional, only after steps 1–2 work well.** Lookup history (15–20 words, learn from the extensions in §1) and switching dictionary provider inside the WebView without going Back.
+
+**Done means:** mac and Windows both open dictionary links in-app by default, Back restores the translation, the session ends on any exit, the picker works, and the planned spec in §4.3 is re-labelled confirmed architecture + UX in this doc. **Out of scope for this plan:** dictionary from a Lite read surface (same pattern, later), the separate dictionary extension (§4.6), native rendering, per-link open mode, and lookup history unless step 3 is approved.
+
+**Order:** mac first, Windows follows; after the current post-reset work; only when Manh says so. It does not touch translation/provider logic — one new view + one setting.
 
 ---
 
