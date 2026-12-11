@@ -122,13 +122,28 @@ final class TTSDriver: WordPlayerDriver {
         // Build the hybrid candidate set at read time.
         let candidates = candidateLanguages
             ?? ListeningLanguages.current(fallbackLanguage: language)
-        return LanguageSegmenter.segments(
+        let segments = LanguageSegmenter.segments(
             for: map,
             from: clamped,
             fallbackLanguage: language,
             candidateLanguages: candidates,
             detect: detect
         )
+        // Log auto-switch segments for diagnosis.
+        DiagnosticsLog.logAutoSwitch(
+            source: "reader",
+            fallbackLanguage: language,
+            candidates: candidates,
+            segments: segments.map { segment in
+                (
+                    language: segment.language,
+                    firstTokenIndex: segment.firstTokenIndex,
+                    lastTokenIndex: segment.lastTokenIndex,
+                    text: (map.text as NSString).substring(with: segment.range)
+                )
+            }
+        )
+        return segments
     }
 
     /// Token index for a range the voice reported (in segment

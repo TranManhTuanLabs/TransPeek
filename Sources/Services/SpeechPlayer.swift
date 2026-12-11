@@ -209,6 +209,20 @@ final class SpeechPlayer {
             candidateLanguages: candidates,
             detect: detect
         )
+        // Log auto-switch segments for diagnosis.
+        DiagnosticsLog.logAutoSwitch(
+            source: "on-page",
+            fallbackLanguage: language,
+            candidates: candidates,
+            segments: langSegments.map { segment in
+                (
+                    language: segment.language,
+                    firstTokenIndex: segment.firstTokenIndex,
+                    lastTokenIndex: segment.lastTokenIndex,
+                    text: (tail as NSString).substring(with: segment.range)
+                )
+            }
+        )
         let speechSegments = langSegments.map { segment in
             TTSSpeechSegment(
                 text: (tail as NSString).substring(with: segment.range),
