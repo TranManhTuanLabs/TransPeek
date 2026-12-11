@@ -17,6 +17,11 @@ import Foundation
 /// only when the next word also confirms a non-English run — a real
 /// 4-letter English word at the end ("Envy.") or next to an English
 /// word ("test", "This") stays English.
+/// Hybrid candidate set (Manh 2026-12-12): when the caller supplies
+/// candidate languages, detection still runs unconstrained, but only a
+/// candidate may switch the voice. A reliable detection outside the
+/// set is treated as unsure and keeps the previous voice, or the
+/// fallback for the first word.
 /// Consecutive same-language words merge into one segment (one utterance).
 struct LanguageSegmenter {
     /// One language segment: the text range (UTF-16, in the map's
@@ -37,11 +42,29 @@ struct LanguageSegmenter {
         for map: TokenIndexMap,
         from tokenIndex: Int = 0,
         fallbackLanguage: String,
+        candidateLanguages: Set<String>? = nil,
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         detect: (String) -> DetectionResult = { LanguageDetector.detectWithConfidence($0) }
     ) -> [Segment] {
         guard !map.tokens.isEmpty,
               map.tokens.indices.contains(tokenIndex) else { return [] }
+
+        // Normalize the candidate gate and fallback for matching.
+        let candidates = candidateLanguages.map {
+            Set($0.compactMap(ListeningLanguages.normalized))
+        }
+        let effectiveFallback = candidates == nil
+            ? fallbackLanguage
+            : ListeningLanguages.normalized(fallbackLanguage) ?? fallbackLanguage
+
+        // Return a reliable detection only when it may switch voices.
+        func switchableLanguage(from result: DetectionResult) -> String? {
+            guard result.isReliable, let detected = result.language else { return nil }
+            guard let candidates else { return detected }
+            guard let normalized = ListeningLanguages.normalized(detected),
+                  candidates.contains(normalized) else { return nil }
+            return normalized
+        }
 
         // Language of one word: the detector decides; an unsure word
         // keeps the previous word's language (or the fallback first).
@@ -49,7 +72,7 @@ struct LanguageSegmenter {
         // English — a short word that defaults to English needs it.
         func language(of word: String, previous: String?, next: String?) -> String {
             let result = detect(word)
-            if result.isReliable, let detected = result.language {
+            if let detected = switchableLanguage(from: result) {
                 if detected == "en" {
                     let letters = word.filter(\.isLetter).count
                     // Short word defaulting to English: it carries no signal
@@ -69,7 +92,7 @@ struct LanguageSegmenter {
                         if let next {
                             return next
                         }
-                        return fallbackLanguage
+                        return effectiveFallback
                     }
                     // 4 letters ("ghen", Manh 2026-12-03): same idea, but
                     // stricter — only when the next word also confirms a
@@ -84,14 +107,14 @@ struct LanguageSegmenter {
                             return next
                         }
                         if previous == nil, next == nil {
-                            return fallbackLanguage
+                            return effectiveFallback
                         }
                         return "en"
                     }
                 }
                 return detected
             }
-            return previous ?? fallbackLanguage
+            return previous ?? effectiveFallback
         }
 
         var segments: [Segment] = []
@@ -105,7 +128,7 @@ struct LanguageSegmenter {
             var nextLanguage: String? = nil
             if index + 1 < map.tokens.count {
                 let nextResult = detect(map.tokens[index + 1].word)
-                if nextResult.isReliable, let next = nextResult.language, next != "en" {
+                if let next = switchableLanguage(from: nextResult), next != "en" {
                     nextLanguage = next
                 }
             }

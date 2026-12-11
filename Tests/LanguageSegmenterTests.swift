@@ -196,6 +196,105 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[2].lastTokenIndex, 9)
     }
 
+    func testCandidateLanguageSwitchesVoice() {
+        // Switch only to a language in the candidate set.
+        let map = TokenIndexMap(text: "Hello Bonjour monde")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "en",
+            candidateLanguages: ["en", "fr"],
+            detect: candidateFakeDetect
+        )
+        XCTAssertEqual(segments.map(\.language), ["en", "fr"])
+        XCTAssertEqual(segments[1].firstTokenIndex, 1)
+        XCTAssertEqual(segments[1].lastTokenIndex, 2)
+    }
+
+    func testOutsideCandidateKeepsPreviousVoice() {
+        // Treat an outside-candidate detection as unsure.
+        let map = TokenIndexMap(text: "Hello Bonjour monde")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "en",
+            candidateLanguages: ["en", "vi"],
+            detect: candidateFakeDetect
+        )
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual(segments[0].language, "en")
+        XCTAssertEqual(segments[0].lastTokenIndex, 2)
+    }
+
+    func testOutsideCandidateFirstWordUsesFallback() {
+        // Use the fallback when the first detection cannot switch.
+        let map = TokenIndexMap(text: "Bonjour Hello")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["en", "vi"],
+            detect: candidateFakeDetect
+        )
+        XCTAssertEqual(segments.map(\.language), ["vi", "en"])
+    }
+
+    func testOutsideCandidateNextWordDoesNotRescueShortWord() {
+        // Do not let an outside-candidate next word start a run.
+        let map = TokenIndexMap(text: "Hello em Bonjour")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["en", "vi"],
+            detect: candidateFakeDetect
+        )
+        XCTAssertEqual(segments.map(\.language), ["en", "vi"])
+        XCTAssertEqual(segments[1].firstTokenIndex, 1)
+        XCTAssertEqual(segments[1].lastTokenIndex, 2)
+    }
+
+    func testEnglishOutsideCandidatesDoesNotSwitch() {
+        // Keep one voice when English is not a candidate.
+        let map = TokenIndexMap(text: "Hello Xin chào")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["vi"],
+            detect: fakeDetect
+        )
+        XCTAssertEqual(segments.count, 1)
+        XCTAssertEqual(segments[0].language, "vi")
+    }
+
+    func testCandidateMatchingNormalizesChineseScript() {
+        // Match Chinese by script, not by region alone.
+        let map = TokenIndexMap(text: "Hello 你好")
+        let detect: (String) -> DetectionResult = { word in
+            word == "Hello"
+                ? DetectionResult(language: "en", confidence: 0.9, isReliable: true)
+                : DetectionResult(language: "zh-Hans", confidence: 0.9, isReliable: true)
+        }
+        let traditionalOnly = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "en",
+            candidateLanguages: ["en", "zh-HK"],
+            detect: detect
+        )
+        let simplified = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "en",
+            candidateLanguages: ["en", "zh-CN"],
+            detect: detect
+        )
+        XCTAssertEqual(traditionalOnly.map(\.language), ["en"])
+        XCTAssertEqual(simplified.map(\.language), ["en", "zh-Hans"])
+    }
+
+    // Fake detector for candidate-set tests.
+    private func candidateFakeDetect(_ word: String) -> DetectionResult {
+        if word == "Bonjour" || word == "monde" {
+            return DetectionResult(language: "fr", confidence: 0.9, isReliable: true)
+        }
+        return DetectionResult(language: "en", confidence: 0.9, isReliable: true)
+    }
+
     func testRealDetectorSplitsEnglishAndVietnamese() {
         // Every Vietnamese word here carries a distinctive
         // diacritic (ế ớ ộ ệ ấ ẹ), so the real recognizer should
