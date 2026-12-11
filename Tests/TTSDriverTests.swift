@@ -82,6 +82,27 @@ final class TTSDriverTests: XCTestCase {
         XCTAssertEqual((mixed.text as NSString).substring(with: segments[1].range), "Xin chào thế giới, đây là một bài kiểm thử.")
     }
 
+    func testCandidateLanguagesGateDriverSegments() {
+        // Keep one voice when Vietnamese is outside the candidates.
+        let mixed = TokenIndexMap(text: "Hello world. Xin chào thế giới.", wpm: 500, chunkSize: 6)
+        let gated = TTSDriver(
+            coordinator: coordinator,
+            map: mixed,
+            language: "en",
+            detect: fakeDetect,
+            candidateLanguages: ["en"]
+        )
+        let allowed = TTSDriver(
+            coordinator: coordinator,
+            map: mixed,
+            language: "en",
+            detect: fakeDetect,
+            candidateLanguages: ["en", "vi"]
+        )
+        XCTAssertEqual(gated.languageSegments(from: 0).map(\.language), ["en"])
+        XCTAssertEqual(allowed.languageSegments(from: 0).map(\.language), ["en", "vi"])
+    }
+
     // MARK: - Play / pause / stop (fake speech)
 
     func testPlaySpeaksFromCursorAndAdvances() async {

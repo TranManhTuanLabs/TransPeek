@@ -25,6 +25,8 @@ final class TTSDriver: WordPlayerDriver {
     private let language: String
     private let speak: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool
     private let detect: (String) -> DetectionResult
+    // Candidate languages allowed to switch the voice.
+    private let candidateLanguages: Set<String>?
     private var task: Task<Void, Never>?
 
     init(
@@ -32,7 +34,8 @@ final class TTSDriver: WordPlayerDriver {
         map: TokenIndexMap,
         language: String,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
-        detect: ((String) -> DetectionResult)? = nil
+        detect: ((String) -> DetectionResult)? = nil,
+        candidateLanguages: Set<String>? = nil
     ) {
         self.coordinator = coordinator
         self.map = map
@@ -43,6 +46,7 @@ final class TTSDriver: WordPlayerDriver {
         }
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
+        self.candidateLanguages = candidateLanguages
     }
 
     /// Start speaking from `tokenIndex`. Stops any in-flight speech
@@ -115,7 +119,16 @@ final class TTSDriver: WordPlayerDriver {
     func languageSegments(from tokenIndex: Int) -> [LanguageSegmenter.Segment] {
         guard !map.tokens.isEmpty else { return [] }
         let clamped = min(max(tokenIndex, 0), map.tokens.count - 1)
-        return LanguageSegmenter.segments(for: map, from: clamped, fallbackLanguage: language, detect: detect)
+        // Build the hybrid candidate set at read time.
+        let candidates = candidateLanguages
+            ?? ListeningLanguages.current(fallbackLanguage: language)
+        return LanguageSegmenter.segments(
+            for: map,
+            from: clamped,
+            fallbackLanguage: language,
+            candidateLanguages: candidates,
+            detect: detect
+        )
     }
 
     /// Token index for a range the voice reported (in segment

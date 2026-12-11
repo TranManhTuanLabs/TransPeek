@@ -40,6 +40,8 @@ final class SpeechPlayer {
     /// The per-word language detector (default: the real one). Tests
     /// inject a fake so the segmenter is deterministic.
     private let detect: (String) -> DetectionResult
+    // Candidate languages allowed to switch the voice.
+    @ObservationIgnored private let candidateLanguages: Set<String>?
 
     /// Current state. Observers (icon glyph, panel button) read this to
     /// show play / pause / resume. Set only through play/pause/resume/
@@ -91,7 +93,8 @@ final class SpeechPlayer {
     init(
         ttsCoordinator: TTSCoordinator,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
-        detect: ((String) -> DetectionResult)? = nil
+        detect: ((String) -> DetectionResult)? = nil,
+        candidateLanguages: Set<String>? = nil
     ) {
         self.ttsCoordinator = ttsCoordinator
         // Default: the real coordinator. Tests inject a fake.
@@ -100,6 +103,7 @@ final class SpeechPlayer {
         }
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
+        self.candidateLanguages = candidateLanguages
     }
 
     /// Whether a session is live (playing OR paused) — the speaker icon
@@ -196,7 +200,15 @@ final class SpeechPlayer {
         // reads. Single-language text yields exactly one segment, so
         // it behaves as before.
         let map = TokenIndexMap(text: tail)
-        let langSegments = LanguageSegmenter.segments(for: map, fallbackLanguage: language, detect: detect)
+        // Build the hybrid candidate set at read time.
+        let candidates = candidateLanguages
+            ?? ListeningLanguages.current(fallbackLanguage: language)
+        let langSegments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: language,
+            candidateLanguages: candidates,
+            detect: detect
+        )
         let speechSegments = langSegments.map { segment in
             TTSSpeechSegment(
                 text: (tail as NSString).substring(with: segment.range),
