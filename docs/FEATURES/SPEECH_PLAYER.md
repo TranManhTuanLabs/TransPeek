@@ -43,7 +43,52 @@ Chỉ có 1 `ttsCoordinator` chung + 1 `AVSpeechSynthesizer` duy nhất nên kh�
 - **Read đang phát → bấm loa nghe (icon float / alternative icon)**: Read DỪNG ở chỗ đang đọc (giữ nguyên vị trí slide/dòng), từ được nghe; bấm Play/Space thì Read đọc tiếp từ chỗ dừng. (Đã kiểm chứng code 27/11: `ContinuousSpeakController.start()` → `stop()` → `ttsCoordinator.stop()` → `synthesizer.stopSpeaking(at: .immediate)`; Read đi vào nhánh dừng, `isPlaying = false`.)
 - **Click-to-listen đang phát → bấm Play / bật loa trong Read**: phiên click-to-listen BỊ DỪNG trước, rồi Read mới đọc. (Đã kiểm chứng code 27/11: `toggleTTS()` đã dừng trước qua `pause()`; nhưng `startTTSPlaybackTask()` gọi `speakContinuous` trực tiếp không `stop()` trước nên xếp hàng + nguy cơ bug delegate — Read tưởng đã đọc xong sớm, `SpeechPlayer` kẹt ở `.playing`, indicator có thể kẹt hiện. **SỬA: Read gọi `ttsCoordinator.stop()` trước khi bắt đầu `speakContinuous`.**)
 
-## 2. Đọc nhanh (RSVP) — đã chốt luồng vào 17/11, CHƯA LÀM
+## 2. Auto-play source / translation — accessibility spec (Manh 2026-12-12, not implemented on Mac yet)
+
+Windows already has two independent toggles in Settings -> TTS Speech -> Preferences: **Auto-play source text** and **Auto-play translation result**. Mac should keep the same capability as an opt-in accessibility and hands-free feature. It mainly helps blind and low-vision users, language learners, and anyone who wants to hear the result without finding and pressing a speaker button. It is not a hearing-impairment feature by itself; captions/highlighting remain the visual support path.
+
+### Settings and placement
+
+- Two independent toggles, both **off by default** so speech never starts unexpectedly:
+  - **Auto-play source text** — speak the input/source text after a translation result arrives.
+  - **Auto-play translation result** — speak the translated output after a translation result arrives.
+- Keep the two toggles together as one **Auto-play** group. First Mac placement: Settings -> Audio/TTS Preferences, near speech rate and voice choices.
+- Later, if TransPeek gains enough accessibility controls, move the whole Auto-play group into an Accessibility section or tab. Do not create a new tab for only these two toggles, and do not split source/output into different places.
+- Each toggle needs a short description under it, not only a label, so users understand that speech starts automatically when a result arrives.
+
+### Trigger and order
+
+- Trigger once when a new translation result is shown. Do not speak on every keystroke, hover, panel resize, provider-card expand/collapse, or unchanged result refresh.
+- If both toggles are on: speak source first, then speak translation only after the source finishes.
+- If only translation is on: speak translation directly.
+- If only source is on: speak source only.
+- Empty, whitespace-only, loading, and error results do not speak. If one side is empty, skip that side and continue with the other enabled side.
+- A new result cancels any pending auto-play chain from the previous result before starting the new chain.
+
+### Voice and language
+
+- Source uses the detected source language, or the explicitly chosen source language when detection is not available.
+- Translation uses the target language.
+- Mixed-language source or translation text uses the same auto-switch candidate set as Reader and on-page listening; do not add a separate language detector for auto-play.
+- Use the existing per-language voice, accent, and speech-rate settings. Auto-play must not introduce a second voice configuration.
+
+### Interruption and privacy rules
+
+- One voice at a time. Auto-play replaces click-to-listen/Read speech, and starting Read or click-to-listen cancels auto-play and its pending translation step.
+- Pressing a panel speaker manually cancels the pending auto-play chain. Pressing the speaker for the side currently auto-playing stops it; pressing the other speaker stops the current side and plays that side manually without chaining.
+- Closing the panel stops auto-play and cancels the pending step, so speech does not continue unexpectedly after the user dismisses the result.
+- Because auto-play can speak private text aloud, it stays opt-in, defaults off, and should not be enabled by onboarding or migration without explicit user action.
+
+### Acceptance checks for implementation
+
+- Four toggle combinations: off/off, source only, translation only, both on.
+- Both on proves source finishes before translation starts, with no overlap.
+- New result during source speech cancels the old pending translation.
+- Manual speaker, panel close, Read start, and click-to-listen each cancel the pending chain.
+- Empty/error result stays silent; unchanged result refresh does not repeat speech.
+- Mixed-language text switches voices through the candidate set; outside-candidate text keeps the fallback/previous voice.
+
+## 3. Đọc nhanh (RSVP) — đã chốt luồng vào 17/11, CHƯA LÀM
 
 - (1) Option-click (Mac) / Alt-click (Windows) → RSVP thẳng.
 - (2) Chuột phải icon → menu "Đọc nhanh".

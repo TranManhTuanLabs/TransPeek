@@ -3,6 +3,11 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-12
+
+- Hybrid auto-switch candidate set on branch `feature/autoswitch-candidate-set`: installed-voice candidate builder, segmenter switching gate, Reader + on-page wiring, tests, and research notes. Waiting for final CI + Manh live test before merge.
+- Spec: Auto-play source / translation accessibility toggles recorded in `docs/FEATURES/SPEECH_PLAYER.md` §2 (not implemented on Mac yet).
+
 ## 2026-11-23
 
 - 13:51 — Manh chốt: MỞ swipe ngang ở cửa sổ Nghỉ (panel vẫn khoá — không có tab nên không trùng); gộp theo vào phiên tiếp theo (lẻ gộp món 3/3). Ghi doc `FEATURES/FAST_READ.md` §2 + §10 (đợt docs này).

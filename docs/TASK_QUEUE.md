@@ -2,11 +2,11 @@
 
 > Trạng thái: **bản nháp** — việc đang làm / chờ. Cập nhật dần khi xong hoặc có việc mới.
 > Ghi rõ session + repo cho mọi mục nợ (quy tắc 17/11: tránh áp nhầm sang repo khác).
-> Cập nhật lần cuối: **2026-12-09** (dọn các mục CI341 cũ — xem ĐÃ ĐÓNG; các mục còn lại giữ nguyên).
+> Cập nhật lần cuối: **2026-12-12** (hybrid auto-switch candidate set + Auto-play spec).
 
 ## ĐANG LÀM
 
-- (trống — các mục CI341 cũ đã đóng 09/12/2026; việc đang làm hiện tại xem chat mac + `MASTER_PLAN.md` §4).
+- [ ] **Hybrid auto-switch candidate set** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — candidate builder + segmenter gate + Reader/on-page wiring pushed in small commits; waiting for final CI and Manh live test before merge. Listening-languages limit/disable UI and the short-word bug remain separate follow-ups.
 
 ## CHỜ MANH
 
@@ -15,6 +15,7 @@
 
 ## NỢ / LÀM SAU
 
+- [ ] **Auto-play source / translation** (mac — TransPeek, spec only, Manh 2026-12-12) — port the Windows two-toggle behavior as an opt-in accessibility/hands-free feature; keep both toggles together in Audio/TTS Preferences first, move the group to an Accessibility section/tab later only if enough accessibility controls exist. Spec: `docs/FEATURES/SPEECH_PLAYER.md` §2.
 - [ ] **2 lỗi CI341 (ghi 22/11 — trạng thái chưa rõ, KIỂM TRA LẠI code hiện tại trước khi làm, đừng làm theo mô tả cũ)** (mac — TransPeek): (1) Style 1 Full — bấm/bôi đen chữ context thì thành ô scroll (cần component `NonScrollingSelectableText` tự chế); (2) Style 2 — vuốt lên thành cuộn thay vì chỉnh font. Đã trình khung, chờ anh bấm Ok (từ 22/11, chưa rõ đã duyệt/sửa hay chưa).
 - [ ] **Timer fallback for highlight (mac — TransPeek, Manh 2026-12-04, do AFTER release v0.1.17 — present a frame before building)** — learn the Windows two-layer design as a FALLBACK, not a replacement: keep voice-callback highlight as the primary (word-accurate); add a timer fallback layer that highlights when no word callback arrives for a while, re-syncing to the absolute position when callbacks return; choose the driver DYNAMICALLY mid-read instead of once at the start. Apply the pointer-merge rules (timer is the only continuous writer, snap FORWARD only, never past the current segment boundary, all updates on one thread, pause freezes the pointer, stop increments the epoch). Manh's 3 optimization criteria are the acceptance criteria. Details: `docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md` §7 (Timer fallback).
 - [ ] **Component chung cho phím/focus của read** (mac — TransPeek, làm SAU khi release v0.1.11 xong, Manh 03:04) — 1 component chung cả Full + Lite, quy tắc "read phát → mặt read thành cửa sổ chính + lấy focus ngay → Space ăn ngay". Đã ghi doc `FAST_READ.md` §11.
