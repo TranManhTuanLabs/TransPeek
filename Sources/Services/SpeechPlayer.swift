@@ -209,20 +209,6 @@ final class SpeechPlayer {
             candidateLanguages: candidates,
             detect: detect
         )
-        // Log auto-switch segments for diagnosis.
-        DiagnosticsLog.logAutoSwitch(
-            source: "on-page",
-            fallbackLanguage: language,
-            candidates: candidates,
-            segments: langSegments.map { segment in
-                (
-                    language: segment.language,
-                    firstTokenIndex: segment.firstTokenIndex,
-                    lastTokenIndex: segment.lastTokenIndex,
-                    text: (tail as NSString).substring(with: segment.range)
-                )
-            }
-        )
         let speechSegments = langSegments.map { segment in
             TTSSpeechSegment(
                 text: (tail as NSString).substring(with: segment.range),
@@ -231,6 +217,23 @@ final class SpeechPlayer {
             )
         }
         let bases = langSegments.map { $0.range.location }
+        // Log auto-switch segments and rates for diagnosis.
+        DiagnosticsLog.logAutoSwitch(
+            source: "on-page",
+            fallbackLanguage: language,
+            candidates: candidates,
+            coreCandidates: ListeningLanguages.currentCore(fallbackLanguage: language)
+                .intersection(candidates),
+            segments: zip(langSegments, speechSegments).map { segment, speech in
+                (
+                    language: segment.language,
+                    firstTokenIndex: segment.firstTokenIndex,
+                    lastTokenIndex: segment.lastTokenIndex,
+                    rate: Double(speech.rate),
+                    text: speech.text
+                )
+            }
+        )
         playTask = Task { [weak self] in
             guard let self else { return }
             // No segments (empty tail) — nothing to speak; the unit

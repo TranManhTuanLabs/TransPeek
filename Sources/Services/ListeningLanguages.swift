@@ -69,6 +69,33 @@ enum ListeningLanguages {
         return candidates
     }
 
+    // Build the core candidate tier without installed-voice extras.
+    static func coreSet(
+        systemLanguage: String?,
+        sourceLanguage: String?,
+        targetLanguage: String?,
+        fallbackLanguage: String?
+    ) -> Set<String> {
+        candidateSet(
+            voiceLanguages: [],
+            systemLanguage: systemLanguage,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            fallbackLanguage: fallbackLanguage
+        )
+    }
+
+    // Build the current core tier from settings.
+    static func currentCore(fallbackLanguage: String) -> Set<String> {
+        coreSet(
+            systemLanguage: Locale.current.language.languageCode?.identifier
+                ?? Locale.preferredLanguages.first,
+            sourceLanguage: Defaults[.sourceLanguage],
+            targetLanguage: Defaults[.targetLanguage],
+            fallbackLanguage: fallbackLanguage
+        )
+    }
+
     // Build the current candidate set from settings and system voices.
     static func current(fallbackLanguage: String) -> Set<String> {
         candidateSet(

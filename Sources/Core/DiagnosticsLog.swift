@@ -52,20 +52,52 @@ enum DiagnosticsLog {
     }
 
 
+    /// Current reading session id shared by highlight/auto-switch.
+    private static var currentReadingSessionID: Int?
+    /// Session id waiting for its auto-switch line.
+    private static var pendingAutoSwitchSessionID: Int?
+    /// Next reading session id.
+    private static var nextReadingSessionID = 1
+
+    /// Begin one reading session for log correlation.
+    @discardableResult
+    static func beginReadingSession() -> Int {
+        let id = nextReadingSessionID
+        nextReadingSessionID += 1
+        currentReadingSessionID = id
+        pendingAutoSwitchSessionID = id
+        return id
+    }
+
+    /// Claim the session id for one auto-switch line.
+    private static func claimAutoSwitchSessionID() -> Int {
+        if let pendingAutoSwitchSessionID {
+            self.pendingAutoSwitchSessionID = nil
+            return pendingAutoSwitchSessionID
+        }
+        let id = beginReadingSession()
+        pendingAutoSwitchSessionID = nil
+        return id
+    }
+
     /// Log one auto-switch decision (Manh 2026-12-12).
     static func logAutoSwitch(
         source: String,
         fallbackLanguage: String,
         candidates: Set<String>,
-        segments: [(language: String, firstTokenIndex: Int, lastTokenIndex: Int, text: String)]
+        coreCandidates: Set<String>,
+        segments: [(language: String, firstTokenIndex: Int, lastTokenIndex: Int, rate: Double, text: String)]
     ) {
         guard isEnabled else { return }
+        let sessionID = claimAutoSwitchSessionID()
         let candidateList = candidates.sorted().joined(separator: ",")
+        let coreList = coreCandidates.sorted().joined(separator: ",")
+        let extraList = candidates.subtracting(coreCandidates).sorted().joined(separator: ",")
         let segmentList = segments.map { segment in
-            "\(segment.language)[\(segment.firstTokenIndex)-\(segment.lastTokenIndex)]:\"\(preview(segment.text))\""
+            "\(segment.language)[\(segment.firstTokenIndex)-\(segment.lastTokenIndex)]@\(String(format: "%.2f", segment.rate))x:\"\(preview(segment.text))\""
         }.joined(separator: " | ")
         appendBlock(
-            "[AutoSwitch] source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) segments: \(segmentList)",
+            "[AutoSwitch] session=\(sessionID) source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) core=\(coreList) extra=\(extraList.isEmpty ? "none" : extraList) segments: \(segmentList)",
             to: readingLogURL
         )
     }
@@ -81,7 +113,7 @@ enum DiagnosticsLog {
     ) {
         guard isEnabled else { return }
         var lines = [
-            "[Highlight] session source=\(source) layers=\(layers) blockFrame=\(frameText(blockFrame)) block=\"\(preview(blockText))\""
+            "[Highlight] session=\(currentReadingSessionID ?? 0) source=\(source) layers=\(layers) blockFrame=\(frameText(blockFrame)) block=\"\(preview(blockText))\""
         ]
         for (index, sentence) in sentences.enumerated() {
             lines.append("[Highlight] sentence \(index) range=\(rangeText(sentence.range)) text=\"\(preview(sentence.text))\"")
@@ -114,7 +146,31 @@ enum DiagnosticsLog {
         let sentence = sentenceIndex.map(String.init) ?? "none"
         let cluster = clusterIndex.map(String.init) ?? "none"
         appendLine(
-            "[Highlight] word=\"\(preview(word))\" wordRange=\(rangeText(wordRange)) wordFrame=\(frameText(wordFrame)) sentence=\(sentence) sentenceRange=\(rangeText(sentenceRange)) sentenceFrame=\(frameText(sentenceFrame)) sentenceText=\"\(preview(sentenceText ?? ""))\" cluster=\(cluster) clusterRange=\(rangeText(clusterRange)) clusterFrame=\(frameText(clusterFrame)) clusterText=\"\(preview(clusterText ?? ""))\" blockFrame=\(frameText(blockFrame))",
+            "[Highlight] transition session=\(currentReadingSessionID ?? 0) word=\"\(preview(word))\" wordRange=\(rangeText(wordRange)) wordFrame=\(frameText(wordFrame)) sentence=\(sentence) sentenceRange=\(rangeText(sentenceRange)) sentenceFrame=\(frameText(sentenceFrame)) sentenceText=\"\(preview(sentenceText ?? ""))\" cluster=\(cluster) clusterRange=\(rangeText(clusterRange)) clusterFrame=\(frameText(clusterFrame)) clusterText=\"\(preview(clusterText ?? ""))\" blockFrame=\(frameText(blockFrame))",
+            to: readingLogURL
+        )
+    }
+
+    /// Log one spoken-word highlight callback.
+    static func logHighlightWord(
+        word: String,
+        wordRange: NSRange,
+        wordFrame: CGRect?,
+        sentenceIndex: Int?,
+        clusterIndex: Int?
+    ) {
+        guard isEnabled else { return }
+        appendLine(
+            "[Highlight] word session=\(currentReadingSessionID ?? 0) text=\"\(preview(word))\" range=\(rangeText(wordRange)) frame=\(frameText(wordFrame)) sentence=\(sentenceIndex.map(String.init) ?? "none") cluster=\(clusterIndex.map(String.init) ?? "none")",
+            to: readingLogURL
+        )
+    }
+
+    /// Log one highlight visibility event.
+    static func logHighlightEvent(_ event: String) {
+        guard isEnabled else { return }
+        appendLine(
+            "[Highlight] event session=\(currentReadingSessionID ?? 0) \(event)",
             to: readingLogURL
         )
     }

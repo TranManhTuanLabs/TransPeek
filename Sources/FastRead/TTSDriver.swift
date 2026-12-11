@@ -27,6 +27,9 @@ final class TTSDriver: WordPlayerDriver {
     private let detect: (String) -> DetectionResult
     // Candidate languages allowed to switch the voice.
     private let candidateLanguages: Set<String>?
+    // Last candidate tiers used for segmenting, for diagnostics.
+    private var lastCandidates: Set<String> = []
+    private var lastCoreCandidates: Set<String> = []
     private var task: Task<Void, Never>?
 
     init(
@@ -55,6 +58,7 @@ final class TTSDriver: WordPlayerDriver {
         guard !map.tokens.isEmpty else { return }
         let clamped = min(max(tokenIndex, 0), map.tokens.count - 1)
         coordinator.stop()
+        DiagnosticsLog.beginReadingSession()
         // Split into language segments from the cursor, then speak
         // them all as one read.
         let langSegments = languageSegments(from: clamped)
@@ -66,6 +70,22 @@ final class TTSDriver: WordPlayerDriver {
             )
         }
         let bases = langSegments.map { $0.range.location }
+        // Log auto-switch segments and rates for diagnosis.
+        DiagnosticsLog.logAutoSwitch(
+            source: "reader",
+            fallbackLanguage: language,
+            candidates: lastCandidates,
+            coreCandidates: lastCoreCandidates,
+            segments: zip(langSegments, speechSegments).map { segment, speech in
+                (
+                    language: segment.language,
+                    firstTokenIndex: segment.firstTokenIndex,
+                    lastTokenIndex: segment.lastTokenIndex,
+                    rate: Double(speech.rate),
+                    text: speech.text
+                )
+            }
+        )
         guard !speechSegments.isEmpty else {
             isPlaying = false
             onFinished?()
@@ -122,26 +142,15 @@ final class TTSDriver: WordPlayerDriver {
         // Build the hybrid candidate set at read time.
         let candidates = candidateLanguages
             ?? ListeningLanguages.current(fallbackLanguage: language)
+        lastCandidates = candidates
+        lastCoreCandidates = ListeningLanguages.currentCore(fallbackLanguage: language)
+            .intersection(candidates)
         let segments = LanguageSegmenter.segments(
             for: map,
             from: clamped,
             fallbackLanguage: language,
             candidateLanguages: candidates,
             detect: detect
-        )
-        // Log auto-switch segments for diagnosis.
-        DiagnosticsLog.logAutoSwitch(
-            source: "reader",
-            fallbackLanguage: language,
-            candidates: candidates,
-            segments: segments.map { segment in
-                (
-                    language: segment.language,
-                    firstTokenIndex: segment.firstTokenIndex,
-                    lastTokenIndex: segment.lastTokenIndex,
-                    text: (map.text as NSString).substring(with: segment.range)
-                )
-            }
         )
         return segments
     }

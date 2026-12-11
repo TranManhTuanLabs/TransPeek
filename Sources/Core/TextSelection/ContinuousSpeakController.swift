@@ -168,6 +168,7 @@ final class ContinuousSpeakController {
         currentParagraphRange = nil
         currentParagraphFrame = nil
         isChaining = true
+        DiagnosticsLog.beginReadingSession()
         logHighlightSession(block: block, source: "on-page-block")
         indicator.show(at: indicatorFrame)
         overlay.show(block: block)
@@ -216,6 +217,7 @@ final class ContinuousSpeakController {
         // reports ranges in this substring, so remember where it
         // starts in the block to translate them back.
         playOffset = sentence.location
+        DiagnosticsLog.beginReadingSession()
         logHighlightSession(block: block, source: "on-page-from-sentence")
         indicator.show(at: indicatorFrame)
         overlay.show(block: block)
@@ -274,6 +276,7 @@ final class ContinuousSpeakController {
         currentParagraphRange = nil
         currentParagraphFrame = nil
         isChaining = false
+        DiagnosticsLog.beginReadingSession()
         indicator.show(at: indicatorFrame)
         player.play(text: text, language: AppDelegate.speakLanguage(for: text))
         // The new session is playing — the swap is over, so the hook
@@ -361,6 +364,7 @@ final class ContinuousSpeakController {
         currentSentenceFrame = nil
         currentParagraphRange = nil
         currentParagraphFrame = nil
+        DiagnosticsLog.beginReadingSession()
         logHighlightSession(block: next, source: "on-page-next-block")
         overlay.show(block: next)
         player.play(text: next.text, language: AppDelegate.speakLanguage(for: next.text))
@@ -480,6 +484,14 @@ final class ContinuousSpeakController {
             paragraphFrame = nil
         }
         let wordFrame = HoverBlockText.bounds(for: blockRange, in: block.element)
+        // Log every spoken-word callback for timing diagnosis.
+        DiagnosticsLog.logHighlightWord(
+            word: (block.text as NSString).substring(with: blockRange),
+            wordRange: blockRange,
+            wordFrame: wordFrame,
+            sentenceIndex: sentenceRanges.firstIndex(of: sentenceRange),
+            clusterIndex: currentParagraphRange.flatMap { paragraphRanges.firstIndex(of: $0) }
+        )
         // Log sentence/cluster transitions and drawable frames.
         if sentenceRange != previousSentenceRange || currentParagraphRange != previousParagraphRange {
             let nsText = block.text as NSString
