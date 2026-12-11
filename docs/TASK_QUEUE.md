@@ -2,11 +2,11 @@
 
 > Trạng thái: **bản nháp** — việc đang làm / chờ. Cập nhật dần khi xong hoặc có việc mới.
 > Ghi rõ session + repo cho mọi mục nợ (quy tắc 17/11: tránh áp nhầm sang repo khác).
-> Cập nhật lần cuối: **2026-12-12** (hybrid auto-switch candidate set + Auto-play spec).
+> Cập nhật lần cuối: **2026-12-12** (hybrid auto-switch candidate set + diagnostics logs + Auto-play spec).
 
 ## ĐANG LÀM
 
-- [ ] **Hybrid auto-switch candidate set** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — candidate builder + segmenter gate + Reader/on-page wiring pushed in small commits; waiting for final CI and Manh live test before merge. Manh approved the experimental sequence-scored direction on 2026-12-12: Windows trials it first, Mac ports the proven rules after live logs. Listening-languages limit/disable UI remains a separate follow-up.
+- [ ] **Hybrid auto-switch candidate set** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — candidate builder + segmenter gate + Reader/on-page wiring + `highlight.log`/`autoswitch.log` diagnostics pushed in small commits; waiting for final CI and Manh live test before merge. Manh approved the experimental sequence-scored direction on 2026-12-12: Windows trials it first, Mac ports the proven rules after live logs. Listening-languages limit/disable UI remains a separate follow-up.
 
 ## CHỜ MANH
 
