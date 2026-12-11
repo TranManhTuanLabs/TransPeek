@@ -6,7 +6,7 @@
 
 ## ĐANG LÀM
 
-- [ ] **Hybrid auto-switch candidate set** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — candidate builder + segmenter gate + Reader/on-page wiring + `highlight.log`/`autoswitch.log` diagnostics pushed in small commits; waiting for final CI and Manh live test before merge. Manh approved the experimental sequence-scored direction on 2026-12-12: Windows trials it first, Mac ports the proven rules after live logs. Listening-languages limit/disable UI remains a separate follow-up.
+- [ ] **Hybrid auto-switch candidate set** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — candidate builder + segmenter gate + Reader/on-page wiring + combined `reading.log` diagnostics pushed in small commits; waiting for final CI and Manh live test before merge. Manh approved the experimental sequence-scored direction on 2026-12-12: Windows trials it first, Mac ports the proven rules after live logs. Listening-languages limit/disable UI remains a separate follow-up.
 
 ## CHỜ MANH
 

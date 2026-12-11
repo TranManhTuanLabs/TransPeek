@@ -6,7 +6,7 @@
 ## 2026-12-12
 
 - Hybrid auto-switch candidate set on branch `feature/autoswitch-candidate-set`: installed-voice candidate builder, segmenter switching gate, Reader + on-page wiring, tests, and research notes. Waiting for final CI + Manh live test before merge.
-- Diagnostics: added `highlight.log` (sentence/cluster/block structure, transitions, frames) and `autoswitch.log` (fallback, candidates, chosen voice segments), each with its own Diagnose menu Open item; both write only while diagnostics recording is on and include the app version/build header.
+- Diagnostics: added one combined `reading.log` timeline for highlight (sentence/cluster/block structure, transitions, frames) and auto-switch (fallback, candidates, chosen voice segments), with a Diagnose menu Open item; it writes only while diagnostics recording is on and includes the app version/build header.
 - Spec: Auto-play source / translation accessibility toggles recorded in `docs/FEATURES/SPEECH_PLAYER.md` §2 (not implemented on Mac yet).
 
 ## 2026-11-23

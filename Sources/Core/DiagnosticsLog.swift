@@ -10,18 +10,16 @@ import Foundation
 /// One file per incident type (like the Windows tray Diagnose menu,
 /// where each incident has its own log file and its own menu items):
 /// CPU & memory goes to `cpu.log`, read finishes go to `read.log`,
-/// on-page highlight structure goes to `highlight.log`, and voice
-/// auto-switch segments go to `autoswitch.log`.
+/// on-page highlight + voice auto-switch share `reading.log` so
+/// their events stay on one timeline for diagnosis.
 @MainActor
 enum DiagnosticsLog {
     /// CPU & memory log file: `~/Library/Application Support/TransPeek/cpu.log`.
     static let cpuLogFileName = "cpu.log"
     /// Read-finish log file: `~/Library/Application Support/TransPeek/read.log`.
     static let readLogFileName = "read.log"
-    /// Highlight log file: sentence/cluster/block structure + frames.
-    static let highlightLogFileName = "highlight.log"
-    /// Auto-switch log file: candidates + chosen voice segments.
-    static let autoSwitchLogFileName = "autoswitch.log"
+    /// Reading log file: highlight + auto-switch on one timeline.
+    static let readingLogFileName = "reading.log"
 
     /// Whether recording is on (persisted; default OFF).
     static var isEnabled: Bool {
@@ -68,7 +66,7 @@ enum DiagnosticsLog {
         }.joined(separator: " | ")
         appendBlock(
             "[AutoSwitch] source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) segments: \(segmentList)",
-            to: autoSwitchLogURL
+            to: readingLogURL
         )
     }
 
@@ -94,7 +92,7 @@ enum DiagnosticsLog {
         if clusters.isEmpty {
             lines.append("[Highlight] cluster none (single paragraph/block)")
         }
-        appendBlock(lines.joined(separator: "\n"), to: highlightLogURL)
+        appendBlock(lines.joined(separator: "\n"), to: readingLogURL)
     }
 
     /// Log highlight transition and drawable frames (Manh 2026-12-12).
@@ -117,7 +115,7 @@ enum DiagnosticsLog {
         let cluster = clusterIndex.map(String.init) ?? "none"
         appendLine(
             "[Highlight] word=\"\(preview(word))\" wordRange=\(rangeText(wordRange)) wordFrame=\(frameText(wordFrame)) sentence=\(sentence) sentenceRange=\(rangeText(sentenceRange)) sentenceFrame=\(frameText(sentenceFrame)) sentenceText=\"\(preview(sentenceText ?? ""))\" cluster=\(cluster) clusterRange=\(rangeText(clusterRange)) clusterFrame=\(frameText(clusterFrame)) clusterText=\"\(preview(clusterText ?? ""))\" blockFrame=\(frameText(blockFrame))",
-            to: highlightLogURL
+            to: readingLogURL
         )
     }
 
@@ -133,14 +131,9 @@ enum DiagnosticsLog {
         openLogFile(readLogURL)
     }
 
-    /// Open the highlight log file.
-    static func openHighlightLog() {
-        openLogFile(highlightLogURL)
-    }
-
-    /// Open the auto-switch log file.
-    static func openAutoSwitchLog() {
-        openLogFile(autoSwitchLogURL)
+    /// Open the combined highlight + auto-switch log file.
+    static func openReadingLog() {
+        openLogFile(readingLogURL)
     }
 
     // MARK: - Private
@@ -158,14 +151,9 @@ enum DiagnosticsLog {
         supportDirectory.appendingPathComponent(readLogFileName)
     }
 
-    /// The highlight log file URL.
-    private static var highlightLogURL: URL {
-        supportDirectory.appendingPathComponent(highlightLogFileName)
-    }
-
-    /// The auto-switch log file URL.
-    private static var autoSwitchLogURL: URL {
-        supportDirectory.appendingPathComponent(autoSwitchLogFileName)
+    /// The combined reading log file URL.
+    private static var readingLogURL: URL {
+        supportDirectory.appendingPathComponent(readingLogFileName)
     }
 
     /// `Application Support/TransPeek/` (the app's support directory).
@@ -329,10 +317,10 @@ enum DiagnosticsLog {
         }
     }
 
-    /// Timestamp for a log line (`2026-12-03 02:30:00`).
+    /// Timestamp for a log line, with milliseconds for timeline work.
     private static func timestamp() -> String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
         return formatter.string(from: Date())
     }
 }
