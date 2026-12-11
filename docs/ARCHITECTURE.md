@@ -1,6 +1,7 @@
 # Architecture (bản nháp)
 
 > Trạng thái: **bản nháp** — kiến trúc tổng, cập nhật dần. Spec chi tiết: `SPEC-v0.1.md`.
+> Quyết định đã chốt + lý do (gồm vì sao không dùng Rust): `DECISIONS.md`.
 
 ## 1. Stack
 
@@ -23,6 +24,8 @@ docs/
   FEATURES/       # mô tả từng tính năng
   UI/UX_DESIGN/   # spec UX (panel CHƯA VIẾT — chưa chốt size)
   ARCHITECTURE.md # doc này
+  DECISIONS.md    # quyết định đã chốt + lý do
+  TROUBLESHOOTING.md # bài học bug khó
   MASTER_PLAN.md  # lộ trình
   STRUCTURE_MAP.md# bản đồ repo + docs
   TASK_QUEUE.md   # việc đang làm / chờ
@@ -101,6 +104,8 @@ docs/
 ## Liên kết
 
 - [SPEC v0.1](SPEC-v0.1.md)
+- [Quyết định đã chốt](DECISIONS.md)
+- [Bài học bug khó](TROUBLESHOOTING.md)
 - [Lộ trình](MASTER_PLAN.md)
 - [Bản đồ docs](STRUCTURE_MAP.md)
 - [Bối cảnh AI](AI_CONTEXT.md)

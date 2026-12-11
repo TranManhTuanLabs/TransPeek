@@ -23,44 +23,25 @@
 - Every code push builds the app (the old `[build-app]` gate was removed 2026-11-18).
 - UI language is English first; Vietnamese comes later, when the app is finished.
 
-## 3. Big decisions already made (details: `SPEC-v0.1.md`)
+## 3. Big decisions already made (full log with reasons: `DECISIONS.md`)
 
-- **Translate:** Google Translate, 249 languages; flip target by the user's favorite
-  (do NOT hardcode the ENG–VIE pair).
-- **OCR:** mac Vision is primary; Tesseract fallback **shipped** (M3, PR #10, 2026-11-21,
-  Apple Silicon only, 34 recognition languages).
-- **TTS:** M2 **shipped** (PR #9, 2026-11-21): system voices, Read speaker, speaker law,
-  word-sync (temporarily free behind `ProGate.wordSyncEnabled`). M4 ElevenLabs + VieNeu
-  (cloud TTS, BYOK) not started. Do NOT use Edge TTS. Fast Read / RSVP: **shipped**
-  (Style 1 Focus + Style 2 Basic, Full window + Lite panel + rest window, one `WordPlayer`
-  engine); Model A was the practical direction, Model B was NOT built.
-- **Panel:** design locked mac + Windows 16/11 (default open size, minimum, output cap
-  260pt, auto-fit, snap-back); panel UX doc is written
-  (`docs/UI/UX_DESIGN/FLOAT_POPUP_PANEL_UX.md`).
-- **No Rust rewrite, no Rust core (Manh, 2026-12-12):** TransPeek stays
-  Swift on macOS and C# + WinUI 3 on Windows. The two strongest reasons:
-  (1) the bridge libraries Rust would need for the OS APIs this app lives
-  on (macOS Accessibility, Vision OCR, AVSpeechSynthesizer; Windows UI
-  Automation, Windows.Media.Ocr, SpeechSynthesis) are incomplete, stale,
-  or unmaintained — when Apple or Microsoft updates an API, the bridge
-  breaks with it, and this app would own the repair; (2) Swift calling
-  Apple APIs and C# calling Microsoft APIs is the official path, with
-  full documentation and errors that are easy to look up, while routing
-  through Rust only adds a fragile layer in the middle. Even a hybrid
-  Rust core (pure logic only, native UI + OS calls) still adds an FFI
-  bridge to maintain, and the heavy part of TransPeek is OS integration,
-  not shared computation — so the benefit does not outweigh the risk.
-  Revisit only if the shared pure logic grows large and the two native
-  implementations start diverging badly. Same reasoning already rejected
-  Tauri on Windows (2026-11-07).
-- **Release:** dispatch-only release workflow (Direction B: ship exactly the Tests-green
-  build for that commit); Apple Developer Program $99/year deferred; notarize kept as a
-  backup.
-- **CI:** every code push builds + pre-release; docs-only changes do not trigger CI.
+- Translation/lookup first, TTS is the other main feature; hover →
+  translate, click → listen. Google Translate 249 languages, Vision
+  OCR primary with Tesseract fallback, system-voice TTS with
+  word-sync, Fast Read shipped (Style 1 Focus + Style 2 Basic, one
+  `WordPlayer` engine), panel design locked across mac + Windows.
+- **No Rust rewrite, no Rust core (2026-12-12)** — Swift on macOS,
+  C# + WinUI 3 on Windows; reasons in `DECISIONS.md`.
+- Release is dispatch-only (Direction B); every code push builds the
+  app, docs-only changes do not trigger CI.
+- When a new decision is locked, record it in `DECISIONS.md` in the
+  same round; hard-bug lessons go to `TROUBLESHOOTING.md`, not into
+  `CHANGELOG.md` or `TASK_QUEUE.md`.
 
 ## 4. Key files
 
 - Spec: `docs/SPEC-v0.1.md`.
+- Decisions with reasons: `docs/DECISIONS.md`. Hard-bug lessons: `docs/TROUBLESHOOTING.md`.
 - CI: `.github/workflows/test.yml` (tests + pre-release), `.github/workflows/release.yml`.
 - CI setup: `docs/GIT-CI-BUILD-SETUP.md`.
 - Panel UX: `docs/UI/UX_DESIGN/FLOAT_POPUP_PANEL_UX.md`.

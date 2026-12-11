@@ -21,6 +21,8 @@
 | `docs/SELF-SIGNED-CERTIFICATE-GUIDE.md` | Cert tự ký | Đang dùng |
 | `docs/APP-SIGN-KEY-PERMISSIONS.md` | Quyền ký app | Đang dùng |
 | `docs/ARCHITECTURE.md` | Kiến trúc tổng | Bản nháp |
+| `docs/DECISIONS.md` | Quyết định đã chốt + lý do | Đang dùng |
+| `docs/TROUBLESHOOTING.md` | Bài học bug khó | Đang dùng |
 | `docs/MASTER_PLAN.md` | Lộ trình | Bản nháp |
 | `docs/STRUCTURE_MAP.md` | Doc này | Bản nháp |
 | `docs/TASK_QUEUE.md` | Việc đang làm / chờ | Bản nháp |
@@ -74,6 +76,8 @@ docs/
 │   ├── avspeechsynthesizer-voice-switch/  # TTS: đổi giọng giữa chừng có bị giật không
 │   └── transpeek-windows-packaging-signing/  # đóng gói/ký/Store (Windows-specific)
 ├── ARCHITECTURE.md               # kiến trúc tổng
+├── DECISIONS.md                  # quyết định đã chốt + lý do
+├── TROUBLESHOOTING.md            # bài học bug khó
 ├── MASTER_PLAN.md                # lộ trình
 ├── STRUCTURE_MAP.md              # doc này (bản đồ + cây docs)
 ├── TASK_QUEUE.md                 # việc đang làm / chờ
@@ -99,13 +103,15 @@ docs/
 
 ## 4. Quy ước
 
-- Doc trong `docs/` viết tiếng Việt (trừ các doc cũ viết tiếng Anh từ đầu — giữ nguyên).
+- Doc trong `docs/` viết tiếng Anh (Manh 03/12/2026); chỉ viết/dịch tiếng Việt khi Manh bảo rõ. Doc cũ tiếng Việt giữ nguyên, cập nhật dần.
 - Panel UX mac chưa viết vì chưa chốt size; khi chốt thì viết đầy đủ như bản Windows
   (`TranManhTuanLabs/TransPeek-Windows`, `docs/UI/UX_DESIGN/FLOAT_POPUP_PANEL_UX.md`).
 
 ## Liên kết
 
 - [Quy tắc làm việc](AGENTS.md)
+- [Quyết định đã chốt](DECISIONS.md)
+- [Bài học bug khó](TROUBLESHOOTING.md)
 - [Bối cảnh AI](AI_CONTEXT.md)
 - [Trạng thái dự án](PROJECT_STATE.md)
 - [Log thay đổi theo ngày](CHANGELOG.md)
