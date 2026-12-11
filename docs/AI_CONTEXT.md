@@ -2,7 +2,7 @@
 
 > Context for an AI working in this repo. Working rules: `AGENTS.md`.
 > Current state: `PROJECT_STATE.md`. Docs map: `STRUCTURE_MAP.md`.
-> Last updated: **2026-12-09** (was stale at v0.1.3 — see §6).
+> Last updated: **2026-12-12** (was stale at v0.1.3 — see §6).
 
 ## 1. What the app is
 
@@ -37,6 +37,22 @@
 - **Panel:** design locked mac + Windows 16/11 (default open size, minimum, output cap
   260pt, auto-fit, snap-back); panel UX doc is written
   (`docs/UI/UX_DESIGN/FLOAT_POPUP_PANEL_UX.md`).
+- **No Rust rewrite, no Rust core (Manh, 2026-12-12):** TransPeek stays
+  Swift on macOS and C# + WinUI 3 on Windows. The two strongest reasons:
+  (1) the bridge libraries Rust would need for the OS APIs this app lives
+  on (macOS Accessibility, Vision OCR, AVSpeechSynthesizer; Windows UI
+  Automation, Windows.Media.Ocr, SpeechSynthesis) are incomplete, stale,
+  or unmaintained — when Apple or Microsoft updates an API, the bridge
+  breaks with it, and this app would own the repair; (2) Swift calling
+  Apple APIs and C# calling Microsoft APIs is the official path, with
+  full documentation and errors that are easy to look up, while routing
+  through Rust only adds a fragile layer in the middle. Even a hybrid
+  Rust core (pure logic only, native UI + OS calls) still adds an FFI
+  bridge to maintain, and the heavy part of TransPeek is OS integration,
+  not shared computation — so the benefit does not outweigh the risk.
+  Revisit only if the shared pure logic grows large and the two native
+  implementations start diverging badly. Same reasoning already rejected
+  Tauri on Windows (2026-11-07).
 - **Release:** dispatch-only release workflow (Direction B: ship exactly the Tests-green
   build for that commit); Apple Developer Program $99/year deferred; notarize kept as a
   backup.
