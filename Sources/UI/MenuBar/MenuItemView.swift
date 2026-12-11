@@ -178,7 +178,8 @@ struct MenuItemView: View {
         // Diagnose submenu (Manh 2026-12-03, learned from the
         // Windows tray Diagnose submenu): one log file per incident
         // type, each with its own Open item — CPU & memory goes to
-        // `cpu.log`, read finishes go to `read.log`.
+        // `cpu.log`, read finishes go to `read.log`, highlight goes
+        // to `highlight.log`, auto-switch goes to `autoswitch.log`.
         Menu {
             // Record toggle: a native Toggle in a menu draws as a
             // checkmark item. The menu closes after a tap (same as
@@ -197,6 +198,16 @@ struct MenuItemView: View {
                 DiagnosticsLog.openReadLog()
             } label: {
                 Label("Open read log", systemImage: "doc.text")
+            }
+            Button {
+                DiagnosticsLog.openHighlightLog()
+            } label: {
+                Label("Open highlight log", systemImage: "highlighter")
+            }
+            Button {
+                DiagnosticsLog.openAutoSwitchLog()
+            } label: {
+                Label("Open auto-switch log", systemImage: "speaker.wave.2")
             }
         } label: {
             Label("Diagnose", systemImage: "stethoscope")

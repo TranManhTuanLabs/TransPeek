@@ -9,13 +9,19 @@ import Foundation
 ///
 /// One file per incident type (like the Windows tray Diagnose menu,
 /// where each incident has its own log file and its own menu items):
-/// CPU & memory goes to `cpu.log`, read finishes go to `read.log`.
+/// CPU & memory goes to `cpu.log`, read finishes go to `read.log`,
+/// on-page highlight structure goes to `highlight.log`, and voice
+/// auto-switch segments go to `autoswitch.log`.
 @MainActor
 enum DiagnosticsLog {
     /// CPU & memory log file: `~/Library/Application Support/TransPeek/cpu.log`.
     static let cpuLogFileName = "cpu.log"
     /// Read-finish log file: `~/Library/Application Support/TransPeek/read.log`.
     static let readLogFileName = "read.log"
+    /// Highlight log file: sentence/cluster/block structure + frames.
+    static let highlightLogFileName = "highlight.log"
+    /// Auto-switch log file: candidates + chosen voice segments.
+    static let autoSwitchLogFileName = "autoswitch.log"
 
     /// Whether recording is on (persisted; default OFF).
     static var isEnabled: Bool {
@@ -47,6 +53,74 @@ enum DiagnosticsLog {
         appendLine("read finished elapsed=\(seconds) congratulations=\(congratulationsShown ? "show" : "hide") thread=\(main)", to: readLogURL)
     }
 
+
+    /// Log one auto-switch decision (Manh 2026-12-12).
+    static func logAutoSwitch(
+        source: String,
+        fallbackLanguage: String,
+        candidates: Set<String>,
+        segments: [(language: String, firstTokenIndex: Int, lastTokenIndex: Int, text: String)]
+    ) {
+        guard isEnabled else { return }
+        let candidateList = candidates.sorted().joined(separator: ",")
+        let segmentList = segments.map { segment in
+            "\(segment.language)[\(segment.firstTokenIndex)-\(segment.lastTokenIndex)]:\"\(preview(segment.text))\""
+        }.joined(separator: " | ")
+        appendBlock(
+            "[AutoSwitch] source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) segments: \(segmentList)",
+            to: autoSwitchLogURL
+        )
+    }
+
+    /// Log highlight structure at session start (Manh 2026-12-12).
+    static func logHighlightSession(
+        source: String,
+        blockText: String,
+        blockFrame: CGRect,
+        sentences: [(range: NSRange, text: String)],
+        clusters: [(range: NSRange, text: String)],
+        layers: String
+    ) {
+        guard isEnabled else { return }
+        var lines = [
+            "[Highlight] session source=\(source) layers=\(layers) blockFrame=\(frameText(blockFrame)) block=\"\(preview(blockText))\""
+        ]
+        for (index, sentence) in sentences.enumerated() {
+            lines.append("[Highlight] sentence \(index) range=\(rangeText(sentence.range)) text=\"\(preview(sentence.text))\"")
+        }
+        for (index, cluster) in clusters.enumerated() {
+            lines.append("[Highlight] cluster \(index) range=\(rangeText(cluster.range)) text=\"\(preview(cluster.text))\"")
+        }
+        if clusters.isEmpty {
+            lines.append("[Highlight] cluster none (single paragraph/block)")
+        }
+        appendBlock(lines.joined(separator: "\n"), to: highlightLogURL)
+    }
+
+    /// Log highlight transition and drawable frames (Manh 2026-12-12).
+    static func logHighlightTransition(
+        word: String,
+        wordRange: NSRange,
+        wordFrame: CGRect?,
+        sentenceIndex: Int?,
+        sentenceRange: NSRange?,
+        sentenceText: String?,
+        sentenceFrame: CGRect?,
+        clusterIndex: Int?,
+        clusterRange: NSRange?,
+        clusterText: String?,
+        clusterFrame: CGRect?,
+        blockFrame: CGRect
+    ) {
+        guard isEnabled else { return }
+        let sentence = sentenceIndex.map(String.init) ?? "none"
+        let cluster = clusterIndex.map(String.init) ?? "none"
+        appendLine(
+            "[Highlight] word=\"\(preview(word))\" wordRange=\(rangeText(wordRange)) wordFrame=\(frameText(wordFrame)) sentence=\(sentence) sentenceRange=\(rangeText(sentenceRange)) sentenceFrame=\(frameText(sentenceFrame)) sentenceText=\"\(preview(sentenceText ?? ""))\" cluster=\(cluster) clusterRange=\(rangeText(clusterRange)) clusterFrame=\(frameText(clusterFrame)) clusterText=\"\(preview(clusterText ?? ""))\" blockFrame=\(frameText(blockFrame))",
+            to: highlightLogURL
+        )
+    }
+
     /// Open the CPU log file (creates it first if it does not exist
     /// yet, so Open works even before anything has been recorded).
     static func openCPULog() {
@@ -57,6 +131,16 @@ enum DiagnosticsLog {
     /// exist yet, so Open works even before anything has been recorded).
     static func openReadLog() {
         openLogFile(readLogURL)
+    }
+
+    /// Open the highlight log file.
+    static func openHighlightLog() {
+        openLogFile(highlightLogURL)
+    }
+
+    /// Open the auto-switch log file.
+    static func openAutoSwitchLog() {
+        openLogFile(autoSwitchLogURL)
     }
 
     // MARK: - Private
@@ -72,6 +156,16 @@ enum DiagnosticsLog {
     /// The read log file URL (`Application Support/TransPeek/read.log`).
     private static var readLogURL: URL {
         supportDirectory.appendingPathComponent(readLogFileName)
+    }
+
+    /// The highlight log file URL.
+    private static var highlightLogURL: URL {
+        supportDirectory.appendingPathComponent(highlightLogFileName)
+    }
+
+    /// The auto-switch log file URL.
+    private static var autoSwitchLogURL: URL {
+        supportDirectory.appendingPathComponent(autoSwitchLogFileName)
     }
 
     /// `Application Support/TransPeek/` (the app's support directory).
@@ -148,6 +242,66 @@ enum DiagnosticsLog {
                 try "[\(timestamp())] diagnostics log opened\n".write(to: url, atomically: true, encoding: .utf8)
             }
             NSWorkspace.shared.open(url)
+        } catch {
+            // Diagnostics must never crash the app.
+        }
+    }
+
+
+    /// Append one session block with app version header.
+    private static func appendBlock(_ block: String, to url: URL) {
+        appendRaw("\nTransPeek \(appVersion) (\(buildNumber))\n\n[\(timestamp())] \(block)\n", to: url)
+    }
+
+    /// Running app version for log headers.
+    private static var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    }
+
+    /// Running build number for log headers.
+    private static var buildNumber: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+    }
+
+    /// One-line truncated text preview for logs.
+    private static func preview(_ text: String) -> String {
+        let oneLine = text
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+            .replacingOccurrences(of: "\"", with: "'")
+        return oneLine.count <= 180 ? oneLine : String(oneLine.prefix(180)) + "…"
+    }
+
+    /// Format an optional text range for logs.
+    private static func rangeText(_ range: NSRange?) -> String {
+        guard let range else { return "none" }
+        return "\(range.location)+\(range.length)"
+    }
+
+    /// Format an optional frame for logs.
+    private static func frameText(_ frame: CGRect?) -> String {
+        guard let frame else { return "none" }
+        return String(
+            format: "(%.0f,%.0f %.0fx%.0f)",
+            frame.origin.x, frame.origin.y, frame.width, frame.height
+        )
+    }
+
+    /// Append raw text to one log file without crashing.
+    private static func appendRaw(_ text: String, to url: URL) {
+        do {
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if FileManager.default.fileExists(atPath: url.path) {
+                let handle = try FileHandle(forWritingTo: url)
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                if let data = text.data(using: .utf8) { try handle.write(contentsOf: data) }
+            } else {
+                try text.write(to: url, atomically: true, encoding: .utf8)
+            }
         } catch {
             // Diagnostics must never crash the app.
         }
