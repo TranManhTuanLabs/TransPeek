@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Defaults
 import Foundation
 
 // MARK: - ContinuousSpeakController
@@ -167,6 +168,7 @@ final class ContinuousSpeakController {
         currentParagraphRange = nil
         currentParagraphFrame = nil
         isChaining = true
+        logHighlightSession(block: block, source: "on-page-block")
         indicator.show(at: indicatorFrame)
         overlay.show(block: block)
         // The player stops any speech from elsewhere (a single speak, a
@@ -214,6 +216,7 @@ final class ContinuousSpeakController {
         // reports ranges in this substring, so remember where it
         // starts in the block to translate them back.
         playOffset = sentence.location
+        logHighlightSession(block: block, source: "on-page-from-sentence")
         indicator.show(at: indicatorFrame)
         overlay.show(block: block)
         let rest = (block.text as NSString).substring(from: sentence.location)
@@ -358,6 +361,7 @@ final class ContinuousSpeakController {
         currentSentenceFrame = nil
         currentParagraphRange = nil
         currentParagraphFrame = nil
+        logHighlightSession(block: next, source: "on-page-next-block")
         overlay.show(block: next)
         player.play(text: next.text, language: AppDelegate.speakLanguage(for: next.text))
     }
@@ -407,6 +411,28 @@ final class ContinuousSpeakController {
         onSessionEnded?()
     }
 
+
+    /// Log highlight structure for this block.
+    private func logHighlightSession(block: HoverBlock, source: String) {
+        let nsText = block.text as NSString
+        let layers = [
+            Defaults[.highlightLineShown] ? "line" : nil,
+            Defaults[.highlightBlockShown] ? "block" : nil,
+            Defaults[.highlightSentenceShown] ? "sentence" : nil,
+            Defaults[.highlightWordShown] ? "word" : nil,
+            Defaults[.highlightClusterShown] ? "cluster" : nil,
+            Defaults[.highlightUnderlineShown] ? "underline" : nil,
+        ].compactMap { $0 }.joined(separator: ",")
+        DiagnosticsLog.logHighlightSession(
+            source: source,
+            blockText: block.text,
+            blockFrame: block.frame,
+            sentences: sentenceRanges.map { (range: $0, text: nsText.substring(with: $0)) },
+            clusters: paragraphRanges.map { (range: $0, text: nsText.substring(with: $0)) },
+            layers: layers.isEmpty ? "none" : layers
+        )
+    }
+
     /// A spoken word's range arrived: map it to its sentence and its
     /// paragraph (cluster) and update the overlay (word + sentence +
     /// cluster frames). The sentence and paragraph frames are cached
@@ -425,6 +451,8 @@ final class ContinuousSpeakController {
         // start, so this is a no-op there.
         let blockRange = NSRange(location: wordRange.location + playOffset, length: wordRange.length)
         guard let sentenceRange = Self.sentence(containing: blockRange.location, in: sentenceRanges) else { return }
+        let previousSentenceRange = currentSentenceRange
+        let previousParagraphRange = currentParagraphRange
         var sentenceFrame = currentSentenceFrame
         if sentenceRange != currentSentenceRange {
             currentSentenceRange = sentenceRange
@@ -452,6 +480,24 @@ final class ContinuousSpeakController {
             paragraphFrame = nil
         }
         let wordFrame = HoverBlockText.bounds(for: blockRange, in: block.element)
+        // Log sentence/cluster transitions and drawable frames.
+        if sentenceRange != previousSentenceRange || currentParagraphRange != previousParagraphRange {
+            let nsText = block.text as NSString
+            DiagnosticsLog.logHighlightTransition(
+                word: nsText.substring(with: blockRange),
+                wordRange: blockRange,
+                wordFrame: wordFrame,
+                sentenceIndex: sentenceRanges.firstIndex(of: sentenceRange),
+                sentenceRange: sentenceRange,
+                sentenceText: nsText.substring(with: sentenceRange),
+                sentenceFrame: sentenceFrame,
+                clusterIndex: currentParagraphRange.flatMap { paragraphRanges.firstIndex(of: $0) },
+                clusterRange: currentParagraphRange,
+                clusterText: currentParagraphRange.map { nsText.substring(with: $0) },
+                clusterFrame: paragraphFrame,
+                blockFrame: block.frame
+            )
+        }
         overlay.update(wordFrame: wordFrame, sentenceFrame: sentenceFrame, clusterFrame: paragraphFrame)
     }
 
