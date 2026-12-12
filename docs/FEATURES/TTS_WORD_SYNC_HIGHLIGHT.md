@@ -135,6 +135,18 @@ Cách làm (mac):
 
 **Acceptance examples:** `máy in mới` does not switch; `open settings in app` switches as one English run; a strong lone English technical word can switch; `hay`/`tra` follow Vietnamese context; sentence-start `Match` follows neighbouring language rather than capitalization alone; a third language with an installed voice switches on a clear run but not on one shared short word.
 
+**Windows trial result (2026-12-12): proven better, merged to Windows
+main in PR #12 (merge `4b1e95a`, main build #410 green).** Company
+logs #402/#405 on the mixed sample: every lone English technical word
+switched (`timeline`, `deadline`, `integrate`, `optimize`,
+`overthinking`, `deliver`, `challenging`), `quy trình` was not pulled
+into English after `optimize`, `tra xem` stayed Vietnamese, and the
+quoted English sentence stayed one English run — the per-word
+baseline missed most of these. Remaining edges: sentence-start
+capitalised words (`Honestly,`, fixed by not discounting suffix
+evidence) and rare undiacritized Vietnamese words needing stoplist
+additions (`nhau`, `xem`). Mac ports the proven scoring rules next;
+per-word rules stay as rollback until Mac live logs confirm.
 
 ### Lớp 2 — hướng làm đã chốt + kết quả tra cứu (Manh 2026-12-01, đang làm trên nhánh `feature/auto-switch-highlight`)
 
