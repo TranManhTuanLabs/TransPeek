@@ -203,12 +203,16 @@ final class SpeechPlayer {
         // Build the hybrid candidate set at read time.
         let candidates = candidateLanguages
             ?? ListeningLanguages.current(fallbackLanguage: language)
-        let langSegments = LanguageSegmenter.segments(
+        let core = ListeningLanguages.currentCore(fallbackLanguage: language)
+            .intersection(candidates)
+        let segmentation = LanguageSegmenter.segmentation(
             for: map,
             fallbackLanguage: language,
             candidateLanguages: candidates,
+            coreLanguages: core,
             detect: detect
         )
+        let langSegments = segmentation.segments
         let speechSegments = langSegments.map { segment in
             TTSSpeechSegment(
                 text: (tail as NSString).substring(with: segment.range),
@@ -222,8 +226,7 @@ final class SpeechPlayer {
             source: "on-page",
             fallbackLanguage: language,
             candidates: candidates,
-            coreCandidates: ListeningLanguages.currentCore(fallbackLanguage: language)
-                .intersection(candidates),
+            coreCandidates: segmentation.coreLanguages,
             segments: zip(langSegments, speechSegments).map { segment, speech in
                 (
                     language: segment.language,
@@ -232,7 +235,9 @@ final class SpeechPlayer {
                     rate: Double(speech.rate),
                     text: speech.text
                 )
-            }
+            },
+            margin: segmentation.margin,
+            wordEvidence: segmentation.wordEvidence
         )
         playTask = Task { [weak self] in
             guard let self else { return }

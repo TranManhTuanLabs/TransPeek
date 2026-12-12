@@ -30,6 +30,9 @@ final class TTSDriver: WordPlayerDriver {
     // Last candidate tiers used for segmenting, for diagnostics.
     private var lastCandidates: Set<String> = []
     private var lastCoreCandidates: Set<String> = []
+    // Last sequence-scoring diagnostics, for the reading log.
+    private var lastMargin: Double = 0
+    private var lastWordEvidence: [String] = []
     private var task: Task<Void, Never>?
 
     init(
@@ -84,7 +87,9 @@ final class TTSDriver: WordPlayerDriver {
                     rate: Double(speech.rate),
                     text: speech.text
                 )
-            }
+            },
+            margin: lastMargin,
+            wordEvidence: lastWordEvidence
         )
         guard !speechSegments.isEmpty else {
             isPlaying = false
@@ -143,16 +148,20 @@ final class TTSDriver: WordPlayerDriver {
         let candidates = candidateLanguages
             ?? ListeningLanguages.current(fallbackLanguage: language)
         lastCandidates = candidates
-        lastCoreCandidates = ListeningLanguages.currentCore(fallbackLanguage: language)
+        let core = ListeningLanguages.currentCore(fallbackLanguage: language)
             .intersection(candidates)
-        let segments = LanguageSegmenter.segments(
+        let segmentation = LanguageSegmenter.segmentation(
             for: map,
             from: clamped,
             fallbackLanguage: language,
             candidateLanguages: candidates,
+            coreLanguages: core,
             detect: detect
         )
-        return segments
+        lastCoreCandidates = segmentation.coreLanguages
+        lastMargin = segmentation.margin
+        lastWordEvidence = segmentation.wordEvidence
+        return segmentation.segments
     }
 
     /// Token index for a range the voice reported (in segment

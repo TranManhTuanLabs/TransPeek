@@ -86,7 +86,9 @@ enum DiagnosticsLog {
         fallbackLanguage: String,
         candidates: Set<String>,
         coreCandidates: Set<String>,
-        segments: [(language: String, firstTokenIndex: Int, lastTokenIndex: Int, rate: Double, text: String)]
+        segments: [(language: String, firstTokenIndex: Int, lastTokenIndex: Int, rate: Double, text: String)],
+        margin: Double = 0,
+        wordEvidence: [String] = []
     ) {
         guard isEnabled else { return }
         let sessionID = claimAutoSwitchSessionID()
@@ -96,10 +98,14 @@ enum DiagnosticsLog {
         let segmentList = segments.map { segment in
             "\(segment.language)[\(segment.firstTokenIndex)-\(segment.lastTokenIndex)]@\(String(format: "%.2f", segment.rate))x:\"\(preview(segment.text))\""
         }.joined(separator: " | ")
-        appendBlock(
-            "[AutoSwitch] session=\(sessionID) source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) core=\(coreList) extra=\(extraList.isEmpty ? "none" : extraList) segments: \(segmentList)",
-            to: readingLogURL
-        )
+        var lines = [
+            "[AutoSwitch] session=\(sessionID) source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) core=\(coreList) extra=\(extraList.isEmpty ? "none" : extraList) margin=\(String(format: "%.2f", margin)) segments: \(segmentList)"
+        ]
+        // Per-word evidence shows why the path chose each voice.
+        if !wordEvidence.isEmpty {
+            lines.append("[AutoSwitch] evidence: \(wordEvidence.joined(separator: " "))")
+        }
+        appendBlock(lines.joined(separator: "\n"), to: readingLogURL)
     }
 
     /// Log highlight structure at session start (Manh 2026-12-12).
