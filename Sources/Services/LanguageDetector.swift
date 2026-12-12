@@ -1,9 +1,17 @@
 import NaturalLanguage
 
+// One recognizer hypothesis for sequence-scored auto-switch.
+struct LanguageHypothesis: Sendable {
+    let language: String
+    let confidence: Double
+}
+
 struct DetectionResult: Sendable {
     let language: String?
     let confidence: Double
     let isReliable: Bool
+    // Top recognizer hypotheses, best first.
+    var hypotheses: [LanguageHypothesis] = []
 }
 
 enum LanguageDetector {
@@ -88,7 +96,10 @@ enum LanguageDetector {
         return DetectionResult(
             language: isReliable ? best.language : nil,
             confidence: best.confidence,
-            isReliable: isReliable
+            isReliable: isReliable,
+            hypotheses: sorted.map {
+                LanguageHypothesis(language: $0.language, confidence: $0.confidence)
+            }
         )
     }
 
