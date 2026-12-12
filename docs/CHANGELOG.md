@@ -5,6 +5,7 @@
 
 ## 2026-12-12
 
+- Sequence-scored auto-switch ported to Mac on branch `feature/autoswitch-candidate-set` (Windows-proven evidence scorer + Viterbi path, detector top hypotheses, `reading.log` margin/per-word evidence); Tests #489 hybrid build kept as comparison checkpoint. Waiting for CI + Manh live test before merge.
 - Hybrid auto-switch candidate set on branch `feature/autoswitch-candidate-set`: installed-voice candidate builder, segmenter switching gate, Reader + on-page wiring, tests, and research notes. Waiting for final CI + Manh live test before merge.
 - Diagnostics: added one combined `reading.log` timeline for highlight (sentence/cluster/block structure, word callbacks, transitions, frames, scroll hide/show) and auto-switch (session id, fallback, core/extra candidates, chosen voice segments with rates), with a Diagnose menu Open item; it writes only while diagnostics recording is on and includes the app version/build header.
 - Spec: Auto-play source / translation accessibility toggles recorded in `docs/FEATURES/SPEECH_PLAYER.md` §2 (not implemented on Mac yet).

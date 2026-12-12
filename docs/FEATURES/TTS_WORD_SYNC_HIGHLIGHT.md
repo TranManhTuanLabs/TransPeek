@@ -129,7 +129,7 @@ Cách làm (mac):
 6. **Platform evidence.** Windows returns all dictionary/signature matches with scores instead of collapsing overlap to weak English by priority. Mac exposes top `NLLanguageRecognizer` hypotheses instead of top-1 only, while keeping no `languageConstraints` because constraints were verified to break detection.
 7. **Logging and tuning.** Log candidate tiers, per-word top evidence, chosen path, switch points, and reason/score margin. Tune priors and switch cost from labelled live samples. Report missed switches and false switches separately; do not tune by ear alone.
 
-**Diagnostics logs (Mac, 2026-12-12):** with Diagnose recording on, one combined `reading.log` keeps highlight and auto-switch events on a single millisecond timeline: `[AutoSwitch]` records session id, source surface, fallback language, candidate/core/extra tiers, and chosen segments with token ranges, rates, and text previews for Reader and on-page speech; `[Highlight]` records the same session id, each on-page block session (enabled layers, block frame/text, every sentence and cluster range/text), every spoken-word callback, sentence/cluster transitions with word/sentence/cluster/block frames, and scroll hide/show events, so a sent log shows whether the splitter, frame lookup, or layer toggle caused a missing/wrong highlight. The file has one Diagnose → Open reading log item and a version/build header. Per-word evidence scores join the same timeline when sequence scoring is ported to Mac.
+**Diagnostics logs (Mac, 2026-12-12):** with Diagnose recording on, one combined `reading.log` keeps highlight and auto-switch events on a single millisecond timeline: `[AutoSwitch]` records session id, source surface, fallback language, candidate/core/extra tiers, and chosen segments with token ranges, rates, and text previews for Reader and on-page speech; `[Highlight]` records the same session id, each on-page block session (enabled layers, block frame/text, every sentence and cluster range/text), every spoken-word callback, sentence/cluster transitions with word/sentence/cluster/block frames, and scroll hide/show events, so a sent log shows whether the splitter, frame lookup, or layer toggle caused a missing/wrong highlight. The file has one Diagnose → Open reading log item and a version/build header. Per-word top evidence and the path margin join the same timeline with the Mac sequence-scoring port.
 
 **Trial order:** Windows implements first on its current auto-switch branch because Manh reported many skipped English words there and its log already records auto-switch segments. Mac keeps this doc as the shared design home and ports the proven scoring rules after Windows live-test results. If the trial is worse, roll back to the per-word baseline and keep the logs/samples for the next attempt.
 
@@ -147,6 +147,24 @@ capitalised words (`Honestly,`, fixed by not discounting suffix
 evidence) and rare undiacritized Vietnamese words needing stoplist
 additions (`nhau`, `xem`). Mac ports the proven scoring rules next;
 per-word rules stay as rollback until Mac live logs confirm.
+
+**Mac port (2026-12-12, branch `feature/autoswitch-candidate-set`):**
+Manh approved porting immediately after the Windows result, keeping
+the hybrid-only Tests #489 build as the comparison checkpoint.
+`WordEvidenceScorer` ports the Windows evidence tables (script,
+Vietnamese tone marks, diacritic signatures, common-word lists,
+undiacritized Vietnamese, unknown-ASCII English lean with the
+capitalised-name cap and suffix evidence); `LanguageDetector` now
+exposes top hypotheses and the segmenter adds them as evidence for
+words of 4+ letters only, where the recognizer is reliable enough.
+`LanguageSegmenter` runs the same Viterbi path and constants as
+Windows (core prior 0.55, switch cost 1.4, extra entry cost 1.2)
+whenever a candidate set is supplied — Reader and on-page both
+supply one — and keeps the legacy per-word rules only for the
+no-candidate path. `reading.log` `[AutoSwitch]` now also records
+the path margin and per-word top evidence. Waiting for CI and Manh
+live test on the shared sample before merge; rollback is reverting
+the sequence commits, the per-word baseline stays in code.
 
 ### Lớp 2 — hướng làm đã chốt + kết quả tra cứu (Manh 2026-12-01, đang làm trên nhánh `feature/auto-switch-highlight`)
 
