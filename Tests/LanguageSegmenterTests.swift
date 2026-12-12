@@ -224,8 +224,9 @@ final class LanguageSegmenterTests: XCTestCase {
         XCTAssertEqual(segments[0].lastTokenIndex, 2)
     }
 
-    func testOutsideCandidateFirstWordUsesFallback() {
-        // Use the fallback when the first detection cannot switch.
+    func testOutsideCandidateFirstWordFollowsNeighbours() {
+        // Sequence scoring: an outside-candidate first word follows
+        // the English run after it instead of forcing the fallback.
         let map = TokenIndexMap(text: "Bonjour Hello")
         let segments = LanguageSegmenter.segments(
             for: map,
@@ -233,7 +234,7 @@ final class LanguageSegmenterTests: XCTestCase {
             candidateLanguages: ["en", "vi"],
             detect: candidateFakeDetect
         )
-        XCTAssertEqual(segments.map(\.language), ["vi", "en"])
+        XCTAssertEqual(segments.map(\.language), ["en"])
     }
 
     func testOutsideCandidateNextWordDoesNotRescueShortWord() {
@@ -283,8 +284,78 @@ final class LanguageSegmenterTests: XCTestCase {
             candidateLanguages: ["en", "zh-CN"],
             detect: detect
         )
-        XCTAssertEqual(traditionalOnly.map(\.language), ["en"])
+        XCTAssertEqual(traditionalOnly.map(\.language), ["en", "zh-Hant"])
         XCTAssertEqual(simplified.map(\.language), ["en", "zh-Hans"])
+    }
+
+    // No recognizer hypotheses: sequence tests drive the scorer only.
+    private func noDetect(_ word: String) -> DetectionResult {
+        DetectionResult(language: nil, confidence: 0, isReliable: false)
+    }
+
+    func testSequenceScoredSampleSwitchesStrongWordsOnly() {
+        // The shared Mac/Windows sample (Manh 2026-12-12): strong
+        // English words switch alone, Vietnamese runs stay Vietnamese.
+        let map = TokenIndexMap(
+            text: "Honestly, timeline này hơi challenging nhưng quy trình vẫn deliver đúng deadline."
+        )
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["en", "vi"],
+            coreLanguages: ["en", "vi"],
+            detect: noDetect
+        )
+        XCTAssertEqual(
+            segments.map(\.language),
+            ["en", "vi", "en", "vi", "en", "vi", "en"]
+        )
+        XCTAssertEqual(segments[0].lastTokenIndex, 1) // "Honestly, timeline"
+        XCTAssertEqual(segments[3].firstTokenIndex, 5) // "nhưng quy trình vẫn"
+        XCTAssertEqual(segments[3].lastTokenIndex, 8)
+    }
+
+    func testSequenceScoredShortVietnameseWordsStayVietnamese() {
+        // "tra xem" and "hay" are Vietnamese here, not English.
+        let map = TokenIndexMap(
+            text: "Anh tra xem hôm nay hay ngày mai thì optimize được, đừng overthinking nữa."
+        )
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["en", "vi"],
+            coreLanguages: ["en", "vi"],
+            detect: noDetect
+        )
+        XCTAssertEqual(segments.map(\.language), ["vi", "en", "vi", "en", "vi"])
+        XCTAssertEqual(segments[0].lastTokenIndex, 8)
+    }
+
+    func testSequenceScoredExtraLanguageDoesNotStealSharedWord() {
+        // "in" is shared en/de/nl; extra languages must not steal it
+        // from the Vietnamese run around it.
+        let map = TokenIndexMap(text: "Máy in mới rất tốt.")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["en", "vi", "de", "nl", "fr"],
+            coreLanguages: ["en", "vi"],
+            detect: noDetect
+        )
+        XCTAssertEqual(segments.map(\.language), ["vi"])
+    }
+
+    func testSequenceScoredExtraLanguageRunSwitches() {
+        // A real French run switches even though French is extra.
+        let map = TokenIndexMap(text: "Xin chào bonjour merci beaucoup bạn.")
+        let segments = LanguageSegmenter.segments(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["en", "vi", "fr"],
+            coreLanguages: ["en", "vi"],
+            detect: noDetect
+        )
+        XCTAssertEqual(segments.map(\.language), ["vi", "fr", "vi"])
     }
 
     // Fake detector for candidate-set tests.
