@@ -20,6 +20,13 @@ good listening points he will edit/update later.
 - Milestones: 40 wpm (0.3x), 150 (1x), 180 (1.2x), 210 (1.4x),
   240 (1.6x), 270 (1.8x), 300 (2x), 330 (2.2x), 360 (2.4x), 380 (2.5x),
   390 (2.6x), 450 (3x), 600 (4x), cap 700.
+- Manh's note (15/12/2026): **40 wpm / 0.3x is the practical listening
+  floor** — below that is not really listenable for normal use. The
+  sub-1x range exists to serve listeners who need much slower speech:
+  people who are ill, or with congenital brain conditions /
+  developmental delay. Keep this in mind for TransPeek's own speed
+  range, and for later marketing around supporting these listeners —
+  slow speeds are an accessibility feature, not a leftover.
 - Note: 620 wpm is missing in the transcription (610 → 630); probably a
   typing skip, to confirm.
 
