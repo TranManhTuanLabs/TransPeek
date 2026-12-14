@@ -84,6 +84,19 @@
   existing capture + OCR + translate + overlay pieces; hard parts are text
   fitting and overlay staleness (dismiss-on-change in v1). Planned, no
   build decision yet.
+- **`autoswitch-language-id/`** (14/12/2026) — Auto-switch language
+  identification: the hand-added English word list (Windows #419) does not
+  scale and Manh rejected patchwork additions. Proposal (planned, decision
+  pending): fastText lid.176 (917 KB) as one capped per-word evidence
+  source inside the existing sequence scoring/Viterbi, replacing only the
+  hand-added list; diacritic/script evidence + context stay to override
+  its reverse errors (vinh/danh, cảm/thấy/khá). Mac needs no hand list
+  because `NLLanguageRecognizer` already provides statistical evidence;
+  Mac still mis-switches short words. License CC BY-SA 3.0 allows
+  commercial use/selling Pro; obligation attaches to the model file only;
+  clean paths are download-on-demand, GlotLID-V3/CLD3 (Apache-2.0), or
+  self-training. Decision pending: spike on Windows first vs research
+  self-training first.
 
 ## Liên kết
 
