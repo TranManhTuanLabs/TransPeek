@@ -219,10 +219,24 @@ exist, and each validates a piece of the current design:
   just code. CloneTTS has no license at all (pattern reference only:
   mixed ZH+EN in one cloned voice + BYOK with local fallback).
 
-Not verified: which LID model NekoSpeak uses; download size and real
-quality of KorvaTTS/VieNeu on Manh's samples (needs a listening test);
-Supertonic OpenRAIL terms for selling; `haocse/VietVoice-TTS` owner not
-found (a fork was read instead).
+Not verified: which LID model NekoSpeak uses; real quality of
+KorvaTTS/VieNeu on Manh's samples (needs a listening test); Supertonic
+OpenRAIL terms for selling; `haocse/VietVoice-TTS` owner not found (a fork
+was read instead).
+
+**Local weight (checked 14/12/2026, Hugging Face file sizes):** both are
+hundreds of MB — heavier than the whole TransPeek app today (~130–160 MB
+Windows zip), so download-on-demand would be the packaging route, not
+bundling. KorvaTTS ONNX set ≈ **397 MB** (vector estimator 257 MB, vocoder
+101 MB, text encoder 36 MB, duration predictor 4 MB) + ~0.3 MB per voice
+style; 0 downloads / 9 likes on Hugging Face — very young. VieNeu v3 Turbo:
+ONNX fp32 core ≈ **455 MB** (backbone 415 MB + acoustic 14 MB + heads
+26 MB; +43 MB denoiser, +28 MB speaker encoder for cloning), ONNX int8
+core ≈ **163 MB**, GGUF q8_0 188 MB; v3 Nano is a 282 MB download with
+weaker English. CPU speed is fine on a mid-range machine: VieNeu Turbo
+RTF 0.62 fp32 / 0.37 int8 on a 12th-gen Core i5 (faster than real-time),
+Nano RTF 0.11–0.22. Supertonic 3 (the same-speaker multilingual preset
+family) is a 401 MB download in NekoSpeak.
 
 ## Links
 
