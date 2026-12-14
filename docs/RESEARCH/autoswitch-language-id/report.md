@@ -238,6 +238,26 @@ RTF 0.62 fp32 / 0.37 int8 on a 12th-gen Core i5 (faster than real-time),
 Nano RTF 0.11–0.22. Supertonic 3 (the same-speaker multilingual preset
 family) is a 401 MB download in NekoSpeak.
 
+**Addendum — Voicebox (jamiepine/voicebox, checked 15/12/2026 at Manh's
+request):** a polished local-first AI voice studio (Tauri/Rust, code MIT,
+binaries bundle GPL-3.0 components) with 9 TTS engines switchable per
+generation (Qwen3-TTS 0.6B/1.7B, Qwen CustomVoice/VoiceDesign, LuxTTS,
+Chatterbox Multilingual/Turbo, TADA 1B/3B, Kokoro 82M, OmniVoice), voice
+cloning/design, Whisper/Parakeet dictation, MCP agent voice, and an
+OpenAI-compatible API. For TransPeek's question it teaches nothing about
+switching: no per-word language detection, no mixed-language/code-switch
+handling documented, no TTS word timestamps (only Parakeet STT word
+times), and **Vietnamese is not mentioned anywhere in the README** (23
+languages via Chatterbox, 10 via Qwen — neither list includes Vietnamese
+in what is shown). Engines are 0.6B–3B params, GPU-oriented
+(MLX/Metal/CUDA) — heavier than KorvaTTS/VieNeu. What is worth copying:
+the multi-engine abstraction with per-generation engine choice,
+download-on-demand models, and especially its license table discipline —
+code license vs weights license separated with an explicit commercial-use
+column (OmniVoice CC-BY-NC flagged non-commercial, TADA under Llama 3.2
+Community License, the rest Apache-2.0/MIT). Even a studio this complete
+does not solve per-word switching or highlight timing.
+
 ## Links
 
 - Feature doc (design home, branch `feature/autoswitch-candidate-set`):
