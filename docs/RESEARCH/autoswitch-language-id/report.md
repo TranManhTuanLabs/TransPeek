@@ -156,11 +156,73 @@ measures and does not commit the license. Manh tapped option 1 by mistake
 and explicitly un-decided it the same evening; the Windows chat was told
 to stand down. Awaiting Manh's choice.
 
-## 8. TTS-service collection check (in progress)
+## 8. TTS-service collection check (done 14/12/2026)
 
-Manh asked to review his GitHub stars list `tts-service` for voice
-switching / mixed-language handling worth learning from. Check started
-14/12/2026; findings will be appended here and folded into the decision.
+Manh's GitHub stars list `tts-service` now holds 15 repos. Full per-repo
+findings: VM-local `workspace/research_notes/tts-service-switch-check-20261214/report.md`
+(README/docs read 14/12/2026; nothing cloned or built).
+
+**Headline:** nobody in the list switches OS-style voices per word the way
+TransPeek's free path must. Three mechanisms for mixed-language text
+exist, and each validates a piece of the current design:
+
+1. **Detect segments, route each to its language front-end.**
+   NekoSpeak (Android, offline) is the only true automatic voice switcher:
+   split by script first, language identification for shared-script
+   (Latin) runs, switch only at punctuation or sufficiently evidenced
+   word boundaries, **never guess short ambiguous words one by one**,
+   remembered voice per language, same-speaker preference across
+   languages (Supertonic presets). Its routing contract is worth copying
+   as a checklist; its approach is coarser than TransPeek's sequence
+   scoring (it refuses word-level decisions). GPT-SoVITS detects per
+   segment (fast-langdetect + split-lang) and mixes phonemes into one
+   cloned voice, but has no Vietnamese. VieNeu-TTS + sea-g2p detects
+   English spans in the frontend, auto-tags `<en>…</en>`, one phoneme
+   stream, one voice; Apache-2.0 including v3 Turbo weights, CPU
+   RTF ≈ 0.5, Windows/macOS, no word timestamps, no Android yet.
+2. **Train the switching away.** KorvaTTS: one 99M-param model, one
+   `lang="vi"` tag per utterance, English words inside Vietnamese
+   sentences read naturally because code-switching was in the training
+   data — zero detection logic. ONNX CPU real-time, **Apache-2.0 code and
+   weights** (cleanest in the list). Young project, code-switch dataset
+   not public, plain-English quality unguaranteed, no word timing.
+3. **One multilingual voice, language per utterance** (Supertonic via
+   sherpa-onnx — 31 languages incl. Vietnamese, same speaker, caller
+   picks `--lang`/`--sid` per segment; VoxCPM2 infers language from text
+   but intra-sentence code-switching is **not documented** — must be
+   tested, not assumed; HayaiTTS routes by locale only; VoiceStudio
+   selects language manually; podcastfy picks whole-output language).
+   Multilingual per utterance does not mean code-switching inside a
+   sentence — this becomes an acceptance criterion for any BYOK provider:
+   feed it Vietnamese sentences with embedded English words.
+
+**Lessons for TransPeek:**
+
+- Free local path: nothing replaces sequence scoring/Viterbi for an
+  arbitrary language pair. Other projects avoid per-word detection by
+  segmenting, routing by locale, or training it away. NekoSpeak,
+  GPT-SoVITS, and sea-g2p all confirm the solution shape: span-level
+  decisions, switch penalty, no guessing short ambiguous words, manual
+  override escape hatch.
+- Pro path: KorvaTTS/VieNeu prove the "one voice auto-switches"
+  experience can be **local with a clean license**, not necessarily cloud
+  BYOK. Worth a listening spike on Manh's mixed sample passages before
+  locking Pro to cloud-only.
+- Word timing is the weak point everywhere: no repo exposes native
+  per-word TTS timestamps; workarounds are forced alignment (WhisperX /
+  stable-ts, which need a declared language — meaningless for mixed text)
+  or duration estimation. Highlight sync stays TransPeek's own problem
+  on every path.
+- License trap repeats: clean code, non-commercial weights (v-tts,
+  ViFastTts bundled voice, VoiceStudio's default OmniVoice, NekoSpeak's
+  Phonon/Reverb). Selling Pro requires checking weights per model, not
+  just code. CloneTTS has no license at all (pattern reference only:
+  mixed ZH+EN in one cloned voice + BYOK with local fallback).
+
+Not verified: which LID model NekoSpeak uses; download size and real
+quality of KorvaTTS/VieNeu on Manh's samples (needs a listening test);
+Supertonic OpenRAIL terms for selling; `haocse/VietVoice-TTS` owner not
+found (a fork was read instead).
 
 ## Links
 
