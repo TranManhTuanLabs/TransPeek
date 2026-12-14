@@ -290,6 +290,162 @@ column (OmniVoice CC-BY-NC flagged non-commercial, TADA under Llama 3.2
 Community License, the rest Apache-2.0/MIT). Even a studio this complete
 does not solve per-word switching or highlight timing.
 
+## 9. Consolidated design — how voice switching is built (in progress)
+
+Written 15/12/2026 so this file alone is enough to brief any future
+developer or AI on the whole approach: problem, architecture, evidence
+sources, rules, order, status, and what was rejected and why.
+
+### 9.1 Problem
+
+Free local voices (Windows/macOS/Android system TTS) each speak exactly
+one language. Real text mixes languages inside one sentence, typically
+Vietnamese with embedded English words (*quality*, *match*, *max*).
+The app must decide, for every word, which language voice reads it,
+then group consecutive same-language words into segments, one utterance
+per segment. Short words are genuinely ambiguous (*hay*, *tra*, *con*
+are Vietnamese; *bro*, *max* are English; both sets look alike), so
+per-word guessing in isolation cannot be made reliable. No operating
+system offers a multilingual local voice, and no open-source project
+found (15-repo `tts-service` sweep + Voicebox, §8) switches OS voices
+per word — this layer is TransPeek's own.
+
+### 9.2 Architecture — evidence, sequence scoring, Viterbi
+
+Never decide a word alone. The pipeline is:
+
+1. **Candidates.** The language set is English + system language +
+   explicit source/target when known, deduplicated. Languages with an
+   installed voice split into *core* (preferred) and *extra*; core
+   beats extra on ties. English is the fallback, never hardcoded as
+   the only language.
+2. **Evidence per word.** Every candidate language gets an evidence
+   score for each word from several independent sources (§9.3). No
+   single source decides.
+3. **Sequence scoring (Viterbi).** Choose the language path for the
+   whole sentence/paragraph that maximises total evidence minus a
+   switch penalty per language change. Context therefore rescues
+   ambiguous short words: a lone *max* inside an English run stays
+   English; *vinh danh* inside Vietnamese stays Vietnamese.
+4. **Segments.** Consecutive same-language words form one segment and
+   one utterance with that language's voice. There is **no minimum
+   segment length** (the old minimum-two-words rule was removed — it
+   forced single embedded English words into the Vietnamese voice).
+5. **Logging.** Every decision logs candidates, core/extra, evidence,
+   margin, segment ranges and per-word evidence on one millisecond
+   timeline with the highlight events and the running app version
+   (Mac `reading.log`, Windows `onpage-spike.log`), so a sent log file
+   replaces judging by ear/eye.
+
+The old per-word rule set is kept only as baseline/rollback behind a
+flag until the sequence path is proven live.
+
+### 9.3 Evidence sources, per platform
+
+| Source | What it contributes | Platforms |
+| --- | --- | --- |
+| Script/diacritic evidence | A word with Vietnamese diacritics or a non-Latin script is decisive for its language; this must override statistical sources | all |
+| Word-shape evidence tables | Hand-built character-pattern scoring (core vs extra tables ported Windows → Mac) | Windows, Mac |
+| Native detector top hypotheses | `NLLanguageRecognizer` (Mac) / Google ML Kit Language Identification (Android) return ranked languages with confidences — light, native, no license question | Mac, Android |
+| fastText lid.176 (spike) | Character n-gram model, 176 languages, 917 KB compressed; recognises unseen words by letter patterns (*qua*, *ali*, *ity* in *quality*). Used only as **one capped evidence source**, never alone: alone it errs in reverse on short Vietnamese words (*vinh*, *danh*, *cảm*, *thấy*) | Windows first; port only where native evidence loses |
+
+Rules that keep the combination honest:
+
+- **No exception word lists, ever.** Hand-adding misread words
+  (Windows build #419) never ends, covers one language, and is
+  explicitly rejected. If a word is wrong, fix the evidence or the
+  scoring, not the dictionary.
+- **Cap every statistical source** so no model can outvote diacritic
+  evidence plus context.
+- **Switch penalty** prevents flip-flopping on alternating short
+  words; tune it from logs, not by feel.
+- **Constants are shared across platforms** (same scoring tables and
+  Viterbi constants on Windows and Mac) and live in code
+  (`WordEvidenceScorer` and the sequence scorer); this doc records the
+  design, code records the numbers. Android copies the settled
+  constants once, after Windows/Mac measurement.
+
+### 9.4 Packaging and license
+
+- fastText lid.176 weights are CC BY-SA 3.0: commercial use allowed,
+  selling Pro is not blocked, obligations attach to the model file
+  only. **Chosen packaging: download the model on demand, like OCR
+  language data — never bundled** — so the app does not redistribute
+  the weights. No model downloaded yet means fall back to the previous
+  evidence path, never an error.
+- Inference is pure in-app code (C# on Windows), no external library;
+  the quantized model is converted offline to a simple weight table if
+  needed, with unit tests pinned to reference numbers, green on the
+  Linux Core project before any push.
+- Self-training a clean-license character n-gram model from public
+  Wikipedia is **fallback only** — if the spike loses on quality or
+  the license packaging proves unacceptable. Not parallel work.
+- General lesson (§8): clean code does not mean clean weights. Check
+  weights license per model before selling anything; keep a
+  Voicebox-style table (code license vs weights license, commercial
+  column) when packaging Pro.
+
+### 9.5 Implementation order and status (15/12/2026)
+
+1. **Windows spike first** — branch `feature/fasttext-evidence-spike`:
+   fastText as capped evidence inside the existing Viterbi, rescore
+   the company-log passages (*quality, gratitude, envy, fame, match,
+   max, honestly, optimize, vinh danh*) against the current approach,
+   report numbers. Branch only; merge only after CI green + Manh's
+   live test.
+2. **Mac measures with the real log** — sequence-scored build #492
+   (branch `feature/autoswitch-candidate-set`, checkpoint
+   `v0.1.18.489-saved` kept for rollback) awaits Manh's live sample
+   test and `reading.log`. The log decides whether native evidence
+   suffices or fastText is ported to Mac too.
+3. **Android waits** — ML Kit is its native evidence source, but
+   SeeLess auto-switch starts only after Windows numbers and the Mac
+   log settle the constants, so Android is built once with final
+   numbers. (Also SeeLess has a dictionary/topbar batch queued first,
+   and Manh is the only live tester.)
+4. **Port rule:** wherever native evidence measurably loses, port the
+   same fastText evidence source there. No platform collects words.
+
+### 9.6 Pro direction — one voice that switches itself
+
+Separate from the free OS-voice path: a single multilingual model
+reads mixed text in one voice with no segmentation. Decided
+15/12/2026: **this experience is Pro-only.**
+
+- **Local option (new):** KorvaTTS (~397 MB ONNX, Apache-2.0 code and
+  weights) and VieNeu-TTS v3 Turbo (~455 MB fp32 / ~163 MB int8 with
+  VNNI caveat, Apache-2.0) prove it runs on-device, license-clean.
+  Packaging would be download-on-demand. Before integrating anything,
+  Manh listens first: sample audio generated from his mixed VI–EN
+  passages, he installs nothing. Keep the full voice list (nearly
+  free in size), pick the default voice by ear.
+- **Cloud option:** BYOK multilingual voices (Azure multilingual
+  neural, ElevenLabs Multilingual; Speechify Simba with caveats).
+  Real word timing is a bonus where offered.
+- **Acceptance criterion for any model/provider:** "multilingual"
+  does not mean intra-sentence code-switching. It must read a
+  Vietnamese sentence with embedded English words correctly before it
+  is adopted (VoxCPM2 and similar are unproven until tested).
+- **Word timing is weak everywhere** — no repo exposes native
+  per-word TTS timestamps. Highlight sync (timer + re-sync at segment
+  ends) remains TransPeek's own layer on every path.
+
+### 9.7 Rejected, and why
+
+- Hand-added exception word lists — endless, single-language (§9.3).
+- Per-word rules without sequence context — short alternating words
+  kept breaking; research found sequence labelling/Viterbi.
+- Minimum two-word segments — forced embedded single words into the
+  wrong voice.
+- Bundling the fastText model — redistributes CC BY-SA weights;
+  download-on-demand avoids it.
+- Adding fastText to all platforms at once — guessing; measure native
+  evidence first, port only where it loses.
+- Self-training first — slower, quality unproven; fallback only.
+- Copying NekoSpeak wholesale — its span-level switching validates the
+  shape but is coarser (refuses word-level decisions); TransPeek needs
+  word-level for embedded English.
+
 ## Links
 
 - Feature doc (design home, branch `feature/autoswitch-candidate-set`):
