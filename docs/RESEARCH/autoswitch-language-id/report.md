@@ -1,12 +1,15 @@
-# Auto-Switch Language Identification — fastText Evidence Source (Planned)
+# Auto-Switch Language Identification — fastText Evidence Source
 
 - Date: 2026-12-14
-- Status: **planned, decision pending.** Manh has not yet chosen between
-  (1) spiking fastText on the Windows branch first, or (2) researching a
-  self-trained clean-license model first. Nothing here is implemented.
-  When the chosen path is built and live-tested stable, the confirmed design
-  moves into the feature doc (`docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md`)
-  and this report stays as evidence.
+- Status: **decided 15/12/2026 — option 1, spike fastText on Windows
+  first.** Order Manh chốt: Windows spike measures fastText quality;
+  Mac measures with the real `reading.log`; wherever native evidence
+  loses, the same evidence source is ported there. Packaging:
+  **download the model on demand, like OCR language data** — not
+  bundled. Self-training is fallback only. When the spike is built and
+  live-tested stable, the confirmed design moves into the feature doc
+  (`docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md`) and this report stays as
+  evidence.
 - Sources: Windows company logs (builds #415–#420) and the fastText check in
   `workspace/proactivity/fasttext-spike-check/README.md` (VM-local);
   fastText language-identification page (model + license); discussion in the
@@ -142,19 +145,27 @@ detect and switch in-app — the fastText evidence source is for this path.
 Cloud Pro (BYOK) later sends the whole passage to a multilingual model
 and needs no segmentation, with real word timing for highlight as a bonus.
 
-## 7. Decision pending
+## 7. Decision — made 15/12/2026
 
-- **Option 1 — spike fastText on the Windows branch first** (replace the
-  hand-added list, capped evidence, rescore the company-log passages
-  against the current approach, report numbers, then decide). License
-  decided at packaging.
-- **Option 2 — research self-training a clean-license model first.**
-  Cleanest license from day one; slower, and quality is unproven.
+- **Option 1 chosen — spike fastText on the Windows branch first**
+  (replace the hand-added list, capped evidence, rescore the
+  company-log passages against the current approach, report numbers,
+  then decide). Packaging chốt the same night: **download the model on
+  demand, like OCR language data**, not bundled — so the app does not
+  redistribute the CC BY-SA weights.
+- Option 2 (research self-training a clean-license model first) is
+  **fallback only**, if the spike loses on quality or the license
+  packaging proves unacceptable.
+- Order across platforms: Windows spike measures fastText quality;
+  Mac measures with the real `reading.log` (build #492 test); Android
+  uses ML Kit first. Wherever native evidence loses, the same fastText
+  evidence source is ported there. No platform collects exception words.
 
-Recommendation recorded 14/12/2026: option 1, because the spike only
-measures and does not commit the license. Manh tapped option 1 by mistake
-and explicitly un-decided it the same evening; the Windows chat was told
-to stand down. Awaiting Manh's choice.
+History: recommendation recorded 14/12/2026 was option 1, because the
+spike only measures and does not commit the license. Manh tapped
+option 1 by mistake and explicitly un-decided it the same evening; the
+Windows chat was told to stand down. He decided for real on
+15/12/2026 01:22 and said "Triển khai".
 
 ## 8. TTS-service collection check (done 14/12/2026)
 
