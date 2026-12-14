@@ -206,8 +206,16 @@ exist, and each validates a piece of the current design:
   override escape hatch.
 - Pro path: KorvaTTS/VieNeu prove the "one voice auto-switches"
   experience can be **local with a clean license**, not necessarily cloud
-  BYOK. Worth a listening spike on Manh's mixed sample passages before
-  locking Pro to cloud-only.
+  BYOK. **Manh decided 15/12/2026: this local one-voice experience is
+  Pro-only.** Before integrating or downloading anything, he listens
+  first: Muse generates sample audio from his mixed VI–EN passages on
+  the VM and sends the audio; he installs nothing. The voice list
+  itself is nearly free in size once an engine is integrated (KorvaTTS
+  voice styles ~0.3 MB each), so keep all voices but pick the default
+  by ear. Mac/Android get fastText only if logs prove the native
+  evidence source (NLLanguageRecognizer / ML Kit) is the bottleneck;
+  self-training a model is only a fallback if the fastText spike loses
+  or its license packaging is unacceptable.
 - Word timing is the weak point everywhere: no repo exposes native
   per-word TTS timestamps; workarounds are forced alignment (WhisperX /
   stable-ts, which need a declared language — meaningless for mixed text)
