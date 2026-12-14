@@ -56,3 +56,8 @@ good listening points he will edit/update later.
   SwiftRead's milestones with TransPeek's base rescaled.
 - Decision pending (PLAN chat): own wpm steps + speed equivalence, or
   SwiftRead milestones. Waiting on Build #418 test + log first.
+- **Linking speed ↔ wpm is also undecided** (Manh 15/12/2026):
+  SwiftRead links them into one control (speed = wpm/150); TransPeek
+  currently keeps voice speed and wpm separate. Whether to link them
+  into one control or keep two is decided later, during
+  implementation, together with the wpm steps.
