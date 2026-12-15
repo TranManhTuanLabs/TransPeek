@@ -42,6 +42,10 @@ enum FastTextModelProvider {
         return nil
     }
 
+    // App launch: load the model, or start its one-time
+    // background download so the first listen already has it.
+    static func prefetch() { _ = model() }
+
     // Settings row status: model file present on disk.
     static var isDownloaded: Bool {
         FileManager.default.fileExists(atPath: modelFileURL.path)

@@ -269,6 +269,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // double-starting.
         focusTimerStore.autoStartFocusIfEnabled()
 
+        // Language detection model: download on first launch
+        // (917 KB, background) so auto-switch is ready at once.
+        FastTextModelProvider.prefetch()
+
         // Show onboarding on first launch; returning users start silently as a menu bar app.
         if !Defaults[.hasCompletedOnboarding] {
             // Delay to let SwiftUI finish scene setup; async alone is insufficient.

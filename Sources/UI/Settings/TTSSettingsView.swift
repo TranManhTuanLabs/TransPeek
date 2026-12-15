@@ -149,17 +149,6 @@ struct TTSSettingsView: View {
                     }
                 }
 
-                .onAppear {
-                    // Auto-download the model on first sight.
-                    guard !modelDownloaded, !modelDownloading else { return }
-                    modelDownloading = true
-                    Task {
-                        modelDownloaded =
-                            await FastTextModelProvider.downloadNow()
-                        modelDownloading = false
-                    }
-                }
-
                 DisclosureGroup(isExpanded: $isLanguageRatesExpanded) {
                     ForEach(SupportedLanguages.all, id: \.code) { lang in
                         let hasOverride = languageRates[lang.code] != nil
