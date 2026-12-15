@@ -101,7 +101,11 @@ enum WordEvidenceScorer {
         if !inDictionary, stripped.count >= 3,
            stripped.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == "'") }),
            !undiacritizedVietnamese.contains(lower) {
-            var value: Double = stripped.count >= 7 ? 3.4 : 1.6
+            let vietnameseShape = isVietnameseSyllableShape(stripped)
+            var value: Double = stripped.count >= 7 ? 3.4
+                : vietnameseShape ? 0 : 1.6
+            // Vietnamese syllable shape earns Vietnamese evidence.
+            if vietnameseShape { add("vi", 1.4) }
             if sentenceStart, stripped.first?.isUppercase == true {
                 value *= 0.6
             }
@@ -111,11 +115,47 @@ enum WordEvidenceScorer {
             let suffix = hasEnglishSuffix(lower)
             if suffix { value += 2 }
             if stripped.first?.isUppercase == true, !suffix {
-                value = min(value, 1.0)
+                value = min(value, sentenceStart ? 1.0 : 1.6)
             }
             add("en", value)
         }
         return scores
+    }
+
+    // Vietnamese syllable shape (onset + nucleus + coda), ASCII only.
+    static func isVietnameseSyllableShape(_ word: String) -> Bool {
+        let w = strip(word).lowercased()
+        guard !w.isEmpty, w.count <= 6,
+              w.allSatisfy({ $0.isASCII && $0.isLetter }) else { return false }
+        // Two-syllable loanword shape: cafe = ca + fe.
+        if w.count <= 4 {
+            let chars = Array(w)
+            for split in 2..<(chars.count - 1) where chars[split] == "f" {
+                let first = String(chars[..<split])
+                let second = "ph" + String(chars[(split + 1)...])
+                if isVietnameseSyllableShape(first),
+                   isVietnameseSyllableShape(second) {
+                    return true
+                }
+            }
+        }
+        let onsets = ["ngh", "ch", "gh", "gi", "kh", "ng", "nh", "ph",
+                      "qu", "th", "tr", "b", "c", "d", "g", "h", "k",
+                      "l", "m", "n", "p", "r", "s", "t", "v", "x", ""]
+        let nuclei = ["ieu", "yeu", "oai", "uay", "ai", "ao", "au",
+                      "ay", "eo", "eu", "ia", "ie", "iu", "oa", "oe",
+                      "oi", "ua", "ui", "uo", "uy", "a", "e", "i",
+                      "o", "u", "y"]
+        let codas: Set<String> = ["ch", "nh", "ng", "c", "m", "n", "p", "t", ""]
+        for onset in onsets where w.hasPrefix(onset) {
+            let rest = String(w.dropFirst(onset.count))
+            for nucleus in nuclei where rest.hasPrefix(nucleus) {
+                if codas.contains(String(rest.dropFirst(nucleus.count))) {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     // Strip surrounding punctuation from a word.
