@@ -208,4 +208,8 @@ Built with:
 
 ## License
 
+Copyright © 2026 Tran Manh Tuan.
+
+TransPeek is a fork of [MoePeek](https://github.com/cosZone/MoePeek) by cosZone, developed further as a translator and learning-support app.
+
 [AGPL-3.0](LICENSE)
