@@ -10,7 +10,7 @@ final class FastTextLanguageModelTests: XCTestCase {
     // Locate a local model copy, or nil (tests then no-op).
     private func loadLocal() -> FastTextLanguageModel? {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let candidates = [
+        let candidates: [String?] = [
             ProcessInfo.processInfo.environment["FASTTEXT_MODEL"],
             home.appendingPathComponent(
                 "Library/Application Support/TransPeek/lid.176.ftz"
