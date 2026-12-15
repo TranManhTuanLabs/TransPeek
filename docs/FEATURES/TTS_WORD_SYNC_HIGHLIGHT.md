@@ -162,9 +162,22 @@ Windows (core prior 0.55, switch cost 1.4, extra entry cost 1.2)
 whenever a candidate set is supplied — Reader and on-page both
 supply one — and keeps the legacy per-word rules only for the
 no-candidate path. `reading.log` `[AutoSwitch]` now also records
-the path margin and per-word top evidence. Waiting for CI and Manh
-live test on the shared sample before merge; rollback is reverting
-the sequence commits, the per-word baseline stays in code.
+the path margin and per-word top evidence. Tests #492 green; Manh
+live-tested 2026-12-15 (manual selection in Apple Notes/OneNote/
+TextEdit, no exposed text): core en/vi held against 38 installed-
+voice candidates and most English switched, but team/Envy read
+Vietnamese and vinh danh / max-sang-giao pulled English — the same
+edge family Windows fixed with fastText evidence (Build #426 sample
+all correct). Mac therefore ports that evidence source (Manh
+2026-12-15): pure Swift quantized lid.176 inference, capped centred
+evidence (scale 0.55, cap 2.5) with Vietnamese-syllable-shape
+damping, model downloaded on demand like OCR data (CC BY-SA weights
+never bundled), Settings → TTS/Speech shows model status with
+Download/Remove, and `reading.log` records `fastText=on/off`.
+Without the model the old evidence path runs unchanged. Waiting for
+CI and Manh live test on the compact sample before merge; rollback
+is reverting the sequence/fastText commits, the per-word baseline
+stays in code.
 
 ### Lớp 2 — hướng làm đã chốt + kết quả tra cứu (Manh 2026-12-01, đang làm trên nhánh `feature/auto-switch-highlight`)
 

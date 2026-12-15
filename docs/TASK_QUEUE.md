@@ -6,7 +6,7 @@
 
 ## ĐANG LÀM
 
-- [ ] **Hybrid auto-switch + sequence-scored port** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — hybrid candidate set + `reading.log` diagnostics green in Tests #489 (kept as comparison checkpoint); sequence-scored scoring ported from proven Windows rules (evidence scorer + detector hypotheses + Viterbi path + log margin/evidence) in small commits; waiting for CI and Manh live test on the shared sample before merge. Listening-languages limit/disable UI remains a separate follow-up.
+- [ ] **Hybrid auto-switch + sequence-scored port** (mac — TransPeek, branch `feature/autoswitch-candidate-set`, Manh approved 2026-12-12) — hybrid candidate set + `reading.log` diagnostics green in Tests #489 (kept as comparison checkpoint); sequence-scored scoring ported from proven Windows rules (evidence scorer + detector hypotheses + Viterbi path + log margin/evidence) in small commits; Tests #492 live-tested 2026-12-15 (team/Envy + vinh danh/sang giao misses); fastText evidence ported from Windows #426 with on-demand model download + Settings row; waiting for CI and Manh live test on the compact sample before merge. Listening-languages limit/disable UI remains a separate follow-up.
 
 ## CHỜ MANH
 

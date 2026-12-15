@@ -3,6 +3,10 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-15
+
+- fastText evidence ported to Mac on branch `feature/autoswitch-candidate-set` (pure Swift lid.176 inference, capped evidence + Vietnamese syllable gate, model downloaded on demand, Settings TTS/Speech model row, `reading.log` fastText on/off) after Tests #492 live log showed the same short-word misses Windows #426 fixed. Waiting for CI + Manh live test before merge.
+
 ## 2026-12-12
 
 - Sequence-scored auto-switch ported to Mac on branch `feature/autoswitch-candidate-set` (Windows-proven evidence scorer + Viterbi path, detector top hypotheses, `reading.log` margin/per-word evidence); Tests #489 hybrid build kept as comparison checkpoint. Waiting for CI + Manh live test before merge.

@@ -53,6 +53,9 @@ struct TTSSettingsView: View {
     // as the layer rows, so the toggle's behaviour is explained in
     // place instead of only in the doc.
     @State private var showHideScrollInfo = false
+    // Language detection model row state (Manh 2026-12-15).
+    @State private var modelDownloaded = FastTextModelProvider.isDownloaded
+    @State private var modelDownloading = false
 
     var body: some View {
         Form {
@@ -113,6 +116,37 @@ struct TTSSettingsView: View {
                         Text("First completed").tag("first")
                         ForEach(translationRegistry.providers, id: \.id) { provider in
                             Text(provider.displayName).tag(provider.id)
+                        }
+                    }
+                }
+
+                // Language detection model (fastText, downloaded on
+                // demand like OCR data; app works without it).
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Language detection model")
+                        Text(modelDownloaded
+                            ? "Downloaded (917 KB) — helps auto-switch voices word by word."
+                            : "Not downloaded (917 KB) — helps auto-switch voices word by word.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if modelDownloading {
+                        ProgressView().controlSize(.small)
+                    } else if modelDownloaded {
+                        Button("Remove") {
+                            FastTextModelProvider.remove()
+                            modelDownloaded = false
+                        }
+                    } else {
+                        Button("Download") {
+                            modelDownloading = true
+                            Task {
+                                modelDownloaded =
+                                    await FastTextModelProvider.downloadNow()
+                                modelDownloading = false
+                            }
                         }
                     }
                 }
