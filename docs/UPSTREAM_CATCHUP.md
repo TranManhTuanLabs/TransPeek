@@ -57,8 +57,8 @@ newer than the last check date is unreviewed.
 | 2026-11-26 | `fb975cf` | Propagate cancellation through Vision and capture | Deferred — OCR Vision area |
 | 2026-11-26 | `741ea0d` | Reuse Vision session, avoid E5 cache failures | Deferred — OCR Vision area |
 | 2026-11-27 | `b9b9018` | Fall back to CPU after accelerated failures | Deferred — OCR Vision area |
-| 2026-12-11 | `761e82d` | Fix Bing provider error handling for HTTP-200 failures (#124) | Candidate — small fix, cherry-pick |
-| 2026-12-11 | `6459977` | Strip leading `<thought>`/`<think>` blocks from LLM streams (#126) | Candidate — small fix, cherry-pick |
+| 2026-12-11 | `761e82d` | Fix Bing provider error handling for HTTP-200 failures (#124) | Taken 2026-12-16 on `feature/upstream-catchup` |
+| 2026-12-11 | `6459977` | Strip leading `<thought>`/`<think>` blocks from LLM streams (#126) | Taken 2026-12-16 on `feature/upstream-catchup` |
 | 2026-12-11 | `5ab63ff` | Add Hebrew as a translation language (#122) | Skipped for now — language list grows with UI localisation round |
 | 2026-12-11 | `ca0b5e4` | Display right-to-left languages right-to-left in the popup (#129) | Deferred — revisit with Hebrew/RTL support |
 | 2026-12-11 | `b5c4598` | Merge PR #134 into dev/ocr-vision-reuse | Skipped — merge commit |

@@ -194,6 +194,8 @@ extension TranslationProvider {
             throw TranslationError.apiError(statusCode: httpResponse.statusCode, message: errorBody)
         }
 
+        // Strip leading <thought>/<think> reasoning blocks from the stream.
+        var filter = ReasoningTagFilter()
         for try await line in bytes.lines {
             guard !Task.isCancelled else { break }
 
@@ -207,8 +209,13 @@ extension TranslationProvider {
                   let content = json.choices.first?.delta.content
             else { continue }
 
-            continuation.yield(content)
+            let visible = filter.process(content)
+            if !visible.isEmpty { continuation.yield(visible) }
         }
+
+        // Flush any text the reasoning filter held back at stream end.
+        let remainder = filter.finish()
+        if !remainder.isEmpty { continuation.yield(remainder) }
     }
 }
 
