@@ -23,6 +23,7 @@
 | `docs/ARCHITECTURE.md` | Kiến trúc tổng | Bản nháp |
 | `docs/DECISIONS.md` | Quyết định đã chốt + lý do | Đang dùng |
 | `docs/TROUBLESHOOTING.md` | Bài học bug khó | Đang dùng |
+| `docs/UPSTREAM_CATCHUP.md` | Theo dõi catch-up upstream MoePeek: đã lấy / không lấy / để sau | Đang dùng |
 | `docs/MASTER_PLAN.md` | Lộ trình | Bản nháp |
 | `docs/STRUCTURE_MAP.md` | Doc này | Bản nháp |
 | `docs/TASK_QUEUE.md` | Việc đang làm / chờ | Bản nháp |
@@ -78,6 +79,7 @@ docs/
 ├── ARCHITECTURE.md               # kiến trúc tổng
 ├── DECISIONS.md                  # quyết định đã chốt + lý do
 ├── TROUBLESHOOTING.md            # bài học bug khó
+├── UPSTREAM_CATCHUP.md           # catch-up upstream: đã lấy/không lấy/để sau
 ├── MASTER_PLAN.md                # lộ trình
 ├── STRUCTURE_MAP.md              # doc này (bản đồ + cây docs)
 ├── TASK_QUEUE.md                 # việc đang làm / chờ
@@ -112,6 +114,7 @@ docs/
 - [Quy tắc làm việc](AGENTS.md)
 - [Quyết định đã chốt](DECISIONS.md)
 - [Bài học bug khó](TROUBLESHOOTING.md)
+- [Upstream catch-up](UPSTREAM_CATCHUP.md)
 - [Bối cảnh AI](AI_CONTEXT.md)
 - [Trạng thái dự án](PROJECT_STATE.md)
 - [Log thay đổi theo ngày](CHANGELOG.md)
