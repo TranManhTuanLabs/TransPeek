@@ -127,7 +127,7 @@ struct TTSSettingsView: View {
                         Text("Language detection model")
                         Text(modelDownloaded
                             ? "Downloaded (917 KB) — helps auto-switch voices word by word."
-                            : "Not downloaded (917 KB) — helps auto-switch voices word by word.")
+                            : "Downloads automatically (917 KB) — helps auto-switch voices word by word.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -135,10 +135,8 @@ struct TTSSettingsView: View {
                     if modelDownloading {
                         ProgressView().controlSize(.small)
                     } else if modelDownloaded {
-                        Button("Remove") {
-                            FastTextModelProvider.remove()
-                            modelDownloaded = false
-                        }
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
                     } else {
                         Button("Download") {
                             modelDownloading = true
@@ -148,6 +146,17 @@ struct TTSSettingsView: View {
                                 modelDownloading = false
                             }
                         }
+                    }
+                }
+
+                .onAppear {
+                    // Auto-download the model on first sight.
+                    guard !modelDownloaded, !modelDownloading else { return }
+                    modelDownloading = true
+                    Task {
+                        modelDownloaded =
+                            await FastTextModelProvider.downloadNow()
+                        modelDownloading = false
                     }
                 }
 

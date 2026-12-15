@@ -60,16 +60,6 @@ enum FastTextModelProvider {
         return ok && isDownloaded
     }
 
-    // Settings Remove button: delete file, back to fallback.
-    static func remove() {
-        lock.lock()
-        cachedModel = nil
-        loadAttempted = true
-        downloadStarted = true
-        lock.unlock()
-        try? FileManager.default.removeItem(at: modelFileURL)
-    }
-
     // Download to a temp file, then replace; false when offline.
     private static func download() async -> Bool {
         do {

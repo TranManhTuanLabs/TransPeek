@@ -172,8 +172,9 @@ all correct). Mac therefore ports that evidence source (Manh
 2026-12-15): pure Swift quantized lid.176 inference, capped centred
 evidence (scale 0.55, cap 2.5) with Vietnamese-syllable-shape
 damping, model downloaded on demand like OCR data (CC BY-SA weights
-never bundled), Settings → TTS/Speech shows model status with
-Download/Remove, and `reading.log` records `fastText=on/off`.
+never bundled), Settings → TTS/Speech shows model status; it
+downloads automatically on first use (no Remove button — 917 KB,
+and a removed file would simply re-download next launch), and `reading.log` records `fastText=on/off`.
 Without the model the old evidence path runs unchanged. Waiting for
 CI and Manh live test on the compact sample before merge; rollback
 is reverting the sequence/fastText commits, the per-word baseline
