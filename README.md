@@ -30,6 +30,12 @@
   <img src="Resources/MoePeek-promo.webp" alt="TransPeek Preview" />
 </p>
 
+## Download
+
+- **macOS:** [TransPeek releases](https://github.com/TranManhTuanLabs/TransPeek/releases)
+- **Windows:** [TransPeek for Windows releases](https://github.com/TranManhTuanLabs/TransPeek-Windows/releases)
+- **Android:** [SeeLess AI Speech releases](https://github.com/TranManhTuanLabs/SeeLess-AI-Speech/releases)
+
 ## Features
 
 **Translation Modes**
