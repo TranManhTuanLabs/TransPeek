@@ -210,6 +210,7 @@ final class SpeechPlayer {
             fallbackLanguage: language,
             candidateLanguages: candidates,
             coreLanguages: core,
+            fastText: FastTextModelProvider.model(),
             detect: detect
         )
         let langSegments = segmentation.segments
@@ -237,7 +238,8 @@ final class SpeechPlayer {
                 )
             },
             margin: segmentation.margin,
-            wordEvidence: segmentation.wordEvidence
+            wordEvidence: segmentation.wordEvidence,
+            fastTextUsed: segmentation.fastTextUsed
         )
         playTask = Task { [weak self] in
             guard let self else { return }

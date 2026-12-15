@@ -46,6 +46,50 @@ final class FastTextLanguageModelTests: XCTestCase {
         }
     }
 
+    // Compact sample: English switches, Vietnamese holds.
+    func testCompactSampleWithModel() {
+        guard let model = loadLocal() else { return }
+        let text = "Hôm nay team mình chốt timeline, Honestly deadline "
+            + "rất gấp nên phải optimize quy trình, kiểm tra xem giai "
+            + "đoạn challenging này có deliver đúng hạn không. Tăng "
+            + "Quality, Gratitude, giảm Envy, tránh fame rỗng và vinh "
+            + "danh, celebrity. Match với max, sang giao tiếp đời "
+            + "thường, khoe ly cafe cũng vui."
+        let map = TokenIndexMap(text: text)
+        let result = LanguageSegmenter.segmentation(
+            for: map,
+            fallbackLanguage: "vi",
+            candidateLanguages: ["vi", "en"],
+            coreLanguages: ["vi", "en"],
+            fastText: model,
+            detect: { _ in
+                DetectionResult(
+                    language: "vi", confidence: 0, isReliable: false
+                )
+            }
+        )
+        XCTAssertTrue(result.fastTextUsed)
+        let segments = result.segments.map {
+            ($0.language, (text as NSString).substring(with: $0.range))
+        }
+        for word in ["team", "timeline", "Honestly", "deadline",
+                     "optimize", "challenging", "deliver", "Quality",
+                     "Gratitude", "Envy", "fame", "celebrity",
+                     "Match", "max"] {
+            XCTAssertTrue(
+                segments.contains { $0.0 == "en" && $0.1.contains(word) },
+                word
+            )
+        }
+        for phrase in ["tra xem giai", "vinh danh", "sang giao",
+                       "khoe ly cafe"] {
+            XCTAssertTrue(
+                segments.contains { $0.0 == "vi" && $0.1.contains(phrase) },
+                phrase
+            )
+        }
+    }
+
     // Syllable-shape gate separates the two directions.
     func testVietnameseSyllableShape() {
         for word in ["tra", "sang", "giao", "khoe", "giai", "vinh",

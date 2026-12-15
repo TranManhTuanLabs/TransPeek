@@ -27,6 +27,7 @@ struct LanguageSegmenter {
         let coreLanguages: Set<String>
         let wordEvidence: [String]
         let margin: Double
+        var fastTextUsed = false
     }
 
     // Path scoring constants, same as Windows (tuned from logs).
@@ -60,6 +61,7 @@ struct LanguageSegmenter {
         fallbackLanguage: String,
         candidateLanguages: Set<String>? = nil,
         coreLanguages: Set<String>? = nil,
+        fastText: FastTextLanguageModel? = nil,
         detect: (String) -> DetectionResult = { LanguageDetector.detectWithConfidence($0) }
     ) -> Segmentation {
         guard !map.tokens.isEmpty,
@@ -88,6 +90,7 @@ struct LanguageSegmenter {
             fallbackLanguage: fallbackLanguage,
             candidateLanguages: candidateLanguages,
             coreLanguages: coreLanguages,
+            fastText: fastText,
             detect: detect
         )
     }
@@ -99,6 +102,7 @@ struct LanguageSegmenter {
         fallbackLanguage: String,
         candidateLanguages: Set<String>,
         coreLanguages: Set<String>?,
+        fastText: FastTextLanguageModel?,
         detect: (String) -> DetectionResult
     ) -> Segmentation {
         var candidates = Set(candidateLanguages.compactMap(ListeningLanguages.normalized))
@@ -127,6 +131,15 @@ struct LanguageSegmenter {
                     guard let language = ListeningLanguages.normalized(hypothesis.language),
                           candidates.contains(language) else { continue }
                     scores[language, default: 0] += hypothesis.confidence * 1.5
+                }
+            }
+            // fastText capped evidence: one more source in the
+            // same Viterbi; absent model = old path.
+            if let fastText {
+                for (language, value) in fastText.evidence(
+                    word: word, candidates: candidates
+                ) {
+                    scores[language, default: 0] += value
                 }
             }
             evidence.append(scores)
@@ -201,7 +214,8 @@ struct LanguageSegmenter {
             segments: segments,
             coreLanguages: core,
             wordEvidence: wordEvidence,
-            margin: margin
+            margin: margin,
+            fastTextUsed: fastText != nil
         )
     }
 

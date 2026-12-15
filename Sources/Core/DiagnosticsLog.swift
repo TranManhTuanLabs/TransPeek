@@ -88,7 +88,8 @@ enum DiagnosticsLog {
         coreCandidates: Set<String>,
         segments: [(language: String, firstTokenIndex: Int, lastTokenIndex: Int, rate: Double, text: String)],
         margin: Double = 0,
-        wordEvidence: [String] = []
+        wordEvidence: [String] = [],
+        fastTextUsed: Bool = false
     ) {
         guard isEnabled else { return }
         let sessionID = claimAutoSwitchSessionID()
@@ -99,7 +100,7 @@ enum DiagnosticsLog {
             "\(segment.language)[\(segment.firstTokenIndex)-\(segment.lastTokenIndex)]@\(String(format: "%.2f", segment.rate))x:\"\(preview(segment.text))\""
         }.joined(separator: " | ")
         var lines = [
-            "[AutoSwitch] session=\(sessionID) source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) core=\(coreList) extra=\(extraList.isEmpty ? "none" : extraList) margin=\(String(format: "%.2f", margin)) segments: \(segmentList)"
+            "[AutoSwitch] session=\(sessionID) source=\(source) fallback=\(fallbackLanguage) candidates=\(candidateList) core=\(coreList) extra=\(extraList.isEmpty ? "none" : extraList) margin=\(String(format: "%.2f", margin)) fastText=\(fastTextUsed ? "on" : "off") segments: \(segmentList)"
         ]
         // Per-word evidence shows why the path chose each voice.
         if !wordEvidence.isEmpty {

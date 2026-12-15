@@ -33,6 +33,7 @@ final class TTSDriver: WordPlayerDriver {
     // Last sequence-scoring diagnostics, for the reading log.
     private var lastMargin: Double = 0
     private var lastWordEvidence: [String] = []
+    private var lastFastTextUsed = false
     private var task: Task<Void, Never>?
 
     init(
@@ -89,7 +90,8 @@ final class TTSDriver: WordPlayerDriver {
                 )
             },
             margin: lastMargin,
-            wordEvidence: lastWordEvidence
+            wordEvidence: lastWordEvidence,
+            fastTextUsed: lastFastTextUsed
         )
         guard !speechSegments.isEmpty else {
             isPlaying = false
@@ -156,11 +158,13 @@ final class TTSDriver: WordPlayerDriver {
             fallbackLanguage: language,
             candidateLanguages: candidates,
             coreLanguages: core,
+            fastText: FastTextModelProvider.model(),
             detect: detect
         )
         lastCoreCandidates = segmentation.coreLanguages
         lastMargin = segmentation.margin
         lastWordEvidence = segmentation.wordEvidence
+        lastFastTextUsed = segmentation.fastTextUsed
         return segmentation.segments
     }
 
