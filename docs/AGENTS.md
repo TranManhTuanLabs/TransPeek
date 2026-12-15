@@ -171,3 +171,36 @@
   `PROJECT_STATE` / `CHANGELOG`), rồi mới trả lời theo những gì doc ghi. Nếu doc
   và trí nhớ lệch nhau thì NÓI RÕ là lệch + sửa doc ngay — không trả lời từ trí
   nhớ rồi để doc cũ tiếp.
+
+## 11. App nhúng/tích hợp engine, model, TTS... — phải có hướng hiển thị version + check bản mới (Manh 16/12/2026, áp dụng mọi repo)
+
+- **App nào nhúng hay tích hợp thành phần bên ngoài (engine như 7zz, mô
+  hình AI, TTS cloud/local, OCR data, dữ liệu tải về...) thì ngay trong
+  lúc làm repo đó, AI và Manh phải cùng bàn hướng xử lý version của
+  thành phần đó**, gồm: (1) hiện version hiện tại đang dùng trong
+  Settings/About; (2) nút check version mới (đọc số version từ nguồn
+  chính thức, chỉ hiển thị + mô tả "bản mới sẽ đi kèm bản cập nhật
+  app"); và/hoặc (3) nút link thẳng tới web/release chính thức để user
+  tự check thủ công.
+- **Tránh nút download thẳng thành phần đó trong app — nguy cơ bị store
+  từ chối:** App Store cấm tải executable code (guideline 2.5.2 + DPLA;
+  binary như 7zz là Mach-O nên bản Mac App Store không bao giờ tải
+  engine về được, sandbox còn cần engine nằm trong bundle ký
+  app-sandbox + inherit); Microsoft Store / Play Store cũng hạn chế tải
+  code chạy được ngoài kênh store. Bản GitHub tải-về-chạy được về kỹ
+  thuật nhưng chuỗi tin cậy gãy: ghim SHA trong app thì nút download vô
+  nghĩa (engine mới vẫn cần bản app mới), lấy SHA/manifest từ server
+  thành lỗ hổng thực thi code, app tự ký lại binary vừa tải là mẫu hành
+  vi malware. **Hướng chuẩn: thành phần ghim version kèm SHA-256 trong
+  script đóng gói, cập nhật đi kèm bản phát hành app; trong app chỉ
+  hiện version + nút check + link web chính thức.** Trước khi đề xuất
+  bất kỳ nút download nào, phải nêu rõ khả năng bị từng store từ chối
+  cho Manh quyết.
+- Ví dụ đã làm: SeekZip Settings → Engines (16/12/2026) — hiện version
+  7zz đang đóng gói (dò từ chính binary), nút "Check for new engine
+  version" so với release mới nhất của ip7z/7zip, nút "View 7-Zip
+  releases" mở web chính thức; engine 26.05 → 26.06 (vá
+  CVE-2026-149744) đi kèm bản SeekZip, không tải trong app.
+- Áp dụng cho repo này khi làm mới/sửa thành phần nhúng (TTS
+  voice/model, fastText model, OCR data): nhắc Manh bàn hướng version
+  theo rule này, không tự triển khai UI check version khi Manh chưa bảo.
