@@ -128,7 +128,7 @@ enum WordEvidenceScorer {
         guard !w.isEmpty, w.count <= 6,
               w.allSatisfy({ $0.isASCII && $0.isLetter }) else { return false }
         // Two-syllable loanword shape: cafe = ca + fe.
-        if w.count <= 4 {
+        if w.count == 4 {
             let chars = Array(w)
             for split in 2..<(chars.count - 1) where chars[split] == "f" {
                 let first = String(chars[..<split])

@@ -225,7 +225,7 @@ final class FastTextLanguageModel: @unchecked Sendable {
             starts.append(i)
         }
         starts.append(bytes.count)
-        for n in minn...maxn {
+        for n in minn...maxn where n < starts.count {
             for i in 0..<(starts.count - n) {
                 let start = starts[i]
                 let length = starts[i + n] - start
