@@ -869,6 +869,10 @@ extension Defaults.Keys {
     // Fast Read (RSVP) — reading speed, chunk size, text size (Manh 2026-11-17).
     // Defaults updated 2026-11-18 (round 7): WPM 500, focus font 80.
     static let rsvpWPM = Key<Int>("transpeek_rsvpWPM", default: RSVPEngine.defaultWPM)
+    // Rest window speed profile, separate from Read (Manh 2026-12-17):
+    // a short rest reminder must not fly by at Read speed.
+    static let restWPM = Key<Int>("transpeek_restWPM", default: 300)
+    static let restSpeechRate = Key<Double>("transpeek_restSpeechRate", default: 1.0)
     static let rsvpChunkSize = Key<Int>("transpeek_rsvpChunkSize", default: 1)
     static let rsvpFontSize = Key<Int>("transpeek_rsvpFontSize", default: 80)
     /// Context (around) text size as a fraction of the focus font size

@@ -58,7 +58,7 @@ final class TTSDriver: WordPlayerDriver {
             TTSSpeechSegment(
                 text: (map.text as NSString).substring(with: segment.range),
                 language: segment.language,
-                rate: coordinator.effectiveRate(for: segment.language)
+                rate: rateOverride ?? coordinator.effectiveRate(for: segment.language)
             )
         }
         let bases = langSegments.map { $0.range.location }

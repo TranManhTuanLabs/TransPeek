@@ -45,7 +45,7 @@ final class RestWindowController: NSObject, NSWindowDelegate {
 
         let viewModel = RSVPViewModel(
             text: trimmed,
-            wpm: Defaults[.rsvpWPM],
+            wpm: Defaults[.restWPM],
             chunkSize: Defaults[.rsvpChunkSize],
             fontSize: Double(Defaults[.rsvpFontSize]),
             contextSizeRatio: Defaults[.rsvpContextSizeRatio],
@@ -58,7 +58,11 @@ final class RestWindowController: NSObject, NSWindowDelegate {
             // window's speaker follows the same on/off as Full + Lite
             // (Manh 2026-11-23, shared + remembered).
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentText: Defaults[.rsvpHighlightCurrentText]
+            highlightCurrentText: Defaults[.rsvpHighlightCurrentText],
+            // Rest speed profile: slow WPM + 1.0x voice, separate
+            // from Read speed (Manh 2026-12-17).
+            speedProfile: .rest,
+            speechRateOverride: Defaults[.restSpeechRate]
         )
         self.viewModel = viewModel
 

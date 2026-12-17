@@ -40,10 +40,19 @@ final class RSVPViewModel: ObservableObject {
     /// step 50 — Manh 2026-11-18, round 7).
     @Published var wpm: Int {
         didSet {
-            Defaults[.rsvpWPM] = wpm
+            // Persist to this surface's own speed profile.
+            switch speedProfile {
+            case .read: Defaults[.rsvpWPM] = wpm
+            case .rest: Defaults[.restWPM] = wpm
+            }
             rebuildEngine(keepingWordAt: currentWordIndex)
         }
     }
+    // Which speed profile this surface persists to (Read vs Rest).
+    enum SpeedProfile { case read, rest }
+    let speedProfile: SpeedProfile
+    // Fixed speech rate for this surface, nil = shared TTS rate.
+    let speechRateOverride: Double?
     /// Words shown per slide (1–6, default 1).
     @Published var chunkSize: Int {
         didSet { rebuildEngine(keepingWordAt: currentWordIndex) }
@@ -200,7 +209,9 @@ final class RSVPViewModel: ObservableObject {
         autoPlay: Bool = true,
         readingStyle: ReadingStyle = .style1,
         highlightCurrentText: Bool = false,
-        ttsEnabled: Bool = Defaults[.rsvpTTSEnabled]
+        ttsEnabled: Bool = Defaults[.rsvpTTSEnabled],
+        speedProfile: SpeedProfile = .read,
+        speechRateOverride: Double? = nil
     ) {
         self.text = text
         self.wpm = wpm
@@ -213,6 +224,8 @@ final class RSVPViewModel: ObservableObject {
         self.readingStyle = readingStyle
         self.highlightCurrentText = highlightCurrentText
         self.ttsEnabled = ttsEnabled
+        self.speedProfile = speedProfile
+        self.speechRateOverride = speechRateOverride
         self.engine = RSVPEngine(text: text, wpm: wpm, chunkSize: chunkSize)
         self.tokenMap = TokenIndexMap(text: text, wpm: wpm, chunkSize: chunkSize)
         self.player = WordPlayer(map: tokenMap)
@@ -459,7 +472,7 @@ final class RSVPViewModel: ObservableObject {
     private func startPlayback(from tokenIndex: Int? = nil) {
         let driver: WordPlayerDriver
         if ttsEnabled, let coordinator = ttsCoordinator, ProGate.wordSyncEnabled {
-            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage)
+            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage, rateOverride: speechRateOverride.map(Float.init))
         } else {
             driver = WPMDriver(engine: engine, map: tokenMap, unit: .slide)
         }
@@ -471,7 +484,7 @@ final class RSVPViewModel: ObservableObject {
     private func startStyle2Playback(from tokenIndex: Int? = nil) {
         let driver: WordPlayerDriver
         if ttsEnabled, let coordinator = ttsCoordinator, ProGate.wordSyncEnabled {
-            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage)
+            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage, rateOverride: speechRateOverride.map(Float.init))
         } else {
             driver = WPMDriver(engine: engine, map: tokenMap, unit: .line)
         }
