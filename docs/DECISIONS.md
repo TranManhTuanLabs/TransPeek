@@ -51,7 +51,8 @@ stands: `ARCHITECTURE.md`. Hard-bug lessons: `TROUBLESHOOTING.md`.
   engine. Model A was the practical direction; Model B was not built.
 - **Two speakers, two sides (Manh, 2026-12-18):** Read speaker
   (Read Lite waiting screen in panel right + Read Lite + Full,
-  shared + remembered) and Reminder speaker (Focus & Rest card in
+  one shared key syncing immediately on every already-open
+  surface incl. mid-read, Manh 2026-12-19) and Reminder speaker (Focus & Rest card in
   panel left + Rest window + reminder-in-Lite, own key, default
   ON then remembered, no first-run inheritance) are separate, because a reminder is an
   alert and Read is content — one switch made the two needs fight.

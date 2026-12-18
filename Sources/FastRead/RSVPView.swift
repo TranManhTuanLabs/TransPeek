@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Defaults
 import SwiftUI
 
@@ -8,8 +9,11 @@ import SwiftUI
 /// `wordSyncEnabled` to `false` to disable word-sync (the read-along
 /// falls back to the silent WPM timer even with the speaker on), or
 /// wire it to a real Pro check (purchase / licence key) later. The
-/// Read speaker on/off state is SHARED + REMEMBERED across Full +
-/// Lite (key `transpeek_rsvpTTSEnabled`); the reminder has its own
+/// Read speaker on/off state is ONE shared state across the Read
+/// Lite waiting screen, Lite and Full (key
+/// `transpeek_rsvpTTSEnabled`), syncing immediately on every
+/// already-open Read surface, even mid-read (Manh 2026-12-19);
+/// the reminder has its own
 /// speaker (Manh 2026-12-18, see `RestReminderProfile`). This gate
 /// only controls whether the
 /// word-sync engine itself is available. Future demo idea
@@ -159,10 +163,15 @@ final class RSVPViewModel: ObservableObject {
     /// NOT reset it.
     @Published var ttsEnabled: Bool {
         didSet {
-            // Persist to this surface's own speaker: Read (Full +
-            // Lite shared) or the separate reminder speaker.
+            // Persist to this surface's own speaker: Read (waiting
+            // screen + Lite + Full, one key) or the reminder speaker.
+            // A change applied FROM the shared key must not write it
+            // back, or surfaces would echo each other forever.
             switch speedProfile {
-            case .read: Defaults[.rsvpTTSEnabled] = ttsEnabled
+            case .read:
+                if !isApplyingSharedReadSpeakerChange {
+                    Defaults[.rsvpTTSEnabled] = ttsEnabled
+                }
             case .rest: RestReminderProfile.speakerEnabled = ttsEnabled
             }
         }
@@ -189,6 +198,10 @@ final class RSVPViewModel: ObservableObject {
             }
         }
     }
+    // Live Read-speaker sync subscription (Read surfaces only).
+    private var readSpeakerCancellable: AnyCancellable?
+    // True while applying a shared-key change from another surface.
+    private var isApplyingSharedReadSpeakerChange = false
     /// Style 2: index of the line the focus is on (the line Play
     /// advances). Not persisted — a new text starts at the first line.
     @Published var style2CurrentLineIndex: Int = 0
@@ -258,6 +271,33 @@ final class RSVPViewModel: ObservableObject {
         self.tokenMap = TokenIndexMap(text: text, wpm: initialWPM, chunkSize: chunkSize)
         self.player = WordPlayer(map: tokenMap)
         wirePlayer()
+        observeSharedReadSpeaker()
+    }
+
+    /// Follow the one shared Read speaker key live (Manh 2026-12-19):
+    /// the waiting-screen switch, Lite and Full all write
+    /// `transpeek_rsvpTTSEnabled`; every already-open Read surface
+    /// applies a change at once, even mid-read. Reminder surfaces
+    /// never subscribe — their speaker is a separate key.
+    private func observeSharedReadSpeaker() {
+        guard speedProfile == .read else { return }
+        readSpeakerCancellable = Defaults.publisher(.rsvpTTSEnabled, options: [])
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    self?.applySharedReadSpeakerChange(change.newValue)
+                }
+            }
+    }
+
+    /// Apply a Read speaker change made on another surface through
+    /// the same path as this surface's own speaker button.
+    private func applySharedReadSpeakerChange(_ newValue: Bool) {
+        guard speedProfile == .read, newValue != ttsEnabled else { return }
+        isApplyingSharedReadSpeakerChange = true
+        ttsEnabled = newValue
+        isApplyingSharedReadSpeakerChange = false
+        applySpeakerToggleEffect()
     }
 
     /// Wire the player's callbacks (2d): cursor moves mirror into
@@ -530,6 +570,13 @@ final class RSVPViewModel: ObservableObject {
     /// picks the right clock.
     func toggleTTS() {
         ttsEnabled.toggle()
+        applySpeakerToggleEffect()
+    }
+
+    /// Take effect at once after the speaker flag flips, whether the
+    /// flip came from this surface's button or the shared Read key:
+    /// playing restarts in the new mode, paused only flips the mode.
+    private func applySpeakerToggleEffect() {
         if !ttsEnabled {
             // Turning TTS off stops the audio now, not at the next
             // slide — the reader asked for silence.

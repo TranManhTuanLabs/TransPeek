@@ -504,7 +504,7 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   Read speaker (Full + Lite) stays shared + remembered, but the
   reminder got its own speaker. Do not reintroduce one flag for
   all three surfaces.
-- **NO live sync of the speaker for an already-open read (Manh 2026-11-23 14:58, via Windows chat — SETTLED, do not propose again):** the shared + remembered rule above is the whole rule. Pressing a speaker writes that speaker's state immediately (Read: key `transpeek_rsvpTTSEnabled`; reminder: its own key, §10.1); any surface of the same side opened AFTER that reads the last saved state; a surface that is ALREADY OPEN does not change live. This bullet exists so a future live-sync proposal is answered by the decision, not re-litigated.
+- **NO live sync of the speaker for an already-open read (Manh 2026-11-23 14:58) — SUPERSEDED 2026-12-19:** Manh reversed this via the Windows chat (Windows #445 wired one key with live sync even while reading). The Read speaker is now ONE shared state syncing immediately on every already-open Read surface, including mid-read — see §10.1. The Reminder speaker stays its own separate state.
 - **Speaker in the Rest window (Manh 2026-11-23, BUILT):** the Rest
   window (reminder / rest-eyes countdown) now has a speaker button so
   the user can listen instead of reading while resting their eyes.
@@ -549,8 +549,13 @@ This supersedes the 2026-11-23 one-flag-for-all-surfaces law.
 - **Read speaker** — the speaker for content the user opens to
   read. Surfaces: the **Read Lite waiting screen** (panel right,
   idle/setup state — not a window; Vietnamese: màn chờ Read Lite),
-  Read Lite while reading, and the Full window. Full + Lite share
-  ONE remembered state, key `transpeek_rsvpTTSEnabled`, default OFF.
+  Read Lite while reading, and the Full window. All three share
+  ONE state, key `transpeek_rsvpTTSEnabled`, default OFF, syncing
+  **immediately** on every already-open Read surface — flipping
+  the waiting-screen switch while the Full window is open (even
+  mid-read) flips the Full window at once, and vice versa
+  (Manh 2026-12-19, Windows #445 parity; supersedes the
+  2026-11-23 no-live-sync rule).
   The waiting screen carries a text-labelled **"Read speaker"**
   switch next to "Run FastRead in:", so the user can set it before
   entering Read instead of waiting until a read is open. The
@@ -574,12 +579,23 @@ This supersedes the 2026-11-23 one-flag-for-all-surfaces law.
   waiting screen, "Reminder speaker" in the Focus & Rest card, so
   the two switches can never be mistaken for one shared switch.
   In-surface speaker buttons name their side in the help text.
-- **No live sync, one voice at a time (unchanged):** a toggle
-  writes its side's key immediately; an already-open surface does
-  not change live, the next surface of that side reads the saved
-  state. Pressing the speaker while paused only enables the mode;
-  Play is still needed. One voice at a time still holds across
-  both speakers — a new session replaces the old.
+- **Live sync on the Read side, one voice at a time:** a Read
+  toggle writes the shared key immediately and every already-open
+  Read surface applies it at once through the same path as its
+  own speaker button — turning ON while playing starts the voice
+  from the current position, turning OFF while speaking stops the
+  voice and the silent timer continues. While paused, a flip (own
+  button or synced) only enables/disables the mode; Play is still
+  needed. Reminder surfaces never follow Read speaker changes,
+  and Read surfaces never follow Reminder changes. One voice at
+  a time still holds across both speakers — a new session
+  replaces the old.
+- **UX placement:** the waiting-screen "Read speaker" switch sits
+  next to "Run FastRead in:" in panel right and always shows the
+  live shared state; the in-read speaker buttons in Lite/Full show
+  the same state. Because sync is immediate, the user can flip
+  the switch on the waiting screen while a Full-window read is
+  open and hear the change without touching the Full window.
 - **Reminder speed presets are the ceiling (picker, not slider):**
   silent text **150–500 WPM** in steps of 50, default **300**;
   voice **0.8x / 1.0x / 1.2x / 1.5x**, default **1.0x**. Set in the

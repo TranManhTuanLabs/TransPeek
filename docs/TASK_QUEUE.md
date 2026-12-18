@@ -10,7 +10,7 @@
 
 ## CHỜ MANH
 
-- [ ] **Two speakers + Try Now live test** (mac — TransPeek, branch `feature/rest-window-speed`, Manh 2026-12-18): Reminder speaker/speed in the Focus & Rest card vs Read speaker on the Read Lite waiting screen, Try Now both rows, reminder-in-Lite uses the reminder profile. Merge only after Manh's live test. Spec: `FEATURES/FAST_READ.md` §10.1.
+- [ ] **Two speakers + Try Now live test** (mac — TransPeek, branch `feature/rest-window-speed`, Manh 2026-12-18): Reminder speaker/speed in the Focus & Rest card vs Read speaker on the Read Lite waiting screen, Try Now both rows, reminder-in-Lite uses the reminder profile, Read speaker syncs live across waiting screen/Lite/Full incl. mid-read. Merge only after Manh's live test. Spec: `FEATURES/FAST_READ.md` §10.1.
 
 - [ ] **Link từ điển** — Manh đang tự sưu tập, sẽ gửi 1 thể; CHỈ sửa khi Manh nói "bắt đầu fix". Sửa cả 2 repo (mac + Windows), gộp 1 commit + tự theo dõi CI.
 - [ ] **Doc UI/UX** — `SETTINGS.md` và `SETTING_UX.md` CHƯA VIẾT; các doc còn lại cập nhật dần khi hoàn thiện hoặc Manh yêu cầu.
