@@ -14,10 +14,11 @@ import SwiftUI
 /// Vietnamese system voices, the same lists as Settings → TTS) so the
 /// reader can pick a voice without leaving the read. Hidden entirely
 /// when no TTS coordinator is available, so it never shows a dead
-/// button. The on/off state is SHARED across Full + Lite + Rest window
-/// (Manh 2026-11-23): one persisted key, `transpeek_rsvpTTSEnabled` —
-/// turning the speaker on in one surface turns it on everywhere, and
-/// it is remembered across reads.
+/// button. Two speakers (Manh 2026-12-18): Read surfaces (Full +
+/// Lite) share one remembered state (`transpeek_rsvpTTSEnabled`);
+/// reminder surfaces (Rest window, reminder in Lite) use the
+/// separate reminder speaker (`RestReminderProfile`). The hover
+/// speed picker edits the same profile's rate, never the other one.
 struct SpeakerButton: View {
     @ObservedObject var viewModel: RSVPViewModel
     @Environment(\.ttsCoordinator) private var ttsCoordinator
@@ -28,6 +29,17 @@ struct SpeakerButton: View {
     // picker shows the TRUE speech multiplier (0.6x–4x), not this stored
     // value — see speedMultiplierBinding.
     @Default(.ttsSpeechRate) private var speechRate
+    // Reminder voice rate (its own key; only used on reminder surfaces).
+    @Default(.restSpeechRate) private var restSpeechRate
+
+    // True when this button sits on a reminder surface.
+    private var isReminder: Bool { viewModel.speedProfile == .rest }
+
+    // Help text names which speaker this button toggles.
+    private var speakerHelpText: String {
+        let name = isReminder ? "Reminder speaker" : "Read speaker"
+        return viewModel.ttsEnabled ? "\(name): turn sound off" : "\(name): turn sound on (read aloud)"
+    }
 
     @State private var isHoveringButton = false
     @State private var isHoveringPopover = false
@@ -48,8 +60,8 @@ struct SpeakerButton: View {
                 Image(systemName: viewModel.ttsEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
             }
             .buttonStyle(.bordered)
-            .help(viewModel.ttsEnabled ? "Turn sound off" : "Turn sound on (read aloud)")
-            .hoverTooltip(viewModel.ttsEnabled ? "Turn sound off" : "Turn sound on (read aloud)")
+            .help(speakerHelpText)
+            .hoverTooltip(speakerHelpText)
             .onHover { hovering in
                 isHoveringButton = hovering
                 updateVoicePickerVisibility()
@@ -151,10 +163,12 @@ struct SpeakerButton: View {
             HStack {
                 Text("Speed")
                 Picker("Speed", selection: Binding(
-                    get: { Self.nearestSpeedPreset(to: speedMultiplierBinding.wrappedValue) },
+                    get: { isReminder
+                        ? RestReminderProfile.nearestVoiceMultiplier(to: speedMultiplierBinding.wrappedValue)
+                        : Self.nearestSpeedPreset(to: speedMultiplierBinding.wrappedValue) },
                     set: { speedMultiplierBinding.wrappedValue = $0 }
                 )) {
-                    ForEach(Self.speedPresets, id: \.self) { preset in
+                    ForEach(isReminder ? RestReminderProfile.voiceMultipliers : Self.speedPresets, id: \.self) { preset in
                         Text(String(format: "%.1fx", preset)).tag(preset)
                     }
                 }
@@ -196,8 +210,21 @@ struct SpeakerButton: View {
     /// for display; picking a preset writes a value back in range.
     private var speedMultiplierBinding: Binding<Double> {
         Binding(
-            get: { min(max(multiplier(fromStoredRate: speechRate), 0.6), 4.0) },
-            set: { speechRate = storedRate(fromMultiplier: $0) }
+            get: {
+                // Reminder surfaces show their own rate, capped at
+                // the reminder presets; Read shows the shared rate.
+                isReminder
+                    ? min(max(multiplier(fromStoredRate: restSpeechRate), 0.8), 1.5)
+                    : min(max(multiplier(fromStoredRate: speechRate), 0.6), 4.0)
+            },
+            set: {
+                // Write back to the same profile the picker read from.
+                if isReminder {
+                    restSpeechRate = storedRate(fromMultiplier: $0)
+                } else {
+                    speechRate = storedRate(fromMultiplier: $0)
+                }
+            }
         )
     }
 

@@ -45,6 +45,13 @@ struct FocusTimerCard: View {
     /// ON, the focus timer starts on its own at app launch — no need
     /// to open the panel and press Start.
     @Default(.focusAutoStart) private var autoStartFocus
+    /// Reminder speed presets + speaker (Manh 2026-12-18): the
+    /// reminder's own profile, separate from Read. `@Default`
+    /// re-renders the card when they change anywhere.
+    @Default(.restWPM) private var reminderWPM
+    @Default(.restSpeechRate) private var reminderSpeechRate
+    @Default(.restTTSEnabled) private var reminderSpeakerStored
+    @Default(.restTTSEnabledSet) private var reminderSpeakerSet
 
     /// Work-minute picker options (Manh 2026-11-20): the standard
     /// Pomodoro choices, default 25.
@@ -53,7 +60,7 @@ struct FocusTimerCard: View {
     private static let restMinuteOptions = [5, 10, 15]
 
     private var pomodoroButtonLabel: String {
-        if store.pomodoroPhase == .idle { return "Start focus" }
+        if store.pomodoroPhase == .idle { return "Start Focus" }
         return store.pomodoroRunning ? "Pause" : "Resume"
     }
 
@@ -114,6 +121,10 @@ struct FocusTimerCard: View {
             }
         }
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+        // First sight of the card freezes the reminder speaker's
+        // one-time inheritance from the Read speaker, so the toggle
+        // below never flips later when the Read speaker changes.
+        .onAppear { RestReminderProfile.freezeSpeakerIfNeeded() }
     }
 
     // MARK: - Pomodoro
@@ -220,7 +231,17 @@ struct FocusTimerCard: View {
 
             // Start / Reset — centered (Manh 2026-11-20, 17:11): the
             // main action row sits under the centered timer and dots.
+            // Action row order (Manh 2026-12-18, Windows parity):
+            // Reset / Start Focus / Try Now. Try Now previews the
+            // break reminder at once without touching the schedule.
             HStack(spacing: 8) {
+                Button("Reset") {
+                    store.resetPomodoro()
+                }
+                .buttonStyle(.bordered)
+                .help("Back to idle — clears the timer and the cycle count")
+                .background { InteractiveMarker() }
+
                 Button(pomodoroButtonLabel) {
                     store.togglePomodoro()
                 }
@@ -228,11 +249,11 @@ struct FocusTimerCard: View {
                 .help("Start, pause, or resume the focus timer")
                 .background { InteractiveMarker() }
 
-                Button("Reset") {
-                    store.resetPomodoro()
+                Button("Try Now") {
+                    store.previewFocusReminder()
                 }
                 .buttonStyle(.bordered)
-                .help("Back to idle — clears the timer and the cycle count")
+                .help("Preview the break reminder now — the running timer is not changed")
                 .background { InteractiveMarker() }
             }
             .frame(maxWidth: .infinity, alignment: .center)
@@ -298,14 +319,32 @@ struct FocusTimerCard: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
 
-            // "Start eye reminders" — centered (Manh 2026-11-20,
-            // 17:11), like the Focus action row above it.
-            Button(store.eyeRestRunning ? "Stop eye reminders" : "Start eye reminders") {
-                store.toggleEyeRest()
+            // Action row order (Manh 2026-12-18, Windows parity):
+            // Reset / Start eye reminders / Try Now, centered like
+            // the Focus row. Try Now previews without touching the
+            // running 20-minute schedule.
+            HStack(spacing: 8) {
+                Button("Reset") {
+                    store.resetEyeRest()
+                }
+                .buttonStyle(.bordered)
+                .help("Stop eye reminders and re-arm the full 20 minutes")
+                .background { InteractiveMarker() }
+
+                Button(store.eyeRestRunning ? "Stop eye reminders" : "Start eye reminders") {
+                    store.toggleEyeRest()
+                }
+                .buttonStyle(.bordered)
+                .help("Remind me every 20 minutes to rest my eyes for 20 seconds")
+                .background { InteractiveMarker() }
+
+                Button("Try Now") {
+                    store.previewEyeRestReminder()
+                }
+                .buttonStyle(.bordered)
+                .help("Preview the eye-rest reminder now — the running timer is not changed")
+                .background { InteractiveMarker() }
             }
-            .buttonStyle(.bordered)
-            .help("Remind me every 20 minutes to rest my eyes for 20 seconds")
-            .background { InteractiveMarker() }
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.horizontal, 12)
         }
@@ -366,6 +405,76 @@ struct FocusTimerCard: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
+
+            // Reminder speaker + speed (Manh 2026-12-18): the
+            // reminder's own profile, set here before it fires.
+            // Text label beside the switch so it is never confused
+            // with the Read speaker on the Read Lite waiting screen.
+            HStack(spacing: 8) {
+                Toggle("", isOn: Binding(
+                    get: { reminderSpeakerSet ? reminderSpeakerStored : RestReminderProfile.speakerEnabled },
+                    set: { RestReminderProfile.speakerEnabled = $0 }
+                ))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .accessibilityLabel("Reminder speaker")
+                .background { InteractiveMarker() }
+                Button {
+                    RestReminderProfile.speakerEnabled = !RestReminderProfile.speakerEnabled
+                } label: {
+                    Text("Reminder speaker")
+                }
+                .buttonStyle(.plain)
+                .background { InteractiveMarker() }
+            }
+            .padding(.horizontal, 12)
+            .help("Read the reminder aloud. Separate from the Read speaker; the first time it follows the Read speaker, then it is remembered on its own.")
+
+            // Reminder speed presets (picker, not slider): silent
+            // text 150–500 WPM, voice 0.8x–1.5x — the presets are
+            // the ceiling, enforced in the view model too.
+            HStack {
+                Text("Reminder speed (default: \(RestReminderProfile.defaultWPM) WPM):")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { RestReminderProfile.nearestWPMOption(to: reminderWPM) },
+                    set: { reminderWPM = RestReminderProfile.clampWPM($0) }
+                )) {
+                    ForEach(RestReminderProfile.wpmOptions, id: \.self) { w in
+                        Text("\(w) WPM").tag(w)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(width: 96)
+                .background { InteractiveMarker() }
+            }
+            .padding(.horizontal, 12)
+
+            HStack {
+                Text("Voice speed (default: 1.0x):")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: {
+                        RestReminderProfile.nearestVoiceMultiplier(
+                            to: RestReminderProfile.multiplier(fromStoredRate: reminderSpeechRate))
+                    },
+                    set: { reminderSpeechRate = RestReminderProfile.storedRate(fromMultiplier: $0) }
+                )) {
+                    ForEach(RestReminderProfile.voiceMultipliers, id: \.self) { m in
+                        Text(String(format: "%.1fx", m)).tag(m)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(width: 96)
+                .background { InteractiveMarker() }
+            }
+            .padding(.horizontal, 12)
         }
     }
 }

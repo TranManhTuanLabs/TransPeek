@@ -351,7 +351,10 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   layout (focus line vs full-page scroll).
 
 - **Panel right** (`Sources/FocusTimer/PanelFastReadView.swift`):
-  idle = "Fast Read — coming soon" + focus demo ("reading", the "a"
+  idle is the **Read Lite waiting screen** (Vietnamese: màn chờ
+  Read Lite — the idle/setup state of panel right, NOT a window;
+  name settled Manh 2026-12-18 so it is never confused with a Read
+  Lite window) = "Fast Read Lite" placeholder + focus demo ("reading", the "a"
   in yellow, half-bars above/below, via the shared `ORPLineView`) +
   two buttons for the translate tab's text under a "Read in:" title
   — "FastRead Lite" (always reads here) and "FastRead Full Window"
@@ -425,6 +428,16 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   notification ("Take a break" / "Snooze 5 min", orange dot on the
   Focus-Rest card) and shows when the read stops (Manh 2026-11-20,
   05:33).
+- **Try Now + reminder profile controls (Manh 2026-12-18):** both
+  card rows use the same order — Focus: **Reset / Start Focus /
+  Try Now**; Rest eyes: **Reset / Start eye reminders / Try Now**
+  (Reset stops the eye timer and re-arms the full 20 minutes).
+  Try Now previews that reminder immediately with the current
+  settings (destination, speed, speaker) and does NOT change the
+  running schedule, phase, countdown, or a pending reminder. The
+  card also holds the **Reminder speaker** toggle and the
+  **Reminder speed / Voice speed** pickers — see §10.1 for the
+  two-speaker spec.
 - **Alternative icon (Manh 2026-11-21):** selecting text inside Fast
   Read shows a fake float icon — a blue "A" in a chat bubble — for
   looking up one word or listening to it. It is a separate path
@@ -486,18 +499,12 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   the code simpler. Toggling the speaker on one surface did not change
   the other. (An earlier shared-state sync in `play()` was reverted.)
   Replaced by the shared + remembered speaker state below.
-- **Speaker state is SHARED across Full + Lite and REMEMBERED (Manh 2026-11-23):** one
-  on/off flag for all read surfaces (Full window + Lite panel + Rest
-  window speaker, which follows the same flag), persisted across
-  sessions. Default is still OFF on first run; toggling the speaker on
-  one surface is remembered by the other, and the state survives app
-  restarts. This supersedes the 2026-11-21 separate-state decision,
-  which was a bug fix for the Lite button not toggling plus code
-  simplicity — not a UX preference for separate states. Implementation:
-  a single persisted setting, read when a read session starts and saved
-  on toggle; no live sync between surfaces open at the same time (a
-  surface picks up a change on its next read session).
-- **NO live sync of the speaker for an already-open read (Manh 2026-11-23 14:58, via Windows chat — SETTLED, do not propose again):** the shared + remembered rule above is the whole rule. Pressing the speaker on any surface writes the new state immediately (key `transpeek_rsvpTTSEnabled`); any read opened AFTER that reads the last saved state; a read that is ALREADY OPEN does not change live. The code already does exactly this (toggle writes in `didSet`; all 3 surfaces create a new ViewModel that reads the key at init) — verified by the Windows chat against main `14dc867a`. No code change needed; this bullet exists so a future live-sync proposal is answered by the decision, not re-litigated.
+- **Speaker state SHARED across Full + Lite + Rest (Manh 2026-11-23)
+  — SUPERSEDED 2026-12-18 by the two-speaker spec in §10.1:** the
+  Read speaker (Full + Lite) stays shared + remembered, but the
+  reminder got its own speaker. Do not reintroduce one flag for
+  all three surfaces.
+- **NO live sync of the speaker for an already-open read (Manh 2026-11-23 14:58, via Windows chat — SETTLED, do not propose again):** the shared + remembered rule above is the whole rule. Pressing a speaker writes that speaker's state immediately (Read: key `transpeek_rsvpTTSEnabled`; reminder: its own key, §10.1); any surface of the same side opened AFTER that reads the last saved state; a surface that is ALREADY OPEN does not change live. This bullet exists so a future live-sync proposal is answered by the decision, not re-litigated.
 - **Speaker in the Rest window (Manh 2026-11-23, BUILT):** the Rest
   window (reminder / rest-eyes countdown) now has a speaker button so
   the user can listen instead of reading while resting their eyes.
@@ -531,7 +538,65 @@ window file `RSVPView.swift` is never edited for panel work (Manh
   TTS voice reading a different text than the user's content, with a
   "this is a Pro feature" note — so the user hears the feature before
   buying.
-- The speaker is hidden where there is no coordinator (Rest window) — a speaker will be added to the Rest window (Manh 2026-11-23, see above).
+- The speaker is hidden where there is no coordinator; the Rest window has one since 2026-11-23 (see above).
+
+### 10.1 Two speakers, two sides (Manh 2026-12-18) — spec
+
+There are **two speakers**, one per side of the panel. They are
+separate remembered states; toggling one never toggles the other.
+This supersedes the 2026-11-23 one-flag-for-all-surfaces law.
+
+- **Read speaker** — the speaker for content the user opens to
+  read. Surfaces: the **Read Lite waiting screen** (panel right,
+  idle/setup state — not a window; Vietnamese: màn chờ Read Lite),
+  Read Lite while reading, and the Full window. Full + Lite share
+  ONE remembered state, key `transpeek_rsvpTTSEnabled`, default OFF.
+  The waiting screen carries a text-labelled **"Read speaker"**
+  switch next to "Run FastRead in:", so the user can set it before
+  entering Read instead of waiting until a read is open. The
+  in-read speaker buttons in Lite/Full toggle this same state.
+  Read voice speed is the shared TTS rate (0.6x–4x picker in the
+  speaker hover panel, same key Settings → TTS uses).
+- **Reminder speaker** — the speaker for focus / rest-eyes
+  reminders, which are an alert, not reading content. Surfaces:
+  the panel-left **Focus & Rest card** (text-labelled
+  **"Reminder speaker"** switch), the Rest window, and a reminder
+  shown inside Read Lite ("Run reminder in: FastRead Lite"). Its
+  own remembered key (`transpeek_restTTSEnabled`); the first time
+  the reminder profile is shown or used it **inherits the current
+  Read speaker state once**, then stays independent — later Read
+  toggles never flip it. The in-surface speaker buttons in the
+  Rest window / reminder-in-Lite toggle this state, and their
+  hover speed picker edits the reminder voice rate only, never
+  the global Read rate.
+- **Labels are text, not icon-only:** "Read speaker" on the
+  waiting screen, "Reminder speaker" in the Focus & Rest card, so
+  the two switches can never be mistaken for one shared switch.
+  In-surface speaker buttons name their side in the help text.
+- **No live sync, one voice at a time (unchanged):** a toggle
+  writes its side's key immediately; an already-open surface does
+  not change live, the next surface of that side reads the saved
+  state. Pressing the speaker while paused only enables the mode;
+  Play is still needed. One voice at a time still holds across
+  both speakers — a new session replaces the old.
+- **Reminder speed presets are the ceiling (picker, not slider):**
+  silent text **150–500 WPM** in steps of 50, default **300**;
+  voice **0.8x / 1.0x / 1.2x / 1.5x**, default **1.0x**. Set in the
+  Focus & Rest card ("Reminder speed" / "Voice speed" pickers)
+  before the reminder fires. The ceiling is enforced everywhere
+  reminder speed can change: the card picker, the Rest window /
+  reminder-in-Lite WPM picker (preset options only), arrow keys,
+  and reset-to-default (300 WPM). A reminder in Lite uses this
+  whole profile — WPM, voice rate, and speaker — never Read speed.
+  Displayed voice values are true multipliers; the stored rate
+  uses the same provider-rate conversion as the Read picker.
+- **Try Now (Windows parity):** Focus row **Reset / Start Focus /
+  Try Now**; Rest eyes row **Reset / Start eye reminders /
+  Try Now**. Try Now previews that reminder immediately with the
+  current settings (destination, speed, speaker) without changing
+  the running schedule, phase, countdown, or a pending reminder.
+  Focus preview counts down the configured rest minutes; eye
+  preview counts down 20 s. See §9 for the card layout.
 
 ## 11. Read entry paths + keyboard focus (Manh 2026-11-22)
 

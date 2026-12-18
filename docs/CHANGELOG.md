@@ -3,6 +3,10 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-18
+
+- Branch `feature/rest-window-speed`: two speakers (Read speaker on the Read Lite waiting screen; Reminder speaker + speed presets 150–500 WPM / 0.8x–1.5x in the Focus & Rest card), Try Now on both Focus and Rest eyes rows, `rateOverride` compile fix. Spec: `FEATURES/FAST_READ.md` §10.1. Awaiting Manh's live test before merge.
+
 ## 2026-11-23
 
 - 13:51 — Manh chốt: MỞ swipe ngang ở cửa sổ Nghỉ (panel vẫn khoá — không có tab nên không trùng); gộp theo vào phiên tiếp theo (lẻ gộp món 3/3). Ghi doc `FEATURES/FAST_READ.md` §2 + §10 (đợt docs này).

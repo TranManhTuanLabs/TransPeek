@@ -20,8 +20,8 @@ final class RestWindowController: NSObject, NSWindowDelegate {
     private var viewModel: RSVPViewModel?
     /// The shared TTS coordinator (Manh 2026-11-23): set by AppDelegate
     /// via FocusTimerStore, so the Rest window's speaker button can read
-    /// the reminder aloud — same shared speaker state as Full + Lite
-    /// (one key, `transpeek_rsvpTTSEnabled`, remembered across reads).
+    /// the reminder aloud — the reminder speaker state, separate
+    /// from the Read speaker (Manh 2026-12-18).
     var ttsCoordinator: TTSCoordinator?
     /// Trackpad swipe monitor (Manh 2026-11-23): horizontal swipe steps
     /// a slide (like ←/→), vertical swipe changes the font size — the
@@ -53,16 +53,15 @@ final class RestWindowController: NSObject, NSWindowDelegate {
             contextDisplayStyle: Defaults[.rsvpContextDisplayStyle],
             autoPlay: true,
             // Reading style + text highlight (Manh 2026-11-21): the
-            // reader's persisted picks. The speaker state comes from
-            // the shared key (`transpeek_rsvpTTSEnabled`), so the Rest
-            // window's speaker follows the same on/off as Full + Lite
-            // (Manh 2026-11-23, shared + remembered).
+            // reader's persisted picks. The speaker state is the
+            // reminder speaker (own key, inherited once from Read),
+            // resolved by the view model from the .rest profile.
             readingStyle: Defaults[.rsvpReadingStyle],
             highlightCurrentText: Defaults[.rsvpHighlightCurrentText],
-            // Rest speed profile: slow WPM + 1.0x voice, separate
-            // from Read speed (Manh 2026-12-17).
-            speedProfile: .rest,
-            speechRateOverride: Defaults[.restSpeechRate]
+            // Reminder profile: own WPM presets, voice rate and
+            // speaker, separate from Read (Manh 2026-12-17/18).
+            // The view model reads the stored voice rate itself.
+            speedProfile: .rest
         )
         self.viewModel = viewModel
 

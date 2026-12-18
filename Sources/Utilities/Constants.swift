@@ -748,6 +748,66 @@ enum RSVPContextDisplayStyle: String, CaseIterable, Defaults.Serializable {
     }
 }
 
+/// Reminder (rest) speed + speaker profile (Manh 2026-12-18): the
+/// reminder has its OWN speaker and speed presets, separate from Read.
+/// Presets are the ceiling — a short reminder never flies by at Read
+/// speed. Voice values shown to the user are true multipliers (x);
+/// the stored rate is the provider rate, same conversion as
+/// `SpeakerButton` (Apple's scale is not linear above 1x).
+enum RestReminderProfile {
+    // Silent-text speed presets for the reminder (WPM).
+    static let wpmOptions = Array(stride(from: 150, through: 500, by: 50))
+    static let defaultWPM = 300
+    // Voice speed presets for the reminder (true multipliers).
+    static let voiceMultipliers = [0.8, 1.0, 1.2, 1.5]
+
+    // Clamp any reminder WPM into the preset range (ceiling 500).
+    static func clampWPM(_ wpm: Int) -> Int {
+        min(max(wpm, wpmOptions.first ?? defaultWPM), wpmOptions.last ?? defaultWPM)
+    }
+
+    // Nearest preset, so a stored value always shows in a picker.
+    static func nearestWPMOption(to wpm: Int) -> Int {
+        wpmOptions.min(by: { abs($0 - wpm) < abs($1 - wpm) }) ?? defaultWPM
+    }
+
+    // Nearest voice preset for a true multiplier.
+    static func nearestVoiceMultiplier(to multiplier: Double) -> Double {
+        voiceMultipliers.min(by: { abs($0 - multiplier) < abs($1 - multiplier) }) ?? 1.0
+    }
+
+    // True multiplier for a stored provider rate (see SpeakerButton).
+    static func multiplier(fromStoredRate rate: Double) -> Double {
+        rate <= 1.0 ? rate : 3.0 * rate - 2.0
+    }
+
+    // Stored provider rate for a true multiplier (inverse of above).
+    static func storedRate(fromMultiplier multiplier: Double) -> Double {
+        multiplier <= 1.0 ? multiplier : (multiplier + 2.0) / 3.0
+    }
+
+    // Reminder speaker state: inherits the Read speaker the first
+    // time, then stays independent (its own remembered key).
+    static var speakerEnabled: Bool {
+        get {
+            Defaults[.restTTSEnabledSet]
+                ? Defaults[.restTTSEnabled]
+                : Defaults[.rsvpTTSEnabled]
+        }
+        set {
+            Defaults[.restTTSEnabled] = newValue
+            Defaults[.restTTSEnabledSet] = true
+        }
+    }
+
+    // Freeze the inherited speaker state once the reminder profile
+    // is first shown or used, so later Read toggles cannot flip it.
+    static func freezeSpeakerIfNeeded() {
+        guard !Defaults[.restTTSEnabledSet] else { return }
+        speakerEnabled = Defaults[.rsvpTTSEnabled]
+    }
+}
+
 extension Defaults.Keys {
     // Optional HTTP CONNECT proxy for Google Translate.
     static let googleProxyEnabled = Key<Bool>("provider_google_proxyEnabled", default: false)
@@ -873,6 +933,11 @@ extension Defaults.Keys {
     // a short rest reminder must not fly by at Read speed.
     static let restWPM = Key<Int>("transpeek_restWPM", default: 300)
     static let restSpeechRate = Key<Double>("transpeek_restSpeechRate", default: 1.0)
+    // Reminder speaker, separate from the Read speaker (Manh
+    // 2026-12-18). The Set flag marks that the one-time inheritance
+    // from the Read speaker has happened (see RestReminderProfile).
+    static let restTTSEnabled = Key<Bool>("transpeek_restTTSEnabled", default: false)
+    static let restTTSEnabledSet = Key<Bool>("transpeek_restTTSEnabledSet", default: false)
     static let rsvpChunkSize = Key<Int>("transpeek_rsvpChunkSize", default: 1)
     static let rsvpFontSize = Key<Int>("transpeek_rsvpFontSize", default: 80)
     /// Context (around) text size as a fraction of the focus font size

@@ -23,6 +23,9 @@ final class TTSDriver: WordPlayerDriver {
     private let coordinator: TTSCoordinator
     private let map: TokenIndexMap
     private let language: String
+    // Fixed speech rate for this read (reminder profile); nil uses
+    // the coordinator's per-language / global Read rate.
+    private let rateOverride: Float?
     private let speak: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool
     private let detect: (String) -> DetectionResult
     private var task: Task<Void, Never>?
@@ -31,12 +34,14 @@ final class TTSDriver: WordPlayerDriver {
         coordinator: TTSCoordinator,
         map: TokenIndexMap,
         language: String,
+        rateOverride: Float? = nil,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
         detect: ((String) -> DetectionResult)? = nil
     ) {
         self.coordinator = coordinator
         self.map = map
         self.language = language
+        self.rateOverride = rateOverride
         // Default: the real coordinator. Tests inject a fake.
         self.speak = speak ?? { [coordinator] segments, onRange in
             await coordinator.speakContinuousSegments(segments, onWordRange: onRange)
