@@ -52,8 +52,8 @@ stands: `ARCHITECTURE.md`. Hard-bug lessons: `TROUBLESHOOTING.md`.
 - **Two speakers, two sides (Manh, 2026-12-18):** Read speaker
   (Read Lite waiting screen in panel right + Read Lite + Full,
   shared + remembered) and Reminder speaker (Focus & Rest card in
-  panel left + Rest window + reminder-in-Lite, own key, inherits
-  the Read state once) are separate, because a reminder is an
+  panel left + Rest window + reminder-in-Lite, own key, default
+  ON then remembered, no first-run inheritance) are separate, because a reminder is an
   alert and Read is content — one switch made the two needs fight.
   Reminder speed is preset-capped (150–500 WPM, voice 0.8x–1.5x);
   Try Now previews a reminder without touching the schedule.

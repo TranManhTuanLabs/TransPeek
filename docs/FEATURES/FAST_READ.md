@@ -562,10 +562,11 @@ This supersedes the 2026-11-23 one-flag-for-all-surfaces law.
   the panel-left **Focus & Rest card** (text-labelled
   **"Reminder speaker"** switch), the Rest window, and a reminder
   shown inside Read Lite ("Run reminder in: FastRead Lite"). Its
-  own remembered key (`transpeek_restTTSEnabled`); the first time
-  the reminder profile is shown or used it **inherits the current
-  Read speaker state once**, then stays independent — later Read
-  toggles never flip it. The in-surface speaker buttons in the
+  own remembered key (`transpeek_restTTSEnabled`), **default ON**,
+  then it remembers the user's last choice. Fully independent of
+  the Read speaker from the start — no first-run inheritance (the
+  app has no users yet, Manh 2026-12-18); Read toggles never
+  flip it. The in-surface speaker buttons in the
   Rest window / reminder-in-Lite toggle this state, and their
   hover speed picker edits the reminder voice rate only, never
   the global Read rate.

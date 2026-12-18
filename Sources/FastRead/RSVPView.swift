@@ -249,8 +249,7 @@ final class RSVPViewModel: ObservableObject {
         self.highlightCurrentText = highlightCurrentText
         self.speedProfile = speedProfile
         // Speaker state by profile: Read surfaces share one key; a
-        // reminder surface uses its own (inherited once, then fixed).
-        if speedProfile == .rest { RestReminderProfile.freezeSpeakerIfNeeded() }
+        // reminder surface uses its own key, default ON.
         self.ttsEnabled = ttsEnabled ?? (speedProfile == .rest
             ? RestReminderProfile.speakerEnabled
             : Defaults[.rsvpTTSEnabled])

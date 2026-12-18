@@ -54,7 +54,7 @@ final class RestWindowController: NSObject, NSWindowDelegate {
             autoPlay: true,
             // Reading style + text highlight (Manh 2026-11-21): the
             // reader's persisted picks. The speaker state is the
-            // reminder speaker (own key, inherited once from Read),
+            // reminder speaker (own key, default ON),
             // resolved by the view model from the .rest profile.
             readingStyle: Defaults[.rsvpReadingStyle],
             highlightCurrentText: Defaults[.rsvpHighlightCurrentText],

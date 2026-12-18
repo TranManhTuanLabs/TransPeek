@@ -786,25 +786,12 @@ enum RestReminderProfile {
         multiplier <= 1.0 ? multiplier : (multiplier + 2.0) / 3.0
     }
 
-    // Reminder speaker state: inherits the Read speaker the first
-    // time, then stays independent (its own remembered key).
+    // Reminder speaker state: its own remembered key, default ON,
+    // then remembers the user's last choice; fully independent of
+    // the Read speaker, no first-run inheritance (Manh 2026-12-18).
     static var speakerEnabled: Bool {
-        get {
-            Defaults[.restTTSEnabledSet]
-                ? Defaults[.restTTSEnabled]
-                : Defaults[.rsvpTTSEnabled]
-        }
-        set {
-            Defaults[.restTTSEnabled] = newValue
-            Defaults[.restTTSEnabledSet] = true
-        }
-    }
-
-    // Freeze the inherited speaker state once the reminder profile
-    // is first shown or used, so later Read toggles cannot flip it.
-    static func freezeSpeakerIfNeeded() {
-        guard !Defaults[.restTTSEnabledSet] else { return }
-        speakerEnabled = Defaults[.rsvpTTSEnabled]
+        get { Defaults[.restTTSEnabled] }
+        set { Defaults[.restTTSEnabled] = newValue }
     }
 }
 
@@ -934,10 +921,8 @@ extension Defaults.Keys {
     static let restWPM = Key<Int>("transpeek_restWPM", default: 300)
     static let restSpeechRate = Key<Double>("transpeek_restSpeechRate", default: 1.0)
     // Reminder speaker, separate from the Read speaker (Manh
-    // 2026-12-18). The Set flag marks that the one-time inheritance
-    // from the Read speaker has happened (see RestReminderProfile).
-    static let restTTSEnabled = Key<Bool>("transpeek_restTTSEnabled", default: false)
-    static let restTTSEnabledSet = Key<Bool>("transpeek_restTTSEnabledSet", default: false)
+    // 2026-12-18): own remembered key, default ON, no inheritance.
+    static let restTTSEnabled = Key<Bool>("transpeek_restTTSEnabled", default: true)
     static let rsvpChunkSize = Key<Int>("transpeek_rsvpChunkSize", default: 1)
     static let rsvpFontSize = Key<Int>("transpeek_rsvpFontSize", default: 80)
     /// Context (around) text size as a fraction of the focus font size

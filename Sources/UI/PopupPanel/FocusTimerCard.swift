@@ -51,7 +51,6 @@ struct FocusTimerCard: View {
     @Default(.restWPM) private var reminderWPM
     @Default(.restSpeechRate) private var reminderSpeechRate
     @Default(.restTTSEnabled) private var reminderSpeakerStored
-    @Default(.restTTSEnabledSet) private var reminderSpeakerSet
 
     /// Work-minute picker options (Manh 2026-11-20): the standard
     /// Pomodoro choices, default 25.
@@ -121,10 +120,6 @@ struct FocusTimerCard: View {
             }
         }
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-        // First sight of the card freezes the reminder speaker's
-        // one-time inheritance from the Read speaker, so the toggle
-        // below never flips later when the Read speaker changes.
-        .onAppear { RestReminderProfile.freezeSpeakerIfNeeded() }
     }
 
     // MARK: - Pomodoro
@@ -412,7 +407,7 @@ struct FocusTimerCard: View {
             // with the Read speaker on the Read Lite waiting screen.
             HStack(spacing: 8) {
                 Toggle("", isOn: Binding(
-                    get: { reminderSpeakerSet ? reminderSpeakerStored : RestReminderProfile.speakerEnabled },
+                    get: { reminderSpeakerStored },
                     set: { RestReminderProfile.speakerEnabled = $0 }
                 ))
                 .toggleStyle(.switch)
@@ -428,7 +423,7 @@ struct FocusTimerCard: View {
                 .background { InteractiveMarker() }
             }
             .padding(.horizontal, 12)
-            .help("Read the reminder aloud. Separate from the Read speaker; the first time it follows the Read speaker, then it is remembered on its own.")
+            .help("Read the reminder aloud. On by default, separate from the Read speaker, and remembered on its own.")
 
             // Reminder speed presets (picker, not slider): silent
             // text 150–500 WPM, voice 0.8x–1.5x — the presets are
