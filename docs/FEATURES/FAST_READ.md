@@ -613,7 +613,59 @@ This supersedes the 2026-11-23 one-flag-for-all-surfaces law.
   current settings (destination, speed, speaker) without changing
   the running schedule, phase, countdown, or a pending reminder.
   Focus preview counts down the configured rest minutes; eye
-  preview counts down 20 s. See §9 for the card layout.
+  preview counts down 20 s. Exact button placement: §10.2.
+
+### 10.2 Reset / Try Now buttons — placement (UX) + behaviour (spec) (Manh 2026-12-19)
+
+Recorded from the real layout in
+`Sources/UI/PopupPanel/FocusTimerCard.swift`. The panel UX doc is
+not written yet (panel size unsettled), so placement and behaviour
+live together here; move the placement half there when it exists.
+
+**Where the rows sit (UX):** both rows are inside the collapsible
+**Focus & Rest card in panel left** (under the Keyboard Shortcuts
+card, above the Share row). The card's sections run top to bottom:
+Focus, Rest eyes, then the reminder section ("Run reminder in:",
+"When a reminder fires while reading:", Reminder speaker,
+Reminder speed, Voice speed). So both button rows sit **above**
+the reminder destination and the Reminder speaker/speed controls —
+the user sets destination/speaker/speed below, then previews with
+Try Now in the row above.
+
+- **Focus row** — in the Focus section, centred, directly under
+  the big countdown, the Work/Rest minute pickers, and the cycle
+  dots with the long-break note; above the "Repeat automatically"
+  and "Auto start focus" toggles. Order left to right:
+  **Reset / Start Focus / Try Now**. Start is the prominent
+  (accent) button; while a session runs its label becomes
+  Pause/Resume in the same middle slot. Reset and Try Now are
+  plain bordered buttons flanking it.
+- **Rest eyes row** — in the Rest eyes (20-20-20) section,
+  centred, under the "Every 20 min…" explanation line and above
+  the divider into the reminder section. Same order and look:
+  **Reset / Start eye reminders / Try Now**, the middle label
+  flipping to "Stop eye reminders" while running. No minute
+  picker in this section — the 20-minute interval is fixed.
+- **Do not reorder:** Reset always left, Start/Stop always
+  middle, Try Now always right, in both rows (Windows parity,
+  Manh 2026-12-18). The two rows mirror each other so the eye
+  finds Try Now in the same place for either reminder.
+
+**What each button does (spec):**
+
+- **Try Now** previews that section's reminder immediately with
+  the current settings — destination, Reminder speaker, reminder
+  speed — exactly as a real firing would look and sound. It does
+  NOT change the running schedule, phase, or countdown, and does
+  NOT clear a pending reminder or snooze. Focus preview counts
+  down the configured rest minutes; eye preview counts down 20 s.
+- **Reset (Focus)** stops the Pomodoro back to idle, clears the
+  completed-cycle count, and re-arms the countdown at the
+  configured work minutes. It does not change the Work/Rest
+  minute pickers themselves.
+- **Reset (Rest eyes)** stops the eye reminders and re-arms the
+  full 20 minutes, ready for the next Start. Added for symmetry
+  with the Focus row even though this section has no picker.
 
 ## 11. Read entry paths + keyboard focus (Manh 2026-11-22)
 
