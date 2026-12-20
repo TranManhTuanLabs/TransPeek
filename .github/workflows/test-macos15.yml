@@ -193,7 +193,7 @@ jobs:
           ditto -c -k --keepParent build/Build/Products/Release/TransPeek.app "TransPeek-macOS15-${{ github.run_number }}${{ steps.artifact-name.outputs.suffix }}.zip"
 
       # Upload the zip as the "TransPeek-macOS-<run number>" artifact (kept
-      # 7 days). The run number in the name is what makes the downloaded
+      # 3 days). The run number in the name is what makes the downloaded
       # file distinct per build. On a feature branch the name gets a
       # "-branch" suffix (TransPeek-macOS-<run>-branch) — see "Set artifact
       # name suffix". release.yml finds this artifact by the
@@ -204,7 +204,7 @@ jobs:
         with:
           name: TransPeek-macOS15-${{ github.run_number }}${{ steps.artifact-name.outputs.suffix }}
           path: TransPeek-macOS15-${{ github.run_number }}${{ steps.artifact-name.outputs.suffix }}.zip
-          retention-days: 7
+          retention-days: 3
 
       # Always upload the test report (build/Tests.xcresult), even when tests
       # fail — that is how a failing test is diagnosed, because the console log
