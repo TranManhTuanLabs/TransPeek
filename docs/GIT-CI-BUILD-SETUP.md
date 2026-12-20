@@ -370,6 +370,25 @@ Related docs:
 - **Upload test results:** always runs, artifact `macOS-test-results`,
   14-day retention.
 
+> **PENDING workflow edit — artifact cleanup (Manh, 2026-12-21; not yet
+> applied, the Muse GitHub App has no Workflows permission, so this needs
+> a browser edit of the three workflow files):** app artifact retention
+> 7 → 3 days in `test.yml` and `test-macos15.yml` (the macOS 15 workflow
+> publishes no pre-release, so its artifact is the only download and
+> expires after 3 days); a new `test.yml` step deletes the branch app
+> artifact right after the branch preview is uploaded (same
+> `PUBLISH_BRANCH_PREVIEW` gate — while previews are off, the branch
+> artifact stays as the only download and expires after 3 days); and
+> `release.yml` (`actions: read` → `actions: write`) gains a last step
+> deleting the promoted app artifact after the stable release is
+> created and the version bumped. The MAIN artifact is deliberately NOT
+> deleted after the main pre-release: `release.yml` promotes that exact
+> artifact (direction B), so deleting it earlier would break the stable
+> release — it dies in `release.yml` instead, or expires after 3 days if
+> no release is made. Test-results artifacts stay at 14 days. Until the
+> browser edit lands, the current behaviour above (7-day retention)
+> still applies; when it lands, update this section and remove this note.
+
 ### CI signing — the secret and the certificate
 
 - Secrets (repo Settings → Secrets and variables → Actions → Secrets):
