@@ -188,7 +188,7 @@ Related docs:
   2,000 min/month; that does not apply.)
 - Real limits: one job max 6 hours (we set 20 min), max 20 concurrent
   jobs, 500 MB free artifact storage (we manage it by keeping only the
-  newest app artifact + 7-day retention).
+  newest app artifact + 3-day retention).
 - **macOS runner capacity:** GitHub sometimes has no free macOS arm64
   runner, and a run can sit Queued for a long time. Run #81 was Queued
   for 26 minutes; GitHub shows the notice "Due to capacity constraints,
@@ -353,7 +353,7 @@ Related docs:
   itself).
 - **Upload app:** artifact `TransPeek-macOS-<run number>` (on a feature
   branch `TransPeek-macOS-<run number>-branch`, since 2026-11-17),
-  7-day retention.
+  3-day retention.
 - **Delete older app artifacts:** keeps only the newest `TransPeek-macOS-<run number>`
   artifact (older links die); branch (`-branch`) artifacts are excluded,
   so a main run never deletes a branch build. `continue-on-error: true`.
@@ -370,24 +370,24 @@ Related docs:
 - **Upload test results:** always runs, artifact `macOS-test-results`,
   14-day retention.
 
-> **PENDING workflow edit — artifact cleanup (Manh, 2026-12-21; not yet
-> applied, the Muse GitHub App has no Workflows permission, so this needs
-> a browser edit of the three workflow files):** app artifact retention
-> 7 → 3 days in `test.yml` and `test-macos15.yml` (the macOS 15 workflow
-> publishes no pre-release, so its artifact is the only download and
-> expires after 3 days); a new `test.yml` step deletes the branch app
-> artifact right after the branch preview is uploaded (same
-> `PUBLISH_BRANCH_PREVIEW` gate — while previews are off, the branch
-> artifact stays as the only download and expires after 3 days); and
-> `release.yml` (`actions: read` → `actions: write`) gains a last step
-> deleting the promoted app artifact after the stable release is
-> created and the version bumped. The MAIN artifact is deliberately NOT
-> deleted after the main pre-release: `release.yml` promotes that exact
+> **DONE — artifact cleanup (Manh, 2026-12-21; applied via browser edit
+> of the three workflow files, verified by reading them back on `main`):**
+> app artifact retention 7 → 3 days in `test.yml` (commit `c590255`) and
+> `test-macos15.yml` (commit `9721461`; the macOS 15 workflow publishes
+> no pre-release, so its artifact is the only download and expires after
+> 3 days); a new `test.yml` step "Delete branch artifact after branch
+> pre-release" deletes the branch app artifact right after the branch
+> preview is uploaded (commit `c590255`; same `PUBLISH_BRANCH_PREVIEW`
+> gate — while previews are off, the branch artifact stays as the only
+> download and expires after 3 days); and `release.yml`
+> (`actions: read` → `actions: write`) gained a last step "Delete
+> promoted artifact after stable release" deleting the promoted app
+> artifact after the stable release is created and the version bumped
+> (commit `0f337d4`). The MAIN artifact is deliberately NOT deleted
+> after the main pre-release: `release.yml` promotes that exact
 > artifact (direction B), so deleting it earlier would break the stable
 > release — it dies in `release.yml` instead, or expires after 3 days if
-> no release is made. Test-results artifacts stay at 14 days. Until the
-> browser edit lands, the current behaviour above (7-day retention)
-> still applies; when it lands, update this section and remove this note.
+> no release is made. Test-results artifacts stay at 14 days.
 
 ### CI signing — the secret and the certificate
 
@@ -459,7 +459,7 @@ Related docs:
 ### Artifact ≠ Release
 
 - The `TransPeek-macOS-<run>` artifact is a CI build artefact (expires
-  in 7 days, only the newest is kept, no user notification). The name
+  in 3 days, only the newest is kept, no user notification). The name
   carries the Tests run number since 2026-11-13 (commit `f617b7a`) so
   each download is distinct — before that every artifact was named the
   plain `TransPeek-macOS` and downloads collided. A real Release
