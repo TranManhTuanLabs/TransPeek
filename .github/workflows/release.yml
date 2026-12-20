@@ -17,7 +17,7 @@ name: Release
 # builds the app (on a [build-app] commit), signs it by hand with the
 # self-signed certificate "TransPeek Self-Signed 100Years" (Direction 4b,
 # PEM — see docs/SELF-SIGNED-CERTIFICATE-GUIDE.md §7) and uploads it as
-# artifact TransPeek-macOS-<Tests run number> (7-day retention; renamed
+# artifact TransPeek-macOS-<Tests run number> (3-day retention; renamed
 # 2026-11-13 from the plain "TransPeek-macOS" so each download is distinct
 # — the "Find tested build" step below still accepts the old plain name).
 # This workflow downloads THAT artifact and ships it — it does NOT archive
@@ -31,8 +31,8 @@ name: Release
 # that was tested — the old flow archived a second, different binary.
 # The release therefore needs a green Tests run with the app artifact for
 # the commit; if there is none, it fails loudly instead of shipping an
-# untested build. Permissions include actions: read so the workflow can
-# list runs and download the artifact of test.yml.
+# untested build. Permissions include actions: write so the workflow can
+# list runs, download the artifact of test.yml, and delete that promoted artifact after the stable release.
 # Release naming (2026-11-19): title is "TransPeek macOS Release
 # v<version> — Build CI #<Tests run number>" (matches the pre-release
 # title "TransPeek macOS preview — Build CI #<n>"); the body always
@@ -48,7 +48,7 @@ concurrency:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
 
 jobs:
   build:
@@ -151,7 +151,7 @@ jobs:
       # old plain "TransPeek-macOS" for runs before the 2026-11-13 rename),
       # and the zip file inside has the same name plus ".zip". `gh run
       # download` is the same CLI test.yml already uses for artifacts (see
-      # its "Delete older app artifacts" step). The artifact is kept 7 days
+      # its "Delete older app artifacts" step). The artifact is kept 3 days
       # and test.yml deletes older ones, so the tag must be pushed while
       # this artifact is the newest — which is the normal flow (tag right
       # after Tests goes green).
@@ -312,3 +312,20 @@ jobs:
           git add Project.swift
           git commit -m "chore: bump version to $NEXT after release v$VERSION"
           git push origin HEAD:main
+
+      # Artifact cleanup (2026-12-21): the stable release above now holds
+      # the promoted app, so the test.yml artifact it came from is a
+      # duplicate against the 500 MB quota - delete exactly that artifact
+      # (by name, in the Tests run it was promoted from). Last step, after
+      # the stable release and the version bump; needs actions: write.
+      - name: Delete promoted artifact after stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: ${{ steps.tested.outputs.artifact_name }}
+        run: |
+          ids=$(gh api "repos/${{ github.repository }}/actions/runs/${{ steps.tested.outputs.run_id }}/artifacts" | jq -r --arg name "$ARTIFACT_NAME" '.artifacts[] | select(.name == $name) | .id')
+          for id in $ids; do
+            echo "Deleting promoted artifact $ARTIFACT_NAME ($id)"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+          done
+
