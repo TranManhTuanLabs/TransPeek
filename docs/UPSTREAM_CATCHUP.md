@@ -1,7 +1,9 @@
 # Upstream Catch-Up Tracker
 
 TransPeek is a fork of [cosZone/MoePeek](https://github.com/cosZone/MoePeek)
-(AGPL-3.0). The fork link is kept on purpose: it gives the ahead/behind
+(AGPL-3.0), forked on 2026-11-07 from upstream **v0.21.0** (merge base
+`15ec28e`, released 2026-10-20). Upstream releases since the fork:
+v0.22.0, v0.22.1 and v0.22.2 (all 2026-12-11) and v0.23.0 (2026-12-18). The fork link is kept on purpose: it gives the ahead/behind
 counts, the compare diff, and the pull-request path back to upstream.
 Detaching the fork would remove those tools without changing the licence
 or the app name, so it is not planned.
@@ -11,9 +13,13 @@ or the app name, so it is not planned.
 - **Never press "Sync fork".** It merges all of upstream `main` into ours;
   the apps have diverged (name, features, architecture), so that merge
   conflicts everywhere. Catch up by cherry-picking selected commits only.
-- One long-lived branch: `feature/upstream-catchup`. Each round, merge the
-  latest `main` into it, cherry-pick the chosen upstream fixes, let CI go
-  green, live-test, then merge back. The branch is kept after merging.
+- One long-lived branch: `feature/upstream-catchup`. Each round, in this
+  order: (1) sync the latest `main` into the branch, resolving any
+  conflict on the branch only; (2) cherry-pick/adapt the chosen upstream
+  fixes onto the branch; (3) let CI go green; (4) live-test the branch
+  build; (5) merge the branch back to `main` via pull request. The
+  branch is kept after merging for the next round; no new branch per
+  month.
 - A large, risky area gets its own branch named
   `feature/upstream-catchup-<area>` (for example
   `feature/upstream-catchup-ocr-vision`) so it cannot break small fixes.
@@ -32,9 +38,11 @@ newer than the last check date is unreviewed.
 
 ## Status
 
-- Last checked: 2026-12-16
-- Ahead: 708 commits · Behind: 26 commits
-- Merge base with upstream: `15ec28e` (fork point, 2026-11-07)
+- Last checked: 2026-12-20
+- Ahead: 708 commits · Behind: 32 commits (26 at the 2026-12-16 check,
+  plus the 6 v0.23.0 commits below; ahead count not re-measured)
+- Merge base with upstream: `15ec28e` (fork point, 2026-11-07, upstream
+  v0.21.0)
 
 ## Reviewed upstream commits (behind list at last check)
 
@@ -66,6 +74,12 @@ newer than the last check date is unreviewed.
 | 2026-12-11 | `7992da6` | Add Hebrew UI localisation (#125) | Skipped for now — UI languages are English, then Vietnamese |
 | 2026-12-11 | `7376e94` | Merge PR #139 dev/ocr-vision-reuse | Skipped — merge commit |
 | 2026-12-11 | `623727c` | Resizable Settings window; `max_completion_tokens` in OpenAI test (#141) | Skipped — TransPeek Settings is already resizable; check the OpenAI test part if that provider misbehaves |
+| 2026-12-17 | `13c4c71` | Add Rapid-MLX as a local LLM provider | Deferred — optional new provider, pending Manh's decision |
+| 2026-12-18 | `5c5e5d1` | Merge PR #143 Rapid-MLX local LLM provider | Deferred — follows `13c4c71` |
+| 2026-12-18 | `137117e` | Sanitize Google HTTP errors and HTML challenge responses | Taken 2026-12-20 on `feature/upstream-catchup` (zh-Hans strings not taken; English fallback) |
+| 2026-12-18 | `18d1ba5` | Localize Rapid-MLX download label and server error | Deferred — follows Rapid-MLX |
+| 2026-12-18 | `0f9d554` | Retire timed-out/wedged Vision recognizers, cancel superseded OCR | Deferred — OCR Vision area, only if a real OCR bug shows |
+| 2026-12-18 | `8552728` | Merge dev for v0.23.0 | Skipped — release marker |
 
 ## Notes
 
