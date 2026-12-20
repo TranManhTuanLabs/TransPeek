@@ -74,10 +74,10 @@ newer than the last check date is unreviewed.
 | 2026-12-11 | `7992da6` | Add Hebrew UI localisation (#125) | Skipped for now — UI languages are English, then Vietnamese |
 | 2026-12-11 | `7376e94` | Merge PR #139 dev/ocr-vision-reuse | Skipped — merge commit |
 | 2026-12-11 | `623727c` | Resizable Settings window; `max_completion_tokens` in OpenAI test (#141) | Skipped — TransPeek Settings is already resizable; check the OpenAI test part if that provider misbehaves |
-| 2026-12-17 | `13c4c71` | Add Rapid-MLX as a local LLM provider | Deferred — optional new provider, pending Manh's decision |
-| 2026-12-18 | `5c5e5d1` | Merge PR #143 Rapid-MLX local LLM provider | Deferred — follows `13c4c71` |
+| 2026-12-17 | `13c4c71` | Add Rapid-MLX as a local LLM provider | Taken 2026-12-20 on `feature/upstream-catchup` (external local server only, default `http://localhost:8000/v1`; no embedded model or in-app model download) |
+| 2026-12-18 | `5c5e5d1` | Merge PR #143 Rapid-MLX local LLM provider | Taken 2026-12-20 on `feature/upstream-catchup` (merge commit, follows `13c4c71`) |
 | 2026-12-18 | `137117e` | Sanitize Google HTTP errors and HTML challenge responses | Taken 2026-12-20 on `feature/upstream-catchup` (zh-Hans strings not taken; English fallback) |
-| 2026-12-18 | `18d1ba5` | Localize Rapid-MLX download label and server error | Deferred — follows Rapid-MLX |
+| 2026-12-18 | `18d1ba5` | Localize Rapid-MLX download label and server error | Taken 2026-12-20 on `feature/upstream-catchup` (zh-Hans strings not taken; English fallback, error names Rapid-MLX) |
 | 2026-12-18 | `0f9d554` | Retire timed-out/wedged Vision recognizers, cancel superseded OCR | Deferred — OCR Vision area, only if a real OCR bug shows |
 | 2026-12-18 | `8552728` | Merge dev for v0.23.0 | Skipped — release marker |
 

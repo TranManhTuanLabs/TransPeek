@@ -2,7 +2,8 @@ import Defaults
 import Foundation
 import SwiftUI
 
-/// Configuration that captures the differences between LM Studio and Ollama settings views.
+/// Configuration that captures the differences between local LLM settings views
+/// (LM Studio, Rapid-MLX, Ollama).
 struct LocalLLMSettingsConfig {
     let baseURLPlaceholder: String
     let serverCheckPath: String
@@ -11,7 +12,7 @@ struct LocalLLMSettingsConfig {
     let downloadLabel: String
 }
 
-/// Shared settings view for local LLM providers (LM Studio, Ollama).
+/// Shared settings view for local LLM providers (LM Studio, Rapid-MLX, Ollama).
 /// Renders the Anthropic-style Form layout with separate sections for API config,
 /// parallel models, system prompt, and a download link.
 struct LocalLLMSettingsView: View {

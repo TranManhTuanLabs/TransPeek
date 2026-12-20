@@ -223,6 +223,8 @@ final class TranslationProviderRegistry {
             AnthropicProvider(),
             OllamaProvider(),
             LMStudioProvider(),
+            // External local server (no embedded model); user runs Rapid-MLX themselves.
+            LMStudioProvider.rapidMLX,
         ]
 
         // System
