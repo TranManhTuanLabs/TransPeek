@@ -52,6 +52,7 @@
 | `docs/RESEARCH/tts-speechify-naturalreader/` | Research TTS (6 báo cáo + 1 kế hoạch thử nghiệm bước 2) | Đang dùng |
 | `docs/RESEARCH/avspeechsynthesizer-voice-switch/` | Research TTS: đổi giọng giữa chừng có bị giật không (auto-switch lớp 2) | Đang dùng |
 | `docs/RESEARCH/transpeek-windows-packaging-signing/report.md` | Research đóng gói/ký/Store (Windows) | Đang dùng |
+| `docs/RESEARCH/dictionary-in-panel/report.md` | Từ điển trong panel: spec + UX đã chốt, module riêng kết nối nhẹ (§4.8) | Kế hoạch, chưa làm |
 
 ## 3. Cây docs
 
@@ -75,7 +76,8 @@ docs/
 │   ├── transpeek-panel-sizing/       # panel co dãn (gốc mac, đối chiếu Windows)
 │   ├── tts-speechify-naturalreader/  # TTS (6 báo cáo + 1 kế hoạch thử nghiệm bước 2)
 │   ├── avspeechsynthesizer-voice-switch/  # TTS: đổi giọng giữa chừng có bị giật không
-│   └── transpeek-windows-packaging-signing/  # đóng gói/ký/Store (Windows-specific)
+│   ├── transpeek-windows-packaging-signing/  # đóng gói/ký/Store (Windows-specific)
+│   └── dictionary-in-panel/      # từ điển trong panel: spec + UX, module riêng (kế hoạch, chưa làm)
 ├── ARCHITECTURE.md               # kiến trúc tổng
 ├── DECISIONS.md                  # quyết định đã chốt + lý do
 ├── TROUBLESHOOTING.md            # bài học bug khó
@@ -124,3 +126,4 @@ docs/
 - [Fast Read: icon giả khi bôi đen trong Read](UI/UX_DESIGN/FAST_READ_SELECT_ICON.md)
 - [Highlight: màu + hiện/ẩn 4 lớp](UI/UX_DESIGN/HIGHLIGHT_COLORS_UX_SPEC.md)
 - [Chỉ mục UX](UI_DESIGN.md)
+- [Từ điển trong panel (kế hoạch, chưa làm)](RESEARCH/dictionary-in-panel/report.md)

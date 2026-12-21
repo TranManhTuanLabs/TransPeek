@@ -2,7 +2,8 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Status: planned UX spec, layout approved by Manh 08/12/2026. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
+- Updated: 2026-12-21 — module-boundary principle added (§4.8, Manh decision relayed from the Windows chat).
+- Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
 
@@ -127,7 +128,7 @@ Why replacing the center instead of the right-panel slot (the option chosen earl
 | 2 | Windows: WebView2 the same way + check WebView2 Runtime, fall back to the external browser when missing | Low–medium (adds the runtime check + fallback) |
 | 3 | Optional: lookup history (learn from Lookup 15 / All-in-One 20), switch dictionary provider inside the WebView without going Back | Small, after steps 1–2 work well |
 
-**Order:** mac first, Windows follows (as always). This is a new feature, queued after the current post-reset work, only when Manh says so. It does not touch the translation/provider logic — only one new view + one setting.
+**Order:** mac first, Windows follows (as always). This is a new feature, queued after the current post-reset work, only when Manh says so. It does not touch the translation/provider logic — one separate dictionary module (§4.8) + one setting.
 
 ### 4.6. Other notes
 
@@ -141,7 +142,7 @@ This is the plan for when Manh says to build it. Nothing here is started; each s
 
 **Gate 0 — WebView stability test (spike, mac first).** Before any of the planned spec becomes real architecture, prove the embedded WebView works: load each of the 5 default dictionary pages (Oxford, Cambridge, Google, YouGlish, Cambridge Vi) in a WKWebView inside the panel at 420×450 and at 600×800; check the page renders, scrolls inside the panel, in-page links/search work, and the panel's auto-hide does not fight the lookup. Pass = all 5 load and read normally. Fail = stay with the external browser and revisit — the planned spec stays a plan. This is the same bar as the Android WebView test Manh approved.
 
-**Step 1 — mac (WKWebView).** Center-tab content swap + app-drawn Back button + session rules (§4.3) + "Open links" picker in Settings (§4.4). Verify by hand: tap a link → the dictionary fills the center and the center dot stays lit; Back → the translation is restored exactly; swipe to another tab or hide the panel → the session ends and the center is back to normal; flip the picker in Settings → the next lookup follows the new mode with no relaunch; the dictionary row stays a no-swipe zone; all 5 default links plus custom links still work.
+**Step 1 — mac (WKWebView).** Separate dictionary module (§4.8) + center-tab content swap + app-drawn Back button + session rules (§4.3) + "Open links" picker in Settings (§4.4). Verify by hand: tap a link → the dictionary fills the center and the center dot stays lit; Back → the translation is restored exactly; swipe to another tab or hide the panel → the session ends and the center is back to normal; flip the picker in Settings → the next lookup follows the new mode with no relaunch; the dictionary row stays a no-swipe zone; all 5 default links plus custom links still work.
 
 **Step 2 — Windows (WebView2).** The same behaviour as step 1, plus: check the WebView2 Runtime is present; if missing, fall back to the external browser and tell the user why. Verify on Manh's Windows machine with the same checklist as step 1.
 
@@ -149,7 +150,45 @@ This is the plan for when Manh says to build it. Nothing here is started; each s
 
 **Done means:** mac and Windows both open dictionary links in-app by default, Back restores the translation, the session ends on any exit, the picker works, and the planned spec in §4.3 is re-labelled confirmed architecture + UX in this doc. **Out of scope for this plan:** dictionary from a Lite read surface (same pattern, later), the separate dictionary extension (§4.6), native rendering, per-link open mode, and lookup history unless step 3 is approved.
 
-**Order:** mac first, Windows follows; after the current post-reset work; only when Manh says so. It does not touch translation/provider logic — one new view + one setting.
+**Order:** mac first, Windows follows; after the current post-reset work; only when Manh says so. It does not touch translation/provider logic — one separate dictionary module (§4.8) + one setting.
+
+### 4.8. Module boundary — separate dictionary module, light connection (Manh, 2026-12-21)
+
+**Decision (spec): the in-app dictionary is a separate module with a light
+connection into the panel.** It must not be integrated deeply into the main
+panel/translation code, so later changes to either side stay easy. On mac the
+module uses `WKWebView`; the same principle applies on Windows with WebView2
+(shared principle only — each platform keeps its native implementation).
+
+- **Own folder/module:** all dictionary code lives in its own folder
+  (e.g. `Sources/Dictionary/` on mac): the web view, navigation handling,
+  loading/error states, the Back button, and lookup history if step 3 is
+  approved. Nothing dictionary-specific is spread through panel or
+  translation files.
+- **Light connection contract:** the panel passes in only the lookup word
+  (and the chosen dictionary link/URL) and presents/dismisses the dictionary
+  surface. The module reports back only "user went Back / session ended".
+  The panel does not reach into web-view state, navigation, or history; the
+  module does not reach into translation state, providers, or panel tabs.
+- **Module owns its behaviour:** web-view lifecycle (created lazily on first
+  open, reused across lookups within a session), navigation rules, in-page
+  links/search, and error/retry states are the module's business. Changing
+  dictionary sources, page handling, or history later touches the module
+  only.
+- **Back button (UX):** app-drawn, top-left of the dictionary area (§4.3),
+  drawn and handled by the module; tapping it ends the session and the panel
+  restores the translation exactly as it was. Back is a single step back to
+  the translation, not web-history back.
+- **Temporary session (UX):** the lookup session dies on any exit — Back,
+  swipe to another tab, or the panel hiding (§4.3). The dictionary
+  temporarily replaces the center tab's content; it never takes a panel slot
+  permanently, adds no tab and no dot.
+- **Open-mode picker stays as spec'd (§4.4):** one global "In app" /
+  "In browser" picker in Settings; "In browser" bypasses the module and
+  opens the external browser as today.
+
+Status: planned, not built. This section records the architecture principle
+only; implementation starts only when Manh says so, gate 0 first (§4.7).
 
 ---
 
