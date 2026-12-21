@@ -2,8 +2,8 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-21 — module-boundary principle added (§4.8, Manh decision relayed from the Windows chat).
-- Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
+- Updated: 2026-12-21 — module-boundary principle added (§4.8); Manh approved building gate 0 + step 1 on branch `feature/dictionary-wkwebview`, with a third open mode **In popup browser** as the new default (§4.9).
+- Status: building on branch `feature/dictionary-wkwebview` (gate 0 + step 1 + popup mode), not merged, awaiting Manh live test. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
 
@@ -213,3 +213,35 @@ only; implementation starts only when Manh says so, gate 0 first (§4.7).
 - WebView2 Runtime presence on Manh's Windows machine.
 - Whether Cambridge blocks anything inside WKWebView/WebView2.
 - Lookup's `getCurrent()` ambiguity (browser window vs the popup itself) for its 83% height ratio.
+
+
+### 4.9. Third open mode: In popup browser — the default (Manh, 2026-12-21)
+
+**Decision (spec + UX):** the open-mode picker (§4.4) gains a third mode,
+and it is the default. Modes, in picker order:
+
+1. **In popup browser (default)** — a small floating frame beside the
+   panel, like the Cambridge dictionary extension popup (§1): compact
+   440×600, minimum 360×420, resizable by dragging edges, anchored to
+   the panel's side (flips left/right to stay on screen, top aligned
+   with the panel). WKWebView inside, app-drawn Back top-left, close
+   button, Esc or clicking outside ends the temporary session. The
+   translation panel stays untouched underneath.
+2. **In app** — WKWebView temporarily replaces the center tab content
+   (§4.3), Back returns to the translation.
+3. **In browser** — external default browser, the old behaviour.
+
+All three presentations belong to the same separate dictionary module
+(§4.8, `Sources/Dictionary/`); the panel only passes word + chosen link
+and, for In app, presents/dismisses. The chosen mode is remembered
+(`transpeek_dictionaryOpenMode`, default `popupBrowser`). Sessions are
+temporary in every mode: non-persistent web data store, nothing kept on
+disk, session dies on Back/close/Esc/outside click/tab swipe/panel hide.
+
+**Live-test checklist (branch build):** popup opens small by default
+beside the panel; each of the five default pages (Oxford, Cambridge,
+Google, YouGlish, Cambridge Vi) loads and scrolls; Back closes popup /
+returns to translation in app; Esc and outside click close the popup;
+switching modes in Settings is remembered and applies to the next
+lookup; In browser opens externally; panel translation state intact
+after every exit.

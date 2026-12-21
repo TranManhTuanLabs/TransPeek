@@ -1,0 +1,94 @@
+import SwiftUI
+import WebKit
+
+/// SwiftUI wrapper for the session's WKWebView (macOS 15 has no native
+/// SwiftUI WebView; that needs macOS 26).
+struct DictionaryWebView: NSViewRepresentable {
+    let session: DictionarySession
+
+    func makeNSView(context: Context) -> WKWebView {
+        session.start()
+        // start() always creates the view; fallback keeps the type happy.
+        return session.webView ?? WKWebView()
+    }
+
+    func updateNSView(_ nsView: WKWebView, context: Context) {}
+
+    // Session teardown when the surface leaves the hierarchy.
+    static func dismantleNSView(_ nsView: WKWebView, coordinator: ()) {
+        nsView.stopLoading()
+    }
+}
+
+/// Dictionary surface shared by popup and in-panel presentations:
+/// app-drawn Back top-left, title, optional close, progress, error retry.
+struct DictionaryLookupView: View {
+    @ObservedObject var session: DictionarySession
+    let showsClose: Bool
+    let onBack: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if case .loading = session.state {
+                ProgressView(value: max(session.progress, 0.05))
+                    .progressViewStyle(.linear)
+                    .controlSize(.small)
+            }
+            if case .failed(let message) = session.state {
+                errorView(message)
+            } else {
+                DictionaryWebView(session: session)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(.regularMaterial)
+    }
+
+    // Back is one step back to the translation, not web-history back.
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button(action: onBack) {
+                Label("Back", systemImage: "chevron.left")
+            }
+            .buttonStyle(.plain)
+            .help("Back to translation")
+            Text(session.request.linkName)
+                .font(.headline)
+                .lineLimit(1)
+            Text(session.request.word)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer()
+            if showsClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.plain)
+                .help("Close")
+                .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+    }
+
+    // Clean error state with retry; never raw web error pages.
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            Text("Could not load the dictionary page.")
+                .font(.headline)
+            Text(message)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Try Again") { session.retry() }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

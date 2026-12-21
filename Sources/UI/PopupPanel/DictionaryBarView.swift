@@ -17,6 +17,9 @@ import SwiftUI
 /// Settings changes apply without relaunching.
 struct DictionaryBarView: View {
     let lookupText: String
+    /// In-app mode hand-off: panel presents the dictionary surface.
+    var onOpenInApp: ((DictionaryLookupRequest) -> Void)? = nil
+    @Environment(\.popupPanel) private var panel
 
     @Default(.dictionaryDisplayMode) private var displayMode
     @Default(.popupFontSize) private var fontSize
@@ -53,8 +56,7 @@ struct DictionaryBarView: View {
 
     private func dictionaryButton(for link: DictionaryLink) -> some View {
         Button {
-            guard let url = link.url(for: lookupText) else { return }
-            NSWorkspace.shared.open(url)
+            open(link)
         } label: {
             HStack(spacing: 4) {
                 linkIcon(for: link)
@@ -81,6 +83,21 @@ struct DictionaryBarView: View {
         // consistent choice — the tint wraps the button, and a text-only
         // tint would look off next to the icon.)
         .panelHoverHighlight()
+    }
+
+    // Opens per the remembered mode: popup browser (default), in app,
+    // or external browser. Module owns popup/in-app presentation.
+    private func open(_ link: DictionaryLink) {
+        guard let request = DictionaryLookupRequest.make(link: link, lookupText: lookupText)
+        else { return }
+        switch Defaults[.dictionaryOpenMode] {
+        case .popupBrowser:
+            DictionaryPopupController.shared.show(request: request, anchor: panel)
+        case .inApp:
+            onOpenInApp?(request)
+        case .inBrowser:
+            NSWorkspace.shared.open(request.url)
+        }
     }
 
     @ViewBuilder

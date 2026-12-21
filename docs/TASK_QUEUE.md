@@ -6,6 +6,8 @@
 
 ## ĐANG LÀM
 
+- [ ] **Dictionary WKWebView (mac — TransPeek, nhánh `feature/dictionary-wkwebview`, Manh duyệt 21/12/2026)** — module riêng `Sources/Dictionary/`, 3 mode: In popup browser (mặc định, khung nổi nhỏ 440×600 cạnh panel, Back/close/Esc/click ngoài đóng) / In app (thay tạm tab giữa) / In browser. Chờ CI xanh + Manh test live 5 trang mặc định trước khi gộp. Spec: `docs/RESEARCH/dictionary-in-panel/report.md` §4.8–4.9.
+
 - (trống — các mục CI341 cũ đã đóng 09/12/2026; việc đang làm hiện tại xem chat mac + `MASTER_PLAN.md` §4).
 
 ## CHỜ MANH

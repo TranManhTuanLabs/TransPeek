@@ -14,6 +14,7 @@ import SwiftUI
 /// - Reset to the built-in defaults.
 struct DictionarySettingsView: View {
     @Default(.dictionaryDisplayMode) private var displayMode
+    @Default(.dictionaryOpenMode) private var openMode
     @Default(.appTextSize) private var appTextSize
     @State private var links: [DictionaryLink] = DictionaryLink.load()
     @State private var newName = ""
@@ -29,6 +30,15 @@ struct DictionarySettingsView: View {
                     Text("Icon only").tag(DictionaryDisplayMode.iconOnly)
                 }
                 .pickerStyle(.segmented)
+                Picker(String(localized: "Open links:"), selection: $openMode) {
+                    Text("In popup browser").tag(DictionaryOpenMode.popupBrowser)
+                    Text("In app").tag(DictionaryOpenMode.inApp)
+                    Text("In browser").tag(DictionaryOpenMode.inBrowser)
+                }
+                .pickerStyle(.segmented)
+                Text("Popup browser opens a small floating window next to the panel. In app replaces the panel content until you go Back. In browser opens your default browser.")
+                    .font(.settingsCaption(appTextSize: appTextSize))
+                    .foregroundStyle(.secondary)
                 Text("Icon only shows the site favicon (or the first letter of the name) with the name as a tooltip.")
                     .font(.settingsCaption(appTextSize: appTextSize))
                     .foregroundStyle(.secondary)
