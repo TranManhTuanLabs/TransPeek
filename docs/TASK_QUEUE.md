@@ -6,7 +6,7 @@
 
 ## ĐANG LÀM
 
-- (trống — các mục CI341 cũ đã đóng 09/12/2026; việc đang làm hiện tại xem chat mac + `MASTER_PLAN.md` §4).
+- [ ] **Local TTS engine module — VieNeu first, Pro flag** (mac — TransPeek, Manh 2026-12-21, branch `feature/tts-local-engine`): skeleton only this round (engine protocol + 23-voice VieNeu v3 Turbo catalogue, temporary default Minh Quân + locked Pro gate + tests, spec `docs/FEATURES/SPEECH_ENGINE.md` §3). Not built: model download on demand, synthesis wiring into Read/Speak, voice picker, word timing. Next: Manh listens to mixed Vietnamese–English samples, settles the default voice, then wiring. Do not merge before Manh's live test.
 
 ## CHỜ MANH
 
