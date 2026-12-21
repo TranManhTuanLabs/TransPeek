@@ -225,7 +225,12 @@ and it is the default. Modes, in picker order:
    440×600, minimum 360×420, resizable by dragging edges, anchored to
    the panel's side (flips left/right to stay on screen, top aligned
    with the panel). WKWebView inside, app-drawn Back top-left, close
-   button, Esc or clicking outside ends the temporary session. The
+   button; Esc, Back, or the close button ends the temporary session.
+   **Clicking outside keeps the popup open this round** so the lookup
+   is not lost — keep-vs-close on outside click is an **open decision
+   to discuss later, not settled** (Manh 2026-12-21): option A keep
+   open (current temporary behaviour), option B close on outside
+   click like a popover. No setting for it yet. The
    translation panel stays untouched underneath.
 2. **In app** — WKWebView temporarily replaces the center tab content
    (§4.3), Back returns to the translation.
@@ -236,12 +241,15 @@ All three presentations belong to the same separate dictionary module
 and, for In app, presents/dismisses. The chosen mode is remembered
 (`transpeek_dictionaryOpenMode`, default `popupBrowser`). Sessions are
 temporary in every mode: non-persistent web data store, nothing kept on
-disk, session dies on Back/close/Esc/outside click/tab swipe/panel hide.
+disk, session dies on Back/close/Esc (popup) or Back/tab swipe/panel
+   hide (in app). Outside click does not end the popup session this
+   round (open decision above).
 
 **Live-test checklist (branch build):** popup opens small by default
 beside the panel; each of the five default pages (Oxford, Cambridge,
 Google, YouGlish, Cambridge Vi) loads and scrolls; Back closes popup /
-returns to translation in app; Esc and outside click close the popup;
+returns to translation in app; Esc closes the popup; clicking
+outside keeps the popup open (temporary, open decision);
 switching modes in Settings is remembered and applies to the next
 lookup; In browser opens externally; panel translation state intact
 after every exit.

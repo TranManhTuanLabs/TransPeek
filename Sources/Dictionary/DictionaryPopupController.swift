@@ -4,7 +4,8 @@ import SwiftUI
 /// Small floating popup browser for dictionary lookups (default mode,
 /// Manh 2026-12-21): compact frame anchored beside the panel, like the
 /// Cambridge dictionary extension popup. Temporary session: Esc, close
-/// button, Back, or clicking outside ends it.
+/// button, or Back ends it. Clicking outside keeps it open this round
+/// (Manh 2026-12-21: keep-vs-close still to discuss, not settled).
 @MainActor
 final class DictionaryPopupController: NSObject, NSWindowDelegate {
     static let shared = DictionaryPopupController()
@@ -46,10 +47,8 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         panel = nil
     }
 
-    // Clicking outside (popup resigns key) ends the temporary session.
-    func windowDidResignKey(_ notification: Notification) {
-        close()
-    }
+    // Click outside keeps the popup open this round so the lookup is
+    // not lost; keep-vs-close is an open decision (doc §4.9).
 
     // Titlebar close button ends the session too.
     func windowWillClose(_ notification: Notification) {
