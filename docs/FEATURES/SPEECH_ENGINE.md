@@ -23,7 +23,7 @@
 ## 3. Local TTS engine module (Manh 2026-12-21, branch `feature/tts-local-engine`)
 
 Document Status: Living Spec. Last Reviewed: 2026-12-21. Source Verification:
-skeleton verified against this branch; model wiring not yet built.
+skeleton + Settings voice preview + Read/Speak wiring via local server on this branch; in-app synthesis not yet built.
 
 ### Module boundary (spec)
 
@@ -43,10 +43,13 @@ skeleton verified against this branch; model wiring not yet built.
   only) and a link to the official page, per the embedded-component
   rule. No in-app download of executable code; model updates ride with
   app releases.
-- Skeleton this round: engine protocol, voice catalogue, Pro gate, tests.
-  Not built yet: model download, synthesis wiring, voice picker UI,
-  word-timing/highlight integration. Manh listens to mixed
-  Vietnamese–English samples before the default voice is settled.
+- Skeleton: engine protocol, voice catalogue, Pro gate, tests.
+- Settings voice preview (Manh 2026-12-21): hear every preset read one
+  fixed mixed sample and settle the default by ear before synthesis
+  wiring. Route comparison below; preview ships generated sample
+  audio, clearly labelled preview, never faked as synthesis.
+  Not built yet: in-app model download/synthesis, word timing,
+  word-timing/highlight integration.
 
 ### VieNeu v3 Turbo facts (verified 2026-12-21, official model card)
 
@@ -71,12 +74,74 @@ Source: Hugging Face `pnnbao-ump/VieNeu-TTS-v3-Turbo`, SDK 3.7.1.
   - **Nano is a separate roster** for Android (SeeLess/VoiceHub): check
     it separately, never infer it from Turbo.
 
-### UX placement (planned, not built)
+### Synthesis routes compared (researched 2026-12-21)
 
-- Voice picker lives with the existing TTS voice settings, grouped by
-  region; locked behind the Pro gate until Pro unlocks.
-- Settings → local engine row: model version, download state, check-new
-  and official link. No picker or row ships in the skeleton round.
+1. **In-app ONNX Runtime + ported phonemizer** — the full engine.
+   Official assets: `onnx_int8/` about 165 MB (backbone int8, acoustic,
+   prefill/decode-step, heads) versus fp32 `onnx/` about 456 MB; plus
+   the MOSS-Audio-Tokenizer-Nano codec and the sea-g2p phonemizer
+   (Rust, dictionary about 50 MB, version must match the engine or
+   audio says wrong words silently). ONNX Runtime has an official
+   Swift package (universal, Apple Silicon + Intel, CoreML execution
+   provider optional; CPU provider is the safe default). But the
+   decode loop (prefill → per-frame decode → acoustic heads → codec)
+   and sea-g2p must be ported from the Python SDK: heavy, multi-round
+   work, model download on demand pinned by version + SHA-256, about
+   215 MB+ before codec. Right long-term route, wrong first step
+   just to hear voices. Sandbox/App Store: downloaded model data is
+   fine, no executable download; ONNX Runtime ships in the bundle.
+2. **External local server** (Rapid-MLX pattern) — chosen for Speak
+   wiring on this branch (Manh 2026-12-21: branch work is no-risk,
+   connect it so it can be tested). `VieNeuTTSProvider` implements
+   the existing `TTSProvider` plugin and calls the user's local
+   VieNeu server (`POST /v1/audio/speech`, OpenAI-compatible, default
+   `http://localhost:8000/v1`): clone `pnnbao97/VieNeu-TTS`,
+   `uv sync`, `uv run python -m apps.openai_speech`. Selectable in
+   Settings → Service, so every surface that speaks through the
+   coordinator uses it: hover-icon click Read/Speak, panel Read
+   Lite/Full, background on-page Speak, panel speakers. One shared
+   voice selection (the Settings preview picker). Auto-switch
+   segments are read by the one chosen voice, sentence chunk by
+   sentence chunk; highlight follows per sentence, not per word,
+   because the engine reports no word timing. Reminder speech also
+   follows the selected provider; the Reminder vs Read speaker keys
+   and defaults are unchanged. System voices stay default/fallback,
+   a stopped server gives a clean named error. Dev/preview unlock
+   (`LocalTTSFeatureGate.devPreviewUnlocked`) lets Manh test before
+   Pro exists; remove before release. Not the final product shape:
+   route 1 replaces the server call behind the same provider.
+3. **Preview-only generated sample audio** — chosen for now. Samples
+   generated offline once with the pinned SDK 3.7.1, one fixed mixed
+   Vietnamese–English sentence per preset voice, compressed and
+   carried in the LocalTTS module, labelled preview in the UI.
+   Zero install for Manh, honest about not being synthesis, and it
+   does not block route 1 later: picker, catalogue and gate are the
+   same surfaces the real engine will use. Sample audio is removed
+   when in-app synthesis lands. Licence: Apache-2.0 covers preset
+   voices and generated audio; attribution kept in this doc and the
+   module header.
+
+Decision still needed from Manh after listening/testing: settle the
+default voice, and confirm route 1 as the full in-app synthesis path
+(model size about 215 MB+ download, Intel CPU speed unverified,
+sea-g2p Rust port, decode-loop port from the 625-line Python ONNX
+engine) before that wiring. Exact blocker for doing route 1 in this
+round: it is a multi-round port, not a branch-evening task; the
+server route gives real Speak testing now without faking synthesis.
+
+### UX placement (preview built on this branch)
+
+- Settings → Audio/TTS, new section **Local voice (Pro)** directly
+  under Service: voice picker (23 voices grouped North/Central/South,
+  temporary default Minh Quân), Play/Stop sample button, the fixed
+  sample sentence shown, and a status line (preview only, VieNeu v3
+  Turbo SDK version, Read/Speak still system voices, Pro unlocks
+  local-voice reading).
+- Preview listening is allowed while locked so voices can be judged.
+  Speak use is Pro in product; on this branch the dev/preview unlock
+  opens it for Manh's test. The picker choice is also the Speak voice.
+- Later, same section gains model version/download state, check-new
+  and official link when route 1 lands.
 
 ## Liên kết
 

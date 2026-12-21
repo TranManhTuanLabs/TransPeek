@@ -22,9 +22,28 @@ final class LocalTTSEngineTests: XCTestCase {
         XCTAssertEqual(regions, [.north, .central, .south])
     }
 
-    // Local voices are Pro: locked by default, open only when unlocked.
-    func testLocalVoiceGateLockedByDefault() {
-        XCTAssertFalse(LocalTTSFeatureGate().canUseLocalVoice)
+    // Every catalogue voice has a preview clip to listen to.
+    func testEveryVoiceHasPreviewAudio() {
+        for voice in VieNeuVoiceCatalogue.voices {
+            let data = VieNeuPreviewSamples.audioData(forVoice: voice.name)
+            XCTAssertNotNil(data, voice.name)
+            XCTAssertGreaterThan(data?.count ?? 0, 10_000, voice.name)
+        }
+    }
+
+    // Sentence chunking keeps ranges for sentence-level highlight.
+    @MainActor func testSentenceChunksCoverText() {
+        let chunks = VieNeuTTSProvider.sentenceChunks("Câu một ở đây. Câu hai tiếp theo!")
+        XCTAssertEqual(chunks.count, 2)
+        XCTAssertEqual(chunks[0].range.location, 0)
+        XCTAssertGreaterThan(chunks[1].range.location, 0)
+    }
+
+    // Local voices are Pro; this branch carries a dev/preview unlock
+    // so Manh can test Speak before Pro exists.
+    func testLocalVoiceGateDevPreviewUnlocked() {
+        XCTAssertTrue(LocalTTSFeatureGate.devPreviewUnlocked)
+        XCTAssertTrue(LocalTTSFeatureGate().canUseLocalVoice)
         XCTAssertTrue(LocalTTSFeatureGate(isProUnlocked: true).canUseLocalVoice)
     }
 }

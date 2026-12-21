@@ -6,7 +6,7 @@
 
 ## ĐANG LÀM
 
-- [ ] **Local TTS engine module — VieNeu first, Pro flag** (mac — TransPeek, Manh 2026-12-21, branch `feature/tts-local-engine`): skeleton only this round (engine protocol + 23-voice VieNeu v3 Turbo catalogue, temporary default Minh Quân + locked Pro gate + tests, spec `docs/FEATURES/SPEECH_ENGINE.md` §3). Not built: model download on demand, synthesis wiring into Read/Speak, voice picker, word timing. Next: Manh listens to mixed Vietnamese–English samples, settles the default voice, then wiring. Do not merge before Manh's live test.
+- [ ] **Local TTS engine module — VieNeu first, Pro flag** (mac — TransPeek, Manh 2026-12-21, branch `feature/tts-local-engine`): skeleton (engine protocol + 23-voice catalogue, temporary default Minh Quân + locked Pro gate) plus Settings → Local voice (Pro) preview: picker grouped by region + Play sample, offline-generated preview audio labelled preview, listening allowed while locked, Read/Speak wired via local VieNeu server provider (hover icon, Read Lite/Full, background Speak; sentence-chunk highlight) (dev/preview unlock, system voices default/fallback). Routes compared in `docs/FEATURES/SPEECH_ENGINE.md` §3; in-app ONNX + sea-g2p port is the long-term route, decision after Manh listens and settles the default voice. Not built: in-app model download/synthesis, word timing. Do not merge before Manh's live test.
 
 ## CHỜ MANH
 
