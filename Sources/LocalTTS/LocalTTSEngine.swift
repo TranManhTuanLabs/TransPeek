@@ -1,9 +1,10 @@
 import Foundation
 
 // Local TTS engine module (Manh 2026-12-21): a separate module with a
-// light connection to the rest of the app. Skeleton only — no model is
-// downloaded or wired into Read/Speak yet, and the system-voice path
-// is untouched. Spec: docs/FEATURES/SPEECH_ENGINE.md.
+// light connection to the rest of the app. Preview clips are bundled
+// and Speak/Read call the local VieNeu server; in-app model download
+// and synthesis are the later route. The system-voice path stays the
+// default and fallback. Spec: docs/FEATURES/SPEECH_ENGINE.md §3.
 
 // One preset voice offered by a local engine.
 struct LocalTTSVoice: Identifiable, Equatable, Sendable {

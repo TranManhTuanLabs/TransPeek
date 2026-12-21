@@ -110,6 +110,15 @@ Source: Hugging Face `pnnbao-ump/VieNeu-TTS-v3-Turbo`, SDK 3.7.1.
    (`LocalTTSFeatureGate.devPreviewUnlocked`) lets Manh test before
    Pro exists; remove before release. Not the final product shape:
    route 1 replaces the server call behind the same provider.
+   Engine status (Manh 2026-12-21, relayed from Windows): shared
+   states **Not installed / Downloading % / Done / Error + retry**.
+   Mac downloads no model yet, so the honest Mac mapping is server
+   state in Settings → Local voice (Pro): **Not installed** (server
+   unreachable), **Checking**, **Ready (Done)** with the model the
+   server reports from `GET /v1/models`, **Error** with the HTTP
+   code; **Retry** re-checks the endpoint. No download percentage
+   is shown where no download exists; true **Downloading %**
+   arrives with route 1's in-app model download, same states.
 3. **Preview-only generated sample audio** — chosen for now. Samples
    generated offline once with the pinned SDK 3.7.1, one fixed mixed
    Vietnamese–English sentence per preset voice, compressed and
@@ -134,14 +143,16 @@ server route gives real Speak testing now without faking synthesis.
 - Settings → Audio/TTS, new section **Local voice (Pro)** directly
   under Service: voice picker (23 voices grouped North/Central/South,
   temporary default Minh Quân), Play/Stop sample button, the fixed
-  sample sentence shown, and a status line (preview only, VieNeu v3
-  Turbo SDK version, Read/Speak still system voices, Pro unlocks
-  local-voice reading).
+  sample sentence shown, an engine status row (Not installed /
+  Checking / Ready (Done) with reported model / Error, Retry button
+  re-checking the local server), and a status line (preview clips
+  bundled, VieNeu v3 Turbo SDK version, Read/Speak via the local
+  server when VieNeu Local is selected in Service).
 - Preview listening is allowed while locked so voices can be judged.
   Speak use is Pro in product; on this branch the dev/preview unlock
   opens it for Manh's test. The picker choice is also the Speak voice.
-- Later, same section gains model version/download state, check-new
-  and official link when route 1 lands.
+- Later, same section gains true model download state (Downloading %),
+  check-new and official link when route 1 lands.
 
 ## Liên kết
 
