@@ -221,8 +221,15 @@ only; implementation starts only when Manh says so, gate 0 first (§4.7).
 and it is the default. Modes, in picker order:
 
 1. **In popup browser (default)** — a small floating frame beside the
-   panel, like the Cambridge dictionary extension popup (§1): compact
-   440×600, minimum 360×420, resizable by dragging edges, anchored to
+   panel, like the Cambridge dictionary extension popup (§1):
+   **500×610 on first open**, minimum 360×420, resizable by dragging
+   edges, and the dragged size is remembered across sessions (clamped
+   to the minimum and the screen). Size source numbers (§1): the
+   Lookup extension uses 1/3 of the window width × 83% of its height;
+   the All-in-One extension uses a fixed, user-configurable 500×610;
+   TransPeek's own panel default 440×450 is too short for a dictionary
+   page. Chosen (Manh 2026-12-21): All-in-One's 500×610 exactly.
+   Anchored to
    the panel's side (flips left/right to stay on screen, top aligned
    with the panel). WKWebView inside, app-drawn Back top-left, close
    button; Esc, Back, or the close button ends the temporary session.
@@ -249,8 +256,8 @@ disk, session dies on Back/close/Esc (popup) or Back/tab swipe/panel
    hide (in app). Outside click does not end the popup session this
    round (open decision above).
 
-**Live-test checklist (branch build):** popup opens small by default
-beside the panel; each of the five default pages (Oxford, Cambridge,
+**Live-test checklist (branch build):** popup opens 500×610 by default
+beside the panel, and a dragged size is remembered next open; each of the five default pages (Oxford, Cambridge,
 Google, YouGlish, Cambridge Vi) loads and scrolls; Back closes popup /
 returns to translation in app; Esc closes the popup; clicking
 outside keeps the popup open (temporary, open decision);

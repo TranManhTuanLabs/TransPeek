@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import TransPeek
@@ -36,9 +37,32 @@ struct DictionaryModuleTests {
         #expect(DictionaryLookupRequest.make(link: link, lookupText: "   ") == nil)
     }
 
-    @Test func popupSizeIsCompact() {
-        #expect(DictionaryPopupController.popupSize.width == 440)
-        #expect(DictionaryPopupController.popupSize.height == 600)
-        #expect(DictionaryPopupController.minimumSize.width < DictionaryPopupController.popupSize.width)
+    // First open matches the All-in-One extension's 500×610 exactly
+    // (Manh 2026-12-21); minimum stays 360×420.
+    @Test func popupDefaultSizeMatchesAllInOneExtension() {
+        #expect(DictionaryPopupController.defaultPopupSize.width == 500)
+        #expect(DictionaryPopupController.defaultPopupSize.height == 610)
+        #expect(DictionaryPopupController.minimumSize.width == 360)
+        #expect(DictionaryPopupController.minimumSize.height == 420)
+    }
+
+    // Remembered sizes clamp to the minimum and to the screen.
+    @Test func popupSizeClampsToMinimumAndScreen() {
+        let screen = NSSize(width: 1440, height: 900)
+        let small = DictionaryPopupController.clampedSize(
+            NSSize(width: 100, height: 100), screenSize: screen
+        )
+        #expect(small.width == 360)
+        #expect(small.height == 420)
+        let large = DictionaryPopupController.clampedSize(
+            NSSize(width: 3000, height: 3000), screenSize: screen
+        )
+        #expect(large.width == 1440)
+        #expect(large.height == 900)
+        let kept = DictionaryPopupController.clampedSize(
+            NSSize(width: 500, height: 610), screenSize: screen
+        )
+        #expect(kept.width == 500)
+        #expect(kept.height == 610)
     }
 }

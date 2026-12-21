@@ -19,6 +19,15 @@ extension Defaults.Keys {
     static let dictionaryOpenMode = Key<DictionaryOpenMode>(
         "transpeek_dictionaryOpenMode", default: .popupBrowser
     )
+
+    /// Popup size the user last dragged to, remembered across sessions;
+    /// defaults are the All-in-One extension's 500×610 (Manh 2026-12-21).
+    static let dictionaryPopupWidth = Key<Double>(
+        "transpeek_dictionaryPopupWidth", default: 500
+    )
+    static let dictionaryPopupHeight = Key<Double>(
+        "transpeek_dictionaryPopupHeight", default: 610
+    )
 }
 
 /// One lookup request handed from the panel to the dictionary module.
