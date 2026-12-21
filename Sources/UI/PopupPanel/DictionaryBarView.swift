@@ -4,9 +4,10 @@ import SwiftUI
 
 /// Bottom row of dictionary links in the float panel (SPEC §3.2).
 ///
-/// One button per link from `DictionaryLink.load()`. Tapping opens the link
-/// for the current lookup text in the default browser (new tab vs. window is
-/// the browser's choice). The lookup text is the text the user selected
+/// One button per link from `DictionaryLink.load()`. Every link — defaults
+/// and custom alike — opens through the same remembered open mode
+/// (popup browser default / in app / external browser, §4.9); no link
+/// hardcodes its own presentation. The lookup text is the text the user selected
 /// inside the panel when there is one, otherwise the source text that opened
 /// the panel — see `PopupView.lookupText`. Favicons load asynchronously via
 /// `FaviconService`; until one arrives the button shows the link's SF Symbol,

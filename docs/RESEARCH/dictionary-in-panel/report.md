@@ -236,6 +236,10 @@ and it is the default. Modes, in picker order:
    (§4.3), Back returns to the translation.
 3. **In browser** — external default browser, the old behaviour.
 
+The chosen mode applies to **every** dictionary link in the action bar
+— all five defaults and any custom/user link alike, not only Cambridge
+(Manh 2026-12-21); no link hardcodes its own presentation.
+
 All three presentations belong to the same separate dictionary module
 (§4.8, `Sources/Dictionary/`); the panel only passes word + chosen link
 and, for In app, presents/dismisses. The chosen mode is remembered

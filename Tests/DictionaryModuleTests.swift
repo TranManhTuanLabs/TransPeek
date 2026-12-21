@@ -22,6 +22,15 @@ struct DictionaryModuleTests {
         }
     }
 
+    // Custom/user links build requests the same way as defaults, so the
+    // bar's single open-mode switch covers them too (Manh 2026-12-21).
+    @Test func customLinkBuildsRequest() {
+        let link = DictionaryLink(name: "Custom", urlTemplate: "https://example.com/lookup/{word}")
+        let request = DictionaryLookupRequest.make(link: link, lookupText: "hello")
+        #expect(request?.url.absoluteString == "https://example.com/lookup/hello")
+        #expect(request?.linkName == "Custom")
+    }
+
     @Test func requestRejectsEmptyText() {
         let link = DictionaryLink.defaults[0]
         #expect(DictionaryLookupRequest.make(link: link, lookupText: "   ") == nil)
