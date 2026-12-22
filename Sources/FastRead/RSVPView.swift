@@ -167,12 +167,11 @@ final class RSVPViewModel: ObservableObject {
             // screen + Lite + Full, one key) or the reminder speaker.
             // A change applied FROM the shared key must not write it
             // back, or surfaces would echo each other forever.
-            switch speedProfile {
-            case .read:
-                if !isApplyingSharedReadSpeakerChange {
-                    Defaults[.rsvpTTSEnabled] = ttsEnabled
+            if !isApplyingSharedSpeakerChange {
+                switch speedProfile {
+                case .read: Defaults[.rsvpTTSEnabled] = ttsEnabled
+                case .rest: RestReminderProfile.speakerEnabled = ttsEnabled
                 }
-            case .rest: RestReminderProfile.speakerEnabled = ttsEnabled
             }
         }
     }
@@ -198,10 +197,10 @@ final class RSVPViewModel: ObservableObject {
             }
         }
     }
-    // Live Read-speaker sync subscription (Read surfaces only).
-    private var readSpeakerCancellable: AnyCancellable?
+    // Live speaker sync subscription for this surface's own key.
+    private var speakerCancellable: AnyCancellable?
     // True while applying a shared-key change from another surface.
-    private var isApplyingSharedReadSpeakerChange = false
+    private var isApplyingSharedSpeakerChange = false
     /// Style 2: index of the line the focus is on (the line Play
     /// advances). Not persisted — a new text starts at the first line.
     @Published var style2CurrentLineIndex: Int = 0
@@ -271,32 +270,36 @@ final class RSVPViewModel: ObservableObject {
         self.tokenMap = TokenIndexMap(text: text, wpm: initialWPM, chunkSize: chunkSize)
         self.player = WordPlayer(map: tokenMap)
         wirePlayer()
-        observeSharedReadSpeaker()
+        observeSharedSpeaker()
     }
 
-    /// Follow the one shared Read speaker key live (Manh 2026-12-19):
-    /// the waiting-screen switch, Lite and Full all write
-    /// `transpeek_rsvpTTSEnabled`; every already-open Read surface
-    /// applies a change at once, even mid-read. Reminder surfaces
-    /// never subscribe — their speaker is a separate key.
-    private func observeSharedReadSpeaker() {
-        guard speedProfile == .read else { return }
-        readSpeakerCancellable = Defaults.publisher(.rsvpTTSEnabled, options: [])
+    /// Follow this surface's shared speaker key live: Read surfaces
+    /// follow `transpeek_rsvpTTSEnabled` (Manh 2026-12-19), reminder
+    /// surfaces follow `transpeek_restTTSEnabled` (live test
+    /// 2026-12-23: sound followed the card toggle, the Lite window
+    /// icon did not). Every already-open surface of the same side
+    /// applies a change at once, even mid-read; keys never cross.
+    private func observeSharedSpeaker() {
+        // Observe own side's speaker key for live display sync.
+        let publisher = speedProfile == .rest
+            ? Defaults.publisher(.restTTSEnabled, options: [])
+            : Defaults.publisher(.rsvpTTSEnabled, options: [])
+        speakerCancellable = publisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] change in
                 Task { @MainActor in
-                    self?.applySharedReadSpeakerChange(change.newValue)
+                    self?.applySharedSpeakerChange(change.newValue)
                 }
             }
     }
 
-    /// Apply a Read speaker change made on another surface through
-    /// the same path as this surface's own speaker button.
-    private func applySharedReadSpeakerChange(_ newValue: Bool) {
-        guard speedProfile == .read, newValue != ttsEnabled else { return }
-        isApplyingSharedReadSpeakerChange = true
+    /// Apply a speaker change made on another surface through the
+    /// same path as this surface's own speaker button.
+    private func applySharedSpeakerChange(_ newValue: Bool) {
+        guard newValue != ttsEnabled else { return }
+        isApplyingSharedSpeakerChange = true
         ttsEnabled = newValue
-        isApplyingSharedReadSpeakerChange = false
+        isApplyingSharedSpeakerChange = false
         applySpeakerToggleEffect()
     }
 

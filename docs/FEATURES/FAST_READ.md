@@ -579,17 +579,22 @@ This supersedes the 2026-11-23 one-flag-for-all-surfaces law.
   waiting screen, "Reminder speaker" in the Focus & Rest card, so
   the two switches can never be mistaken for one shared switch.
   In-surface speaker buttons name their side in the help text.
-- **Live sync on the Read side, one voice at a time:** a Read
-  toggle writes the shared key immediately and every already-open
-  Read surface applies it at once through the same path as its
-  own speaker button — turning ON while playing starts the voice
-  from the current position, turning OFF while speaking stops the
-  voice and the silent timer continues. While paused, a flip (own
-  button or synced) only enables/disables the mode; Play is still
-  needed. Reminder surfaces never follow Read speaker changes,
-  and Read surfaces never follow Reminder changes. One voice at
-  a time still holds across both speakers — a new session
-  replaces the old.
+- **Live sync on both sides, one voice at a time:** a toggle
+  writes its side's shared key immediately and every already-open
+  surface of that side applies it at once through the same path
+  as its own speaker button — turning ON while playing starts
+  the voice from the current position, turning OFF while
+  speaking stops the voice and the silent timer continues.
+  While paused, a flip (own button or synced) only
+  enables/disables the mode; Play is still needed. Reminder
+  surfaces never follow Read speaker changes, and Read surfaces
+  never follow Reminder changes. One voice at a time still holds
+  across both speakers — a new session replaces the old.
+  Live test 2026-12-23 (#504): the Reminder speaker toggle's
+  sound already worked and the Read Lite tab synced, but the
+  Lite window speaker icon did not follow the card toggle —
+  reminder surfaces now observe `transpeek_restTTSEnabled`
+  through the same mechanism as Read, display and sound alike.
 - **UX placement:** the waiting-screen "Read speaker" switch sits
   next to "Run FastRead in:" in panel right and always shows the
   live shared state; the in-read speaker buttons in Lite/Full show
