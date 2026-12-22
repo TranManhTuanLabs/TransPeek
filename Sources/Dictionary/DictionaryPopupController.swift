@@ -1,0 +1,163 @@
+import AppKit
+import Defaults
+import SwiftUI
+
+/// Small floating popup browser for dictionary lookups (default mode,
+/// Manh 2026-12-21): compact frame anchored beside the panel, like the
+/// Cambridge dictionary extension popup. Temporary session: Esc, close
+/// button, or Back ends it. Clicking outside keeps it open this round
+/// (Manh 2026-12-21: keep-vs-close still to discuss, not settled).
+@MainActor
+final class DictionaryPopupController: NSObject, NSWindowDelegate {
+    static let shared = DictionaryPopupController()
+
+    /// First-open popup size: the All-in-One Cambridge Dictionary
+    /// extension's fixed 500×610 (Manh 2026-12-21), not the panel size.
+    static let defaultPopupSize = NSSize(width: 500, height: 610)
+    static let minimumSize = NSSize(width: 360, height: 420)
+
+    // Clamps a size to the minimum and the screen it will open on.
+    static func clampedSize(_ size: NSSize, screenSize: NSSize) -> NSSize {
+        NSSize(
+            width: min(max(size.width, minimumSize.width), max(minimumSize.width, screenSize.width)),
+            height: min(max(size.height, minimumSize.height), max(minimumSize.height, screenSize.height))
+        )
+    }
+
+    // Size to open with: the user's last dragged size, clamped.
+    private func rememberedSize(anchor: NSWindow?) -> NSSize {
+        let screen = anchor?.screen?.visibleFrame.size
+            ?? NSScreen.main?.visibleFrame.size
+            ?? Self.defaultPopupSize
+        return Self.clampedSize(
+            NSSize(
+                width: Defaults[.dictionaryPopupWidth],
+                height: Defaults[.dictionaryPopupHeight]
+            ),
+            screenSize: screen
+        )
+    }
+
+    // Persists the current popup size for the next session.
+    private func rememberSize() {
+        guard let panel else { return }
+        Defaults[.dictionaryPopupWidth] = panel.frame.width
+        Defaults[.dictionaryPopupHeight] = panel.frame.height
+    }
+
+    private var panel: NSPanel?
+    private var session: DictionarySession?
+
+    // Shows the popup for a lookup, replacing any current session.
+    func show(
+        request: DictionaryLookupRequest, anchor: NSWindow?,
+        quickTranslate: (@MainActor (String) async throws -> String)? = nil
+    ) {
+        close()
+        let session = DictionarySession(request: request)
+        // Quick panel on selection inside the popup (doc §5).
+        if let quickTranslate {
+            session.onSelectionChange = { text, rect, webView in
+                QuickPanelSelection.handle(
+                    text: text, pageRect: rect, webView: webView,
+                    translate: quickTranslate
+                )
+            }
+        }
+        self.session = session
+        let view = DictionaryLookupView(
+            session: session,
+            showsClose: true,
+            onBack: { [weak self] in self?.close() },
+            onClose: { [weak self] in self?.close() }
+        )
+        let size = rememberedSize(anchor: anchor)
+        let panel = DictionaryPopupPanel(
+            contentRect: NSRect(origin: .zero, size: size)
+        )
+        panel.contentView = NSHostingView(rootView: view)
+        // Frame size matches the extension size exactly, titlebar included.
+        panel.setFrame(NSRect(origin: .zero, size: size), display: false)
+        panel.delegate = self
+        panel.onEscape = { [weak self] in self?.close() }
+        self.panel = panel
+        panel.setFrameOrigin(origin(anchoredTo: anchor, size: size))
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    // Ends the session and hides the popup.
+    func close() {
+        QuickPanelController.shared.hide()
+        rememberSize()
+        session?.end()
+        session = nil
+        panel?.orderOut(nil)
+        panel = nil
+    }
+
+    // Click outside keeps the popup open this round so the lookup is
+    // not lost; keep-vs-close is an open decision (doc §4.9).
+
+    // Titlebar close button ends the session too.
+    func windowWillClose(_ notification: Notification) {
+        rememberSize()
+        session?.end()
+        session = nil
+        panel = nil
+    }
+
+    // Dragging an edge remembers the new size immediately.
+    func windowDidResize(_ notification: Notification) {
+        rememberSize()
+    }
+
+    // Places the popup beside the panel, flipping side to stay on screen.
+    private func origin(anchoredTo anchor: NSWindow?, size: NSSize) -> NSPoint {
+        guard let anchor else {
+            let screen = NSScreen.main?.visibleFrame ?? .zero
+            return NSPoint(
+                x: screen.midX - size.width / 2,
+                y: screen.midY - size.height / 2
+            )
+        }
+        let frame = anchor.frame
+        let screen = anchor.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? frame
+        var x = frame.maxX + 8
+        if x + size.width > screen.maxX {
+            x = frame.minX - size.width - 8
+        }
+        x = min(max(x, screen.minX), max(screen.minX, screen.maxX - size.width))
+        let y = min(
+            max(frame.maxY - size.height, screen.minY),
+            max(screen.minY, screen.maxY - size.height)
+        )
+        return NSPoint(x: x, y: y)
+    }
+}
+
+/// Floating panel subclass so Esc closes the popup session.
+final class DictionaryPopupPanel: NSPanel {
+    var onEscape: (() -> Void)?
+
+    init(contentRect: NSRect) {
+        super.init(
+            contentRect: contentRect,
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        level = .floating
+        isReleasedWhenClosed = false
+        minSize = DictionaryPopupController.minimumSize
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    }
+
+    // Esc ends the temporary session.
+    override func cancelOperation(_ sender: Any?) {
+        onEscape?()
+    }
+
+    override var canBecomeKey: Bool { true }
+}

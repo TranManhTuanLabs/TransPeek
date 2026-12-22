@@ -4,9 +4,10 @@ import SwiftUI
 
 /// Bottom row of dictionary links in the float panel (SPEC §3.2).
 ///
-/// One button per link from `DictionaryLink.load()`. Tapping opens the link
-/// for the current lookup text in the default browser (new tab vs. window is
-/// the browser's choice). The lookup text is the text the user selected
+/// One button per link from `DictionaryLink.load()`. Every link — defaults
+/// and custom alike — opens through the same remembered open mode
+/// (popup browser default / in app / external browser, §4.9); no link
+/// hardcodes its own presentation. The lookup text is the text the user selected
 /// inside the panel when there is one, otherwise the source text that opened
 /// the panel — see `PopupView.lookupText`. Favicons load asynchronously via
 /// `FaviconService`; until one arrives the button shows the link's SF Symbol,
@@ -17,6 +18,11 @@ import SwiftUI
 /// Settings changes apply without relaunching.
 struct DictionaryBarView: View {
     let lookupText: String
+    /// In-app mode hand-off: panel presents the dictionary surface.
+    var onOpenInApp: ((DictionaryLookupRequest) -> Void)? = nil
+    /// Quick panel translate closure (first enabled source, doc §5.2).
+    var quickTranslate: (@MainActor (String) async throws -> String)? = nil
+    @Environment(\.popupPanel) private var panel
 
     @Default(.dictionaryDisplayMode) private var displayMode
     @Default(.popupFontSize) private var fontSize
@@ -53,8 +59,7 @@ struct DictionaryBarView: View {
 
     private func dictionaryButton(for link: DictionaryLink) -> some View {
         Button {
-            guard let url = link.url(for: lookupText) else { return }
-            NSWorkspace.shared.open(url)
+            open(link)
         } label: {
             HStack(spacing: 4) {
                 linkIcon(for: link)
@@ -81,6 +86,21 @@ struct DictionaryBarView: View {
         // consistent choice — the tint wraps the button, and a text-only
         // tint would look off next to the icon.)
         .panelHoverHighlight()
+    }
+
+    // Opens per the remembered mode: popup browser (default), in app,
+    // or external browser. Module owns popup/in-app presentation.
+    private func open(_ link: DictionaryLink) {
+        guard let request = DictionaryLookupRequest.make(link: link, lookupText: lookupText)
+        else { return }
+        switch Defaults[.dictionaryOpenMode] {
+        case .popupBrowser:
+            DictionaryPopupController.shared.show(request: request, anchor: panel, quickTranslate: quickTranslate)
+        case .inApp:
+            onOpenInApp?(request)
+        case .inBrowser:
+            NSWorkspace.shared.open(request.url)
+        }
     }
 
     @ViewBuilder

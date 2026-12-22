@@ -81,6 +81,9 @@ struct PopupView: View {
     /// otherwise `nil` and the bar falls back to the source text that
     /// opened the panel.
     @State private var lookupText: String? = nil
+    /// In-app dictionary session replacing panel center content;
+    /// temporary, dies on Back, tab swipe, or panel hiding.
+    @State private var dictionarySession: DictionarySession? = nil
     @State private var expandedProviders: Set<String> = []
     @State private var autoPlayedGeneration: Int = -1
     @Environment(\.ttsCoordinator) private var ttsCoordinator
@@ -191,6 +194,7 @@ struct PopupView: View {
             // A new source text means a new lookup: forget any in-panel
             // selection from the previous text (SPEC §3.2).
             lookupText = nil
+            endDictionarySession()
             // A new translation always opens on panel dịch (the middle,
             // default tab) — the user is here to see the translation, not
             // whichever tab they left the panel on (Manh 2026-11-17).
@@ -207,6 +211,7 @@ struct PopupView: View {
         // stores it so the alternative icon's selection monitor knows
         // when the panel is on its Fast Read tab.
         .onChange(of: selectedTab) { _, newValue in
+            if newValue != .translate { endDictionarySession() }
             onSelectedTabChange?(newValue)
         }
         .onChange(of: coordinator.targetLanguage) { _, newValue in
@@ -251,6 +256,7 @@ struct PopupView: View {
         // first mapping (same as drag) and it felt backwards, so fingers
         // left is now the previous (left) panel, fingers right the next
         // (right) panel. The mouse drag is unchanged (drag left → next).
+        .onDisappear { endDictionarySession() }
         .onReceive(trackpadSwipeMonitor.swipePublisher) { direction in
             switch direction {
             case .next:
@@ -379,6 +385,43 @@ struct PopupView: View {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
+    // Quick panel translation: exactly one source, the first enabled
+    // source in the main panel order (doc §5.2); no separate setting.
+    @MainActor
+    private static func quickTranslate(
+        _ text: String, coordinator: TranslationCoordinator
+    ) async throws -> String {
+        let slots = coordinator.activeSlots.isEmpty
+            ? coordinator.registry.orderedSlots(
+                primaryID: Defaults[.primaryProviderID],
+                fallbackID: Defaults[.fallbackProviderID]
+              )
+            : coordinator.activeSlots
+        guard let provider = slots.first else {
+            throw QuickPanelError.noSourceEnabled
+        }
+        let target = coordinator.targetLanguage.isEmpty
+            ? SupportedLanguages.resolvedTarget(
+                Defaults[.targetLanguage],
+                favoriteCodes: Defaults[.favoriteTargetLanguages]
+              )
+            : coordinator.targetLanguage
+        var result = ""
+        for try await chunk in provider.translateStream(
+            text, from: nil, to: target
+        ) {
+            result += chunk // stream chunks are deltas
+        }
+        return result
+    }
+
+    // Ends the in-app dictionary session, restoring the translation.
+    private func endDictionarySession() {
+        QuickPanelController.shared.hide()
+        dictionarySession?.end()
+        dictionarySession = nil
+    }
+
     private var buildNumber: String {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
@@ -419,8 +462,18 @@ struct PopupView: View {
 
             switch selectedTab {
             case .translate:
-                translateContent
+                if let dictionarySession {
+                    DictionaryLookupView(
+                        session: dictionarySession,
+                        showsClose: false,
+                        onBack: endDictionarySession,
+                        onClose: endDictionarySession
+                    )
                     .transition(.opacity)
+                } else {
+                    translateContent
+                        .transition(.opacity)
+                }
             case .shortcut:
                 shortcutContent
                     .transition(.opacity)
@@ -811,7 +864,23 @@ struct PopupView: View {
                 // TransPeek Phase 1: dictionary links at the bottom of the panel.
                 Divider()
                     .padding(.horizontal, contentHorizontalPadding)
-                DictionaryBarView(lookupText: lookupText ?? coordinator.sourceText)
+                DictionaryBarView(
+                    lookupText: lookupText ?? coordinator.sourceText,
+                    onOpenInApp: { request in
+                        let session = DictionarySession(request: request)
+                        // Quick panel on selection in-app (doc §5).
+                        session.onSelectionChange = { [coordinator] text, rect, webView in
+                            QuickPanelSelection.handle(
+                                text: text, pageRect: rect, webView: webView,
+                                translate: { try await Self.quickTranslate($0, coordinator: coordinator) }
+                            )
+                        }
+                        dictionarySession = session
+                    },
+                    quickTranslate: { [coordinator] text in
+                        try await Self.quickTranslate(text, coordinator: coordinator)
+                    }
+                )
                     .padding(.horizontal, contentHorizontalPadding)
                     .padding(.top, 6)
             }

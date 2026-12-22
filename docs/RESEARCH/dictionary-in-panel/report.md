@@ -3,7 +3,8 @@
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
 - Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI blue-panel values replacing the provisional size (§5.3, measured 2026-12-22) and content corrected to translated target text only, no buttons or dictionary-links row (Manh, 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
-- Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
+- Updated: 2026-12-21 — module-boundary principle added (§4.8); Manh approved building gate 0 + step 1 on branch `feature/dictionary-wkwebview`, with a third open mode **In popup browser** as the new default (§4.9).
+- Status: building on branch `feature/dictionary-wkwebview` (gate 0 + step 1 + popup mode + Quick panel §5, Manh approved same-branch 2026-12-22), not merged, awaiting Manh live test. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
 
@@ -192,10 +193,65 @@ only; implementation starts only when Manh says so, gate 0 first (§4.7).
 
 ---
 
-## 5. Quick panel — instantly translate inside the dictionary (planned frame, Manh 2026-12-22)
+### 4.9. Third open mode: In popup browser — the default (Manh, 2026-12-21)
 
-Status: **planned, frame awaiting Manh approval before any code.** This
-section records the agreed frame only; nothing here is built.
+**Decision (spec + UX):** the open-mode picker (§4.4) gains a third mode,
+and it is the default. Modes, in picker order:
+
+1. **In popup browser (default)** — a small floating frame beside the
+   panel, like the Cambridge dictionary extension popup (§1):
+   **500×610 on first open**, minimum 360×420, resizable by dragging
+   edges, and the dragged size is remembered across sessions (clamped
+   to the minimum and the screen). Size source numbers (§1): the
+   Lookup extension uses 1/3 of the window width × 83% of its height;
+   the All-in-One extension uses a fixed, user-configurable 500×610;
+   TransPeek's own panel default 440×450 is too short for a dictionary
+   page. Chosen (Manh 2026-12-21): All-in-One's 500×610 exactly.
+   Anchored to
+   the panel's side (flips left/right to stay on screen, top aligned
+   with the panel). WKWebView inside, app-drawn Back top-left, close
+   button; Esc, Back, or the close button ends the temporary session.
+   **Clicking outside keeps the popup open this round** so the lookup
+   is not lost — keep-vs-close on outside click is an **open decision
+   to discuss later, not settled** (Manh 2026-12-21): option A keep
+   open (current temporary behaviour), option B close on outside
+   click like a popover. No setting for it yet. The
+   translation panel stays untouched underneath.
+2. **In app** — WKWebView temporarily replaces the center tab content
+   (§4.3), Back returns to the translation.
+3. **In browser** — external default browser, the old behaviour.
+
+The chosen mode applies to **every** dictionary link in the action bar
+— all five defaults and any custom/user link alike, not only Cambridge
+(Manh 2026-12-21); no link hardcodes its own presentation.
+
+All three presentations belong to the same separate dictionary module
+(§4.8, `Sources/Dictionary/`); the panel only passes word + chosen link
+and, for In app, presents/dismisses. The chosen mode is remembered
+(`transpeek_dictionaryOpenMode`, default `popupBrowser`). Sessions are
+temporary in every mode: non-persistent web data store, nothing kept on
+disk, session dies on Back/close/Esc (popup) or Back/tab swipe/panel
+   hide (in app). Outside click does not end the popup session this
+   round (open decision above).
+
+**Live-test checklist (branch build):** popup opens 500×610 by default
+beside the panel, and a dragged size is remembered next open; each of the five default pages (Oxford, Cambridge,
+Google, YouGlish, Cambridge Vi) loads and scrolls; Back closes popup /
+returns to translation in app; Esc closes the popup; clicking
+outside keeps the popup open (temporary, open decision);
+switching modes in Settings is remembered and applies to the next
+lookup; In browser opens externally; panel translation state intact
+after every exit.
+
+## 5. Quick panel — instantly translate inside the dictionary (built on branch, Manh 2026-12-22)
+
+Status: **built 2026-12-22 on branch `feature/dictionary-wkwebview`**
+(Manh approved same-branch, no new branch, same CI round as the
+dictionary #512 fix), not merged, awaiting Manh live test. Module
+`Sources/QuickPanel/`; selection reported from the dictionary WKWebView
+via a `selectionchange` script message; translation uses the first
+enabled source in main-panel order; body max-height 240 with internal
+scroll. Spec + UX below is the built behaviour.
 
 ### 5.1. What it is (spec)
 
@@ -394,7 +450,7 @@ just its fixed numbers. Mechanism measured from the same package
 - ~~Buttons / links row or ENVI-exact~~ — resolved by Manh 2026-12-22:
   translated target text only, no speaker / copy / close row and no
   dictionary-links row (§5.3, §5.4).
-- Manh approval of this frame; only then implementation, on its own branch.
+- ~~Manh approval~~ — approved 2026-12-22, built same branch as dictionary (above).
 
 ---
 
