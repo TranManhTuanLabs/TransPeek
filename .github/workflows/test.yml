@@ -41,7 +41,7 @@ concurrency:
 # runs do NOT publish a pre-release (download the build from the Actions
 # run instead — needs GitHub login); flip to 'true' to publish again.
 env:
-  PUBLISH_BRANCH_PREVIEW: 'false'
+  PUBLISH_BRANCH_PREVIEW: 'true'
 jobs:
   test:
     # macOS runner. Every run gets a fresh virtual machine, so nothing from a
@@ -115,6 +115,9 @@ jobs:
             -scheme TransPeek \
             -destination 'platform=macOS' \
             -resultBundlePath build/Tests.xcresult \
+          -showBuildTimingSummary \
+          COMPILER_INDEX_STORE_ENABLE=NO \
+          DEBUG_INFORMATION_FORMAT=dwarf \
             MACOSX_DEPLOYMENT_TARGET=15.0 \
             SPARKLE_ED_PUBLIC_KEY=+aGGc4fF2j3XJ3maoDbbwh/MmxP7BqDBdRs4A/r8f2M= \
             CODE_SIGNING_ALLOWED=NO \
