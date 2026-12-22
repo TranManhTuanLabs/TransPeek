@@ -210,11 +210,14 @@ section records the agreed frame only; nothing here is built.
   passes the selected text (and its on-screen rectangle) out; the Quick
   panel owns presentation, translation request, and dismissal. Neither side
   reaches into the other's state (same boundary principle as §4.8).
-- Long term the Quick panel may replace the main panel. That future is
-  designed for now, not built now: Settings gains a **panel style** choice
-  whose default stays the **full panel**, with clear switch buttons both
-  ways (full panel → Quick panel and Quick panel → full panel) so the user
-  is never trapped in the small surface.
+- Long term the Quick panel may replace the main panel, with a Settings
+  **panel style** choice defaulting to the full panel. **Deferred (Manh
+  correction, 2026-12-22): temporarily there is NO switch button from the
+  Quick panel to the full panel**, because the hide/show logic of the two
+  panels plus the dictionary WebView is not yet thought through. The
+  panel-style / switch idea stays recorded as deferred only; the Quick
+  panel for now is one-source instant translate in place, closed by
+  clicking outside or Esc.
 
 ### 5.2. One translation source only (spec)
 
@@ -222,8 +225,8 @@ section records the agreed frame only; nothing here is built.
   enabled source in the main panel** (usually Google).
 - There is **no separate Quick-panel source setting**. Reordering sources in
   the main panel automatically changes which source the Quick panel uses.
-- Wanting the other sources is what the **switch-to-full-panel button** is
-  for: one tap opens the full panel with all sources for the same text.
+- Other sources are simply not available inside the Quick panel for now;
+  the switch-to-full-panel path is deferred (see §5.1).
 
 ### 5.3. Size and look (UX)
 
@@ -237,8 +240,9 @@ section records the agreed frame only; nothing here is built.
 
 - Anchored near the selection inside the dictionary surface; flips to stay
   on screen when the selection is near an edge.
-- Top line: the selected source text, with **speaker**, **copy**,
-  **open full panel**, and **close** buttons.
+- Top line: the selected source text, with **speaker**, **copy**, and
+  **close** buttons. No open-full-panel button in this frame (deferred,
+  §5.1).
 - The translation below **scrolls** when long; the panel does not grow
   without bound.
 - A **dictionary links row** at the bottom ("tra tiếp" — look up further):
@@ -248,6 +252,9 @@ section records the agreed frame only; nothing here is built.
   hides the Quick panel.
 - First round deliberately has **no long Read** and **no editing the source
   text** inside the Quick panel; both belong to the full panel.
+- Deferred, not in this frame: switch button to the full panel and the
+  panel-style setting, pending hide/show logic for the two panels plus the
+  dictionary WebView.
 
 ### 5.5. Open points before code
 
