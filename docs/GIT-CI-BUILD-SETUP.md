@@ -179,6 +179,11 @@ Related docs:
   `.tuist-version`, `-v2` suffix. (~54.2 MB.)
 - Both were narrowed from the whole directories (SPM was ~143 MB, mise
   ~94 MB in run #53).
+- Dependency/tool caches only. No DerivedData compile cache for the
+  app's own code — rejected 2026-12-22, see §4: with code changing in
+  many places, a stale compile cache produces hard-to-understand
+  errors and makes green/red untrustworthy. The Tuist/SPM caches above
+  stay because they are lockfile-keyed and barely change.
 
 ### GitHub limits and queue behaviour
 
@@ -208,7 +213,7 @@ Related docs:
 ### Fallback workflow: Tests (macOS 15) (`test-macos15.yml`)
 
 - File: `.github/workflows/test-macos15.yml`. Runner: `macos-15`. One job
-  (`test`), timeout 40 min (raised from 20 on 2026-12-22, see §4). Added 2026-12-03 (commit `5ae81d4`).
+  (`test`), timeout 60 min (raised from 20 on 2026-12-22, see §4). Added 2026-12-03 (commit `5ae81d4`).
 - Same tests + app build as `test.yml`, but on the older macos-15 runner.
   MANUAL-ONLY since 2026-12-04 (commits `b18a06e` on the branch,
   `a4c2ac3` on main): it used to run IN PARALLEL with `test.yml` on every
@@ -1307,13 +1312,44 @@ each recurring problem.
   instead of 20. Distinguish by the log: progressing steps mean slow,
   a log stuck in one place means hang — raising the ceiling never
   fixes a hang.
-- Future real speed-ups, separate work: compile caching and splitting
-  the test job, so total wall time drops instead of only the ceiling
-  rising.
 - Workflow/docs-only change: `paths-ignore` covers
   `.github/workflows/**` and `docs/**`, so this commit itself starts
   no CI run; the new ceiling applies from the next code push or
   branch sync.
+
+### 2026-12-22 — CI speed decision: one job, ceiling raised, no compile cache, no split
+
+- Case: Tests run #514 (branch `feature/tts-local-engine`, runner
+  `macos-26`) — `Run tests` passed in about 27 minutes, then
+  `Build app` was cut at the new 40-minute ceiling ("The job has
+  exceeded the maximum execution time of 40m0s"). Tests green, no
+  artifact: one job now does test-compile + app-build back to back
+  on a slow shared runner, and the total no longer fits 40 minutes.
+  Slow, not a hang and not a code failure.
+- Immediate step: the macOS 15 fallback workflow ceiling was raised
+  20 → 60 minutes (`test-macos15.yml`, commit `514510c`) and run #13
+  dispatched on the branch to compare duration against #514; result
+  pending at the time of writing. Same M1 hardware class as
+  `macos-26`; any gain would come from the separate queue and the
+  older Xcode, and it also verifies the app on the oldest supported
+  OS.
+- Option considered — DerivedData compile cache: REJECTED (Manh,
+  2026-12-22). Code changes in many places at once; a stale compile
+  cache is hard to control, produces hard-to-understand errors, and
+  makes a green/red result untrustworthy. The existing Tuist/SPM
+  dependency caches stay: lockfile-keyed, barely changing, safe.
+- Option considered — split test and build into parallel jobs:
+  REJECTED. The shipped build must be the exact build that passed
+  tests in the same job; a second machine breaks that guarantee,
+  doubles the wait for scarce macOS runners, and still compiles
+  everything from scratch in each job.
+- Chosen direction: keep ONE job (test then build, same machine),
+  adequate timeout ceilings (main Tests 40 min, macOS 15 fallback
+  60 min), dependency cache only. Slower, but every result is
+  trustworthy. Revisit only if new evidence changes the trade-off —
+  for example a measured, reproducible cache setup that cannot go
+  stale, or runner capacity recovering enough that wall time stops
+  hurting.
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 
