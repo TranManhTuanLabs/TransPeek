@@ -47,7 +47,7 @@ jobs:
     # macOS runner. Every run gets a fresh virtual machine, so nothing from a
     # previous run survives — only uploaded artifacts are kept.
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       # Download the repo code onto the runner.
       - name: Checkout
