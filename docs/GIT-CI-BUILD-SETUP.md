@@ -112,7 +112,7 @@ Related docs:
 ### At a glance
 
 - File: `.github/workflows/test.yml`. Runner: `macos-26`. One job
-  (`test`), timeout 40 min (raised from 20 on 2026-12-22, see §4).
+  (`test`), timeout 60 min (raised 20 → 40 → 60 on 2026-12-22, see §4).
 - Triggers: push to `main`, PRs to `main`, `workflow_dispatch`.
 - `paths-ignore`: `docs/**`, `**.md`, `.github/workflows/**` and
   `Project.swift` (both push and PR) — a docs-only, workflow-only or
@@ -1344,12 +1344,42 @@ each recurring problem.
   doubles the wait for scarce macOS runners, and still compiles
   everything from scratch in each job.
 - Chosen direction: keep ONE job (test then build, same machine),
-  adequate timeout ceilings (main Tests 40 min, macOS 15 fallback
-  60 min), dependency cache only. Slower, but every result is
-  trustworthy. Revisit only if new evidence changes the trade-off —
-  for example a measured, reproducible cache setup that cannot go
-  stale, or runner capacity recovering enough that wall time stops
-  hurting.
+  adequate timeout ceilings, dependency cache only. Slower, but
+  every result is trustworthy. Revisit only if new evidence changes
+  the trade-off — for example a measured, reproducible cache setup
+  that cannot go stale, or runner capacity recovering enough that
+  wall time stops hurting.
+- Done 2026-12-22 (Manh approved, commit `f5f6227` on main):
+  main Tests ceiling raised 40 → 60 minutes in
+  `.github/workflows/test.yml`; every branch inherits it on the
+  next sync of main into that branch (a branch that has not synced
+  still runs its own older ceiling — check before blaming a
+  timeout). Same commit trims test-step work only:
+  `-showBuildTimingSummary`, `COMPILER_INDEX_STORE_ENABLE=NO`,
+  `DEBUG_INFORMATION_FORMAT=dwarf` on the `Run tests` step; the
+  `Build app` step is untouched, so the shipped artifact keeps
+  full debug info and indexing settings.
+- Why (industry research 2026-12-22): GitHub's standard macOS
+  runner is a 3-core M1 with 7 GB RAM; every run is a fresh
+  machine, so Swift compiles cold and compile time grows with the
+  app — this slowdown is common, not TransPeek-specific. The
+  usual fixes in order: measure phases with
+  `-showBuildTimingSummary`, cache packages, skip indexing/dSYM/
+  signing work on test builds, split build-for-testing from
+  test-without-building, or pay for larger runners. DerivedData
+  cache via actions/cache often disappoints: a fresh checkout
+  resets file modification times, Xcode treats restored
+  DerivedData as stale and recompiles most of it, plus gigabytes
+  of cache download — on top of Manh's stale-result risk above,
+  it stays rejected. Paid larger runners are not needed yet:
+  public-repo minutes are free and the ceiling plus trims should
+  fit; revisit only if 60 minutes still cuts real runs.
+- How to verify next run: read the build timing summary in the
+  `Run tests` log, compare step durations against #514
+  (Run tests ≈27 min green, Build app cut at 40), and confirm
+  the job finishes inside 60 with an artifact. If a future run
+  still times out, the timing summary says which phase grew —
+  fix that phase, do not just raise the ceiling again blind.
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 
