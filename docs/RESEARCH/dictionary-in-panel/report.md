@@ -228,54 +228,78 @@ section records the agreed frame only; nothing here is built.
 - Other sources are simply not available inside the Quick panel for now;
   the switch-to-full-panel path is deferred (see §5.1).
 
-### 5.3. Size and look (UX) — measured ENVI values (2026-12-22)
+### 5.3. Size and look (UX) — measured ENVI blue hover panel (corrected 2026-12-22)
 
-Measured 2026-12-22 from the public popup script
-`https://envi.jpdictionary.com/popup/envidictionary.js` — the same popup
-engine the extension injects (extension: Từ điển Anh Việt ENVI v1.1.7,
-ID `cflakfhockilljdbofnanaijpmpmfcol`). Two different surfaces, do not
-confuse them:
+**Correction (Manh, 2026-12-22): ENVI has TWO floating panels, and the
+model is the blue one.** The 450 px white in-page selection popup measured
+earlier the same day is the wrong reference and is **not** copied.
 
-- **Toolbar popup** (clicking the extension icon): enable/disable toggle +
-  instructions. Its size was **not measured** — it is not the model for the
-  Quick panel.
-- **In-page selection popup** (select text on a page): **450 px wide** —
-  this is the measured model below.
+- **Blue hover panel — the model.** Toolbar toggle "dịch nhanh khi di
+  chuột — di chuột đến văn bản để dịch" (quick translate on hover). Hovering
+  text shows a small light-blue tooltip with only the translated text.
+- **White selection panel — explicitly NOT the model.** Toolbar toggle
+  "tra cứu khi bôi đen" (look up on selection): select text, an ENVI icon
+  appears, clicking it opens the white dictionary panel (450 px max,
+  measured earlier; recorded here only to prevent confusing the two).
 
-Measured in-page selection popup:
+Measured 2026-12-22 from the extension package itself (Từ điển Anh Việt
+ENVI, ID `cflakfhockilljdbofnanaijpmpmfcol`, package manifest version
+2.0.0; store listing showed 1.1.7), text inspection only, code not run.
+The blue panel is a Bootstrap tooltip (`#mttContainer` /
+`.bootstrapiso .tooltip-inner` in `contentScript.js`, base styles in
+`bootstrapcustom.min.css`), driven by user settings with these defaults:
 
-- `maxWidth: 450px` by default.
-- Narrow viewport (< 450 px): `left: 15`, width = viewport − 30.
-- Otherwise `left` = mouse `pageX`, clamped so the right edge keeps a
-  10 px margin (`left = viewport − 460` at the clamp).
-- `top` = mouse `pageY + 25` (below the selection point).
-- Mobile: icon at top + 17 / left − 12; the mobile popup clamp assumes a
-  **360 px height** (`popTop + 360`).
-- No CSS `max-height` found in the bundle: height is content-driven, with
-  internal scroll (`.selected-result` scrollTop reset on new result).
-- Look: accent blue `#0d6efd`, white background. Tooltip values (tooltip,
-  **not** the main popup): radius 7–9 px, font .9rem/14px, line-height
-  1.45, padding .55–.65rem .8–.85rem.
+- `tooltipWidth: "200"` → **max-width 200 px** (width auto, grows to fit
+  short text, wraps at 200).
+- `tooltipFontSize: "14"` → **font 14 px**, line-height 1.5 (Bootstrap
+  `.tooltip`), text centred (`tooltipTextAlign: "center"`).
+- `tooltipBackgroundColor: "#e6f9ff"` → **light blue background
+  `#e6f9ff`**; `tooltipFontColor: "#000"` → black text.
+- `tooltipBackgroundBlur: "15"` → `backdrop-filter: blur(15px)`.
+- Padding `.25rem .5rem` (**4 px vertical, 8 px horizontal**, Bootstrap
+  `.tooltip-inner`, not overridden).
+- Border radius `.25rem` (**4 px**). No shadow, no border.
+- Small arrow under the panel, colour `#b3ecff`.
+- Placement: `placement: "top"` — the panel sits **above the cursor**,
+  centred on it, following the mouse (`transform: translate(clientX,
+  clientY)` on mousemove), with the Bootstrap tooltip margin of 10 px.
+  `pointer-events: none` — it is display-only, nothing in it is clickable.
+- Height: no max-height; auto by content (long text makes a tall narrow
+  panel). Content is the translated text only — no source text, no
+  buttons, no links.
+- Activation in ENVI: hover (`translateWhen` includes `"mouseover"`,
+  sentence detection at the caret, 700 ms poll). The same tooltip also
+  serves ENVI's select mode; the white panel is a separate surface.
 
-Adopted for the TransPeek Quick panel:
+Adopted for the TransPeek Quick panel (size/design from the blue panel;
+activation unchanged for now):
 
-- **Width 450 max**; narrow surface: width − 30 (15 each side).
-- **Height auto, max 360, scroll inside** when longer.
-- Anchored **below the selection, +25 offset equivalent**, clamped to a
-  **10 px screen-edge margin**.
-- **Blue** accent (`#0d6efd` family), in the family of the Simple
-  Translate / ENVI extension popups.
+- **Activation stays select-text** inside the dictionary (In popup browser
+  / In app), per §5.1 — no hover activation yet, even though the design
+  model is ENVI's hover panel. Hover activation is a later decision.
+- **Max-width 200, height auto** (scroll inside past a screen-safe cap to
+  set at implementation), **light blue `#e6f9ff` background, black 14 px
+  centred text, line-height 1.5, padding 4×8, radius 4, backdrop blur,
+  arrow `#b3ecff`**, anchored at the selection (above it like ENVI,
+  flipping below near the top edge), clamped to the screen edge.
+- **Adaptation to approve:** ENVI's blue panel is display-only
+  (`pointer-events: none`, translated text only). TransPeek's frame (§5.4)
+  keeps speaker / copy / close and a dictionary-links row, so ours must be
+  clickable and slightly taller than ENVI's; the blue size/look above
+  applies to the translation body. Dropping the buttons to match ENVI
+  exactly is the alternative.
 
 ### 5.4. Layout and behaviour (UX)
 
-- Anchored below the selection inside the dictionary surface (+25 offset
-  equivalent, §5.3), clamped to a 10 px screen-edge margin; flips to stay
-  on screen when the selection is near an edge.
+- Anchored at the selection inside the dictionary surface, above it like
+  ENVI's blue panel (§5.3), flipping below near the top edge and clamped
+  to stay on screen.
 - Top line: the selected source text, with **speaker**, **copy**, and
   **close** buttons. No open-full-panel button in this frame (deferred,
   §5.1).
-- The translation below **scrolls** when long; height is auto up to the
-  360 max (§5.3), the panel does not grow without bound.
+- The translation **scrolls** when long; height is auto (§5.3) up to a
+  screen-safe cap set at implementation, the panel does not grow without
+  bound.
 - A **dictionary links row** at the bottom ("tra tiếp" — look up further):
   tapping a link continues the lookup in the **same dictionary popup**,
   replacing its page, instead of opening a new surface.
@@ -289,9 +313,12 @@ Adopted for the TransPeek Quick panel:
 
 ### 5.5. Open points before code
 
-- ~~Measured ENVI popup size~~ — done 2026-12-22 (§5.3: in-page selection
-  popup 450 wide, height auto / 360 clamp assumption; toolbar popup size
-  not measured and not needed).
+- ~~Measured ENVI size~~ — done, corrected 2026-12-22 (§5.3: model is the
+  blue hover panel, max-width 200, `#e6f9ff`, 14 px centred; the white
+  450 px selection panel is explicitly not the model).
+- Whether to keep speaker / copy / close + dictionary-links row
+  (clickable adaptation) or match ENVI's display-only blue panel exactly
+  (§5.3 adaptation note).
 - Manh approval of this frame; only then implementation, on its own branch.
 
 ---
