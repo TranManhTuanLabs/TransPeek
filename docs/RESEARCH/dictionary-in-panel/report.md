@@ -2,7 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
+- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI blue-panel values replacing the provisional size (§5.3, measured 2026-12-22) and content corrected to translated target text only, no buttons or dictionary-links row (Manh, 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
 - Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
@@ -217,7 +217,7 @@ section records the agreed frame only; nothing here is built.
   panels plus the dictionary WebView is not yet thought through. The
   panel-style / switch idea stays recorded as deferred only; the Quick
   panel for now is one-source instant translate in place, closed by
-  clicking outside or Esc.
+  clicking outside, Esc, or deselecting the text.
 
 ### 5.2. One translation source only (spec)
 
@@ -228,26 +228,156 @@ section records the agreed frame only; nothing here is built.
 - Other sources are simply not available inside the Quick panel for now;
   the switch-to-full-panel path is deferred (see §5.1).
 
-### 5.3. Size and look (UX)
+### 5.3. Size and look (UX) — measured ENVI blue hover panel (corrected 2026-12-22)
 
-- **Blue**, in the family of the Simple Translate / ENVI extension popups.
-- Size is **learned from the ENVI extension measured from the real
-  extension**, not guessed. A width of about **320 pt is provisional only**
-  and must be replaced by the measured ENVI size before implementation;
-  do not ship the provisional number as if it were measured.
+**Correction (Manh, 2026-12-22): ENVI has TWO floating panels, and the
+model is the blue one.** The 450 px white in-page selection popup measured
+earlier the same day is the wrong reference and is **not** copied.
+
+- **Blue hover panel — the model.** Toolbar toggle "dịch nhanh khi di
+  chuột — di chuột đến văn bản để dịch" (quick translate on hover). Hovering
+  text shows a small light-blue tooltip with only the translated text.
+- **White selection panel — explicitly NOT the model.** Toolbar toggle
+  "tra cứu khi bôi đen" (look up on selection): select text, an ENVI icon
+  appears, clicking it opens the white dictionary panel (450 px max,
+  measured earlier; recorded here only to prevent confusing the two).
+
+Measured 2026-12-22 from the extension package itself (Từ điển Anh Việt
+ENVI, ID `cflakfhockilljdbofnanaijpmpmfcol`, package manifest version
+2.0.0; store listing showed 1.1.7), text inspection only, code not run.
+The blue panel is a Bootstrap tooltip (`#mttContainer` /
+`.bootstrapiso .tooltip-inner` in `contentScript.js`, base styles in
+`bootstrapcustom.min.css`), driven by user settings with these defaults:
+
+- `tooltipWidth: "200"` → **max-width 200 px** (width auto, grows to fit
+  short text, wraps at 200).
+- `tooltipFontSize: "14"` → **font 14 px**, line-height 1.5 (Bootstrap
+  `.tooltip`), text centred (`tooltipTextAlign: "center"`).
+- `tooltipBackgroundColor: "#e6f9ff"` → **light blue background
+  `#e6f9ff`**; `tooltipFontColor: "#000"` → black text.
+- `tooltipBackgroundBlur: "15"` → `backdrop-filter: blur(15px)`.
+- Padding `.25rem .5rem` (**4 px vertical, 8 px horizontal**, Bootstrap
+  `.tooltip-inner`, not overridden).
+- Border radius `.25rem` (**4 px**). No shadow, no border.
+- **Chat-bubble arrow (Manh, 2026-12-22 — learn this detail):** a small
+  arrow on the **bottom edge, centred**, pointing **down** at the
+  cursor/text, so the panel reads as a chat bubble speaking from the
+  selection. Measured arrow colour **`#b3ecff`**, size `.8rem × .4rem`
+  (12.8 × 6.4 px), with the **6.4 px** (`.4rem`) vertical gap reserved
+  for it under `placement: "top"`.
+- Placement: `placement: "top"` — the panel sits **above the cursor**,
+  centred on it, following the mouse (`transform: translate(clientX,
+  clientY)` on mousemove), with the Bootstrap tooltip margin of 10 px.
+  `pointer-events: none` — it is display-only, nothing in it is clickable.
+- Height: no max-height; auto by content (long text makes a tall narrow
+  panel). Content is the translated text only — no source text, no
+  buttons, no links.
+- Activation in ENVI: hover (`translateWhen` includes `"mouseover"`,
+  sentence detection at the caret, 700 ms poll). The same tooltip also
+  serves ENVI's select mode; the white panel is a separate surface.
+
+Adopted for the TransPeek Quick panel (size/design from the blue panel;
+activation unchanged for now):
+
+- **Activation stays select-text** inside the dictionary (In popup browser
+  / In app), per §5.1 — no hover activation yet, even though the design
+  model is ENVI's hover panel. Hover activation is a later decision.
+- **Max-width 200, height auto** (scroll inside past a screen-safe cap to
+  set at implementation), **light blue `#e6f9ff` background, black 14 px
+  centred text, line-height 1.5, padding 4×8, radius 4, backdrop blur**,
+  anchored at the selection (above it like ENVI, flipping below near the
+  top edge), clamped to the screen edge.
+- **Arrow, TransPeek adaptation (spec + UX):** keep ENVI's chat-bubble
+  arrow. Default position above the selection: arrow on the **bottom
+  edge pointing down** toward the selection, across the same ~6.4 px gap.
+  When the panel **flips below** the selection (no room above), the arrow
+  moves to the **top edge pointing up** at the selection — it always
+  points at the selected text, never away from it. Horizontally the
+  arrow **tracks the selection centre**, clamped to stay within the
+  panel width (inside the rounded corners) when edge clamping shifts the
+  panel sideways, so it still aims as close to the selection centre as
+  the panel allows instead of sitting fixed at panel centre. Arrow
+  colour matches the panel edge/background blend — ENVI's `#b3ecff`
+  against the `#e6f9ff` body, blended the same way if the body uses
+  backdrop blur/translucency — so arrow and body read as one bubble,
+  with no separate border or shadow mismatch.
+- **Content (Manh correction, 2026-12-22): translated target text
+  only, exactly like ENVI's blue panel.** No source-text line, no
+  speaker / copy / close buttons row, and no dictionary-links row
+  ("tra tiếp") — the reader is already inside the dictionary looking
+  up the source language; the Quick panel's one job is showing the
+  translated meaning of the selected sentence in context. Nothing
+  else is shown or clickable inside it in this frame.
+
+### 5.3.1. Flexible sizing — how the blue panel resizes with content
+
+Manh asked (2026-12-22) to learn the blue panel's flexible sizing, not
+just its fixed numbers. Mechanism measured from the same package
+(`contentScript.js` tooltip style + `bootstrapcustom.min.css`):
+
+**ENVI, as measured:**
+
+- **Width shrinks to fit, capped.** `.tooltip { width: auto }` and
+  `.tooltip-inner { max-width: 200px }` (the `tooltipWidth` setting,
+  user-selectable 100–1000 in steps of 100, default 200). No min-width.
+  Short translation → narrow panel exactly text width + 16 px padding;
+  longer text wraps at 200 and the panel stops growing sideways.
+- **Height is purely line-driven.** No height, no max-height, no scroll:
+  height = lines × 21 px (14 px font × line-height 1.5) + 8 px vertical
+  padding. A long translation makes a tall narrow panel; since
+  `pointer-events: none`, there is nothing to scroll with anyway.
+- **Wrap:** normal word wrap, centred text. No `overflow-wrap` /
+  `word-break` is set, so one very long unbroken word can overflow the
+  200 cap rather than break.
+- **Position and flip:** the container is fixed, 1000 px wide with
+  `margin-left: -500px`, moved to the cursor by
+  `transform: translate(clientX, clientY)` on every mousemove, so the
+  panel is centred on the cursor and follows it. Bootstrap/Popper
+  `placement: "top"` puts it above the cursor with `.4rem` (6.4 px)
+  vertical padding reserved for the arrow (`.8rem × .4rem`); Popper flip
+  moves it below when there is no room above, and prevent-overflow
+  (padding 5, boundary = scroll parent) shifts it sideways at edges.
+- **Animation:** Bootstrap fade only — `transition: opacity .15s linear`.
+  Size changes are instant (no width/height transition); each new hover
+  result re-measures and the panel jumps straight to the new size,
+  repositioning instantly with the mouse.
+
+**TransPeek application (learn the mechanism, adapt where ours differs):**
+
+- Same shrink-to-fit width: panel width = content width up to the
+  **200 max**, so a one-word result is a small pill and a sentence wraps
+  at 200 — never a fixed 200 box with empty space. No min-width: with
+  translated text as the only content (§5.4) there is no button or
+  links row to set one, same as ENVI.
+- Same line-driven height (lines × line-height + padding), **but with a
+  max-height cap and internal scroll** — a deliberate difference from
+  ENVI, because a selected dictionary sentence can be long and ENVI's
+  unbounded tall panel is not copied. Cap value set at implementation
+  against the dictionary surface height.
+- Wrap words normally, centred like ENVI; add long-word breaking so a
+  URL or compound word cannot overflow the cap (ENVI gap, not copied).
+- Anchor above the selection like ENVI, flip below near the top edge,
+  shift sideways at screen edges (Popper-equivalent clamping); ours
+  anchors to the selection rectangle, not following the mouse, since
+  activation is select-text (§5.1).
+- Fade in/out ~0.15 s like ENVI; size change between results may animate
+  briefly or jump instantly — decide at implementation, ENVI jumps.
 
 ### 5.4. Layout and behaviour (UX)
 
-- Anchored near the selection inside the dictionary surface; flips to stay
-  on screen when the selection is near an edge.
-- Top line: the selected source text, with **speaker**, **copy**, and
-  **close** buttons. No open-full-panel button in this frame (deferred,
-  §5.1).
-- The translation below **scrolls** when long; the panel does not grow
-  without bound.
-- A **dictionary links row** at the bottom ("tra tiếp" — look up further):
-  tapping a link continues the lookup in the **same dictionary popup**,
-  replacing its page, instead of opening a new surface.
+- Anchored at the selection inside the dictionary surface, above it like
+  ENVI's blue panel (§5.3), flipping below near the top edge and clamped
+  to stay on screen. The chat-bubble arrow (§5.3) points down at the
+  selection from the bottom edge, flips to the top edge pointing up when
+  the panel flips below, and tracks the selection centre clamped within
+  the panel width.
+- Content is the **translated target text only** (Manh correction,
+  2026-12-22): no source-text line, no speaker / copy / close buttons,
+  no dictionary-links row, no open-full-panel button (deferred, §5.1).
+  The blue panel shows the meaning and nothing else, like ENVI.
+- The translation **scrolls** when long; height is auto (§5.3) up to a
+  screen-safe cap set at implementation, the panel does not grow without
+  bound.
 - Dismissal: **Esc**, clicking **outside**, or **deselecting** the text
   hides the Quick panel.
 - First round deliberately has **no long Read** and **no editing the source
@@ -258,7 +388,12 @@ section records the agreed frame only; nothing here is built.
 
 ### 5.5. Open points before code
 
-- Measured ENVI popup size (replaces the provisional 320 pt).
+- ~~Measured ENVI size~~ — done, corrected 2026-12-22 (§5.3: model is the
+  blue hover panel, max-width 200, `#e6f9ff`, 14 px centred; the white
+  450 px selection panel is explicitly not the model).
+- ~~Buttons / links row or ENVI-exact~~ — resolved by Manh 2026-12-22:
+  translated target text only, no speaker / copy / close row and no
+  dictionary-links row (§5.3, §5.4).
 - Manh approval of this frame; only then implementation, on its own branch.
 
 ---
@@ -277,6 +412,7 @@ section records the agreed frame only; nothing here is built.
 | All-in-One: 26px floating icon on selection, hotkey Ctrl+Shift+X, auto-close on blur (on by default) | `content.js`, `manifest.json` (`commands`), `background.js` (`autoCloseOnBlur: true`) |
 | All-in-One: history of 20 words, `chrome.storage.local` | `index.js` + `background.js` (`cambridge-history`, `.slice(0, 20)`) |
 | TransPeek today opens dictionary links in the external browser | mac `DictionaryBarView.swift` (`NSWorkspace.shared.open`), Windows `DictionaryBar.xaml.cs` (`Launcher.LaunchUriAsync`) |
+| ENVI in-page selection popup: maxWidth 450px, narrow (<450) left 15 / width viewport−30, else left = mouse pageX clamped to 10px right margin (viewport−460), top = pageY+25, mobile icon top+17/left−12 and 360px height clamp assumption, no CSS max-height (content height + internal scroll), accent `#0d6efd` on white; tooltip radius 7–9px, .9rem/14px, line-height 1.45, padding .55–.65rem .8–.85rem | Public popup script `https://envi.jpdictionary.com/popup/envidictionary.js`, measured 2026-12-22; same popup engine injected by extension Từ điển Anh Việt ENVI v1.1.7 (ID `cflakfhockilljdbofnanaijpmpmfcol`). Toolbar popup (enable/disable + instructions) size not measured |
 | TransPeek has no setting for how links open | mac `DictionarySettingsView.swift`, Windows `DictionaryPage.xaml.cs` (only the Display picker + link editing) |
 
 ### Not verified (stated plainly so it is not mistaken for a conclusion)
