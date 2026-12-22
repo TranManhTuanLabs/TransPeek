@@ -228,13 +228,15 @@ The chosen mode applies to **every** dictionary link in the action bar
 
 **Open-mode selector in the panel (spec + UX, Manh 2026-12-23, via
 Windows):** a selector button sits at the **end of the favicon row**,
-always next to the last favicon, inside the same horizontal scroll
-(scroll indicator hidden, neat like the favicons) — it scrolls with
-the row rather than staying pinned. Hover tooltip names the current
+always next to the last favicon, inside the same horizontal scroll —
+it scrolls with the row rather than staying pinned. The row's native
+scroll indicator stays **visible** to show the row scrolls (Manh
+2026-12-23; not hidden). Hover tooltip names the current
 mode ("Open links: …"); click opens a native menu listing **In popup
 browser / In app / In browser** in Settings order with a checkmark on
 the remembered mode. The button icon is the current mode's standard
-SF Symbol. It writes the same remembered key as Settings
+SF Symbol. The panel button is a **shortcut to the Settings picker**:
+both read/write the one shared remembered setting
 (`transpeek_dictionaryOpenMode`), so panel and Settings always match;
 changing either applies to the next lookup of every link. No separate
 setting, no per-link mode.

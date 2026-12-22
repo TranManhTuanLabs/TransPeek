@@ -34,8 +34,10 @@ struct DictionaryBarView: View {
         if lookupText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             EmptyView()
         } else {
-            // Horizontal scroll so a long list scrolls instead of overflowing/clipping.
-            ScrollView(.horizontal, showsIndicators: false) {
+            // Horizontal scroll so a long list scrolls instead of
+            // overflowing/clipping; native indicator stays visible so
+            // the row reads as scrollable (Manh 2026-12-23).
+            ScrollView(.horizontal, showsIndicators: true) {
                 HStack(spacing: 12) {
                     ForEach(links) { link in
                         dictionaryButton(for: link)
@@ -60,10 +62,10 @@ struct DictionaryBarView: View {
     }
 
     // Open-mode selector at the end of the favicon row (Manh 2026-12-23,
-    // via Windows): inside the same horizontal scroll, always next to the
-    // last favicon, scroll indicator hidden like the row. Native Menu with
-    // checkmark on the remembered mode; same key as Settings, so changing
-    // here syncs Settings and vice versa.
+    // via Windows): inside the same horizontal scroll (native indicator
+    // visible), always next to the last favicon. Native Menu with
+    // checkmark on the remembered mode. Shortcut to the Settings picker:
+    // same shared key, so changing here syncs Settings and vice versa.
     private var openModeSelector: some View {
         Menu {
             ForEach(DictionaryOpenMode.allCases, id: \.self) { mode in
