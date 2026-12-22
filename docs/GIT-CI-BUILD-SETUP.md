@@ -394,6 +394,51 @@ Related docs:
 > release — it dies in `release.yml` instead, or expires after 3 days if
 > no release is made. Test-results artifacts stay at 14 days.
 
+### Where a build lives: artifact vs pre-release (reader guide, 2026-12-23)
+
+Two different stores hold CI builds, and only one of them is scarce:
+
+- **Actions artifact** — attached to the workflow run. It counts against
+  the 500 MB free artifact-storage quota and expires after 3 days
+  (test-results artifacts: 14 days). Every app zip is ~43 MB, so keeping
+  many artifacts fills the quota and new runs cannot upload.
+- **Pre-release asset** — the same zip attached to a pre-release on the
+  Releases page. It does **not** count against the artifact quota and has
+  no expiry; it stays until a cleanup step or a person deletes it.
+
+What happens on each kind of green run:
+
+- **Main:** publishes pre-release `v<version>.<run>` and deletes older
+  main previews, keeping only the newest. The main artifact is kept on
+  purpose: `release.yml` promotes that exact tested artifact into the
+  stable release, then deletes it. If no release is made, it expires
+  after 3 days. Stable releases and `-saved` tags are never matched by
+  the cleanup pattern.
+- **Feature branch (`feature/**` push):** since 2026-12-23
+  (`PUBLISH_BRANCH_PREVIEW: 'true'`, commit `65d26f0`) a green run
+  publishes branch pre-release `v<version>.<run>-branch`, targeted at
+  that branch, then deletes older previews **of the same branch only**
+  (matched by `target_commitish` plus the `-branch` tag pattern — never
+  main's previews, another branch's, a stable release, or a `-saved`
+  tag). Right after the preview is uploaded, the duplicate `-branch`
+  artifact of that run is deleted, so the build lives on the Releases
+  page instead of eating artifact quota. This is the Windows pattern.
+- **Pull requests and the macOS 15 fallback workflow** publish no
+  pre-release; their artifact is the only download and expires after
+  3 days.
+
+**Limitation — one preview per branch.** Each branch keeps only its
+newest preview, so two builds of the same branch cannot both stay on
+the Releases page for comparison: the older preview is deleted when the
+newer green run publishes. Two ways around it: mark the build to keep
+with a `-saved` tag (cleanup never touches `-saved`), or re-run CI on
+the older commit to rebuild it when needed.
+
+**Branches must sync main to inherit this.** The workflow file runs
+from the pushed branch, so a branch created before `65d26f0` still has
+previews off and its artifact sits for the full 3 days. Sync latest
+main into the branch before expecting a branch preview.
+
 ### CI signing — the secret and the certificate
 
 - Secrets (repo Settings → Secrets and variables → Actions → Secrets):
@@ -1180,7 +1225,7 @@ each recurring problem.
   `release.yml` finds the artifact by that name to package releases.
   The "Delete older app artifacts" jq filter now excludes names ending
   in `-branch`, so a main run never deletes a branch build Manh may
-  still be testing (branch artifacts expire on their own after 7 days).
+  still be testing (branch artifacts expire on their own after 3 days).
   Edited via the browser web editor (connector returns 403 for
   workflow files); verified by reading the file back (YAML parses,
   15 steps, suffix step right before Zip app, pre-release still
