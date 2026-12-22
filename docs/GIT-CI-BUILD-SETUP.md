@@ -112,7 +112,7 @@ Related docs:
 ### At a glance
 
 - File: `.github/workflows/test.yml`. Runner: `macos-26`. One job
-  (`test`), timeout 20 min.
+  (`test`), timeout 40 min (raised from 20 on 2026-12-22, see §4).
 - Triggers: push to `main`, PRs to `main`, `workflow_dispatch`.
 - `paths-ignore`: `docs/**`, `**.md`, `.github/workflows/**` and
   `Project.swift` (both push and PR) — a docs-only, workflow-only or
@@ -208,7 +208,7 @@ Related docs:
 ### Fallback workflow: Tests (macOS 15) (`test-macos15.yml`)
 
 - File: `.github/workflows/test-macos15.yml`. Runner: `macos-15`. One job
-  (`test`), timeout 20 min. Added 2026-12-03 (commit `5ae81d4`).
+  (`test`), timeout 40 min (raised from 20 on 2026-12-22, see §4). Added 2026-12-03 (commit `5ae81d4`).
 - Same tests + app build as `test.yml`, but on the older macos-15 runner.
   MANUAL-ONLY since 2026-12-04 (commits `b18a06e` on the branch,
   `a4c2ac3` on main): it used to run IN PARALLEL with `test.yml` on every
@@ -1291,6 +1291,29 @@ each recurring problem.
   together" rule is replaced by the one-doc rule at the top of this file.
   All references across `docs/` were updated to the new path. (SeeLess
   already kept one CI setup doc; Mac and Windows follow the same frame.)
+
+### 2026-12-22 — Tests job timeout 20 → 40 minutes
+
+- Cause: Tests run #513 (branch `feature/tts-local-engine`, attempt 17)
+  was cancelled during `Run tests` with "The job has exceeded the
+  maximum execution time of 20m0s". Setup steps had passed and the log
+  was still progressing, so this was slow compile/test growth on a slow
+  shared macOS runner, not a hang and not a code failure. No artifact
+  was produced.
+- Change (Manh approved): `timeout-minutes: 20` → `40` in
+  `.github/workflows/test.yml`. The timeout is a ceiling only; fast
+  runs still finish early and cost no extra time.
+- Trade-off: a genuine hang now takes up to 40 minutes to surface
+  instead of 20. Distinguish by the log: progressing steps mean slow,
+  a log stuck in one place means hang — raising the ceiling never
+  fixes a hang.
+- Future real speed-ups, separate work: compile caching and splitting
+  the test job, so total wall time drops instead of only the ceiling
+  rising.
+- Workflow/docs-only change: `paths-ignore` covers
+  `.github/workflows/**` and `docs/**`, so this commit itself starts
+  no CI run; the new ceiling applies from the next code push or
+  branch sync.
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 

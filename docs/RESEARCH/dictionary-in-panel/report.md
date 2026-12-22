@@ -2,7 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-21 — module-boundary principle added (§4.8, Manh decision relayed from the Windows chat).
+- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
 - Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
@@ -189,6 +189,77 @@ module uses `WKWebView`; the same principle applies on Windows with WebView2
 
 Status: planned, not built. This section records the architecture principle
 only; implementation starts only when Manh says so, gate 0 first (§4.7).
+
+---
+
+## 5. Quick panel — instantly translate inside the dictionary (planned frame, Manh 2026-12-22)
+
+Status: **planned, frame awaiting Manh approval before any code.** This
+section records the agreed frame only; nothing here is built.
+
+### 5.1. What it is (spec)
+
+- Selecting text inside the dictionary — in **In popup browser** mode and in
+  **In app** mode — shows a small **Quick panel** that instantly translates
+  the selected sentence, so the reader gets the meaning in context without
+  leaving the dictionary page.
+- **Select only, no hover yet.** Hover-to-translate inside the dictionary is
+  explicitly out of the first round.
+- The Quick panel is a **separate reusable component module** with a light
+  connection from the dictionary WKWebView selection: the dictionary module
+  passes the selected text (and its on-screen rectangle) out; the Quick
+  panel owns presentation, translation request, and dismissal. Neither side
+  reaches into the other's state (same boundary principle as §4.8).
+- Long term the Quick panel may replace the main panel, with a Settings
+  **panel style** choice defaulting to the full panel. **Deferred (Manh
+  correction, 2026-12-22): temporarily there is NO switch button from the
+  Quick panel to the full panel**, because the hide/show logic of the two
+  panels plus the dictionary WebView is not yet thought through. The
+  panel-style / switch idea stays recorded as deferred only; the Quick
+  panel for now is one-source instant translate in place, closed by
+  clicking outside or Esc.
+
+### 5.2. One translation source only (spec)
+
+- The Quick panel shows **exactly one translation source**: the **first
+  enabled source in the main panel** (usually Google).
+- There is **no separate Quick-panel source setting**. Reordering sources in
+  the main panel automatically changes which source the Quick panel uses.
+- Other sources are simply not available inside the Quick panel for now;
+  the switch-to-full-panel path is deferred (see §5.1).
+
+### 5.3. Size and look (UX)
+
+- **Blue**, in the family of the Simple Translate / ENVI extension popups.
+- Size is **learned from the ENVI extension measured from the real
+  extension**, not guessed. A width of about **320 pt is provisional only**
+  and must be replaced by the measured ENVI size before implementation;
+  do not ship the provisional number as if it were measured.
+
+### 5.4. Layout and behaviour (UX)
+
+- Anchored near the selection inside the dictionary surface; flips to stay
+  on screen when the selection is near an edge.
+- Top line: the selected source text, with **speaker**, **copy**, and
+  **close** buttons. No open-full-panel button in this frame (deferred,
+  §5.1).
+- The translation below **scrolls** when long; the panel does not grow
+  without bound.
+- A **dictionary links row** at the bottom ("tra tiếp" — look up further):
+  tapping a link continues the lookup in the **same dictionary popup**,
+  replacing its page, instead of opening a new surface.
+- Dismissal: **Esc**, clicking **outside**, or **deselecting** the text
+  hides the Quick panel.
+- First round deliberately has **no long Read** and **no editing the source
+  text** inside the Quick panel; both belong to the full panel.
+- Deferred, not in this frame: switch button to the full panel and the
+  panel-style setting, pending hide/show logic for the two panels plus the
+  dictionary WebView.
+
+### 5.5. Open points before code
+
+- Measured ENVI popup size (replaces the provisional 320 pt).
+- Manh approval of this frame; only then implementation, on its own branch.
 
 ---
 
