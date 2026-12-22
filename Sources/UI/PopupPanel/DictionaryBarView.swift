@@ -20,6 +20,8 @@ struct DictionaryBarView: View {
     let lookupText: String
     /// In-app mode hand-off: panel presents the dictionary surface.
     var onOpenInApp: ((DictionaryLookupRequest) -> Void)? = nil
+    /// Quick panel translate closure (first enabled source, doc §5.2).
+    var quickTranslate: (@MainActor (String) async throws -> String)? = nil
     @Environment(\.popupPanel) private var panel
 
     @Default(.dictionaryDisplayMode) private var displayMode
@@ -93,7 +95,7 @@ struct DictionaryBarView: View {
         else { return }
         switch Defaults[.dictionaryOpenMode] {
         case .popupBrowser:
-            DictionaryPopupController.shared.show(request: request, anchor: panel)
+            DictionaryPopupController.shared.show(request: request, anchor: panel, quickTranslate: quickTranslate)
         case .inApp:
             onOpenInApp?(request)
         case .inBrowser:

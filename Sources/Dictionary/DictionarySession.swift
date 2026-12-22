@@ -18,6 +18,9 @@ final class DictionarySession: NSObject, ObservableObject {
     @Published private(set) var state: DictionaryLoadState = .idle
     @Published private(set) var progress: Double = 0
     private(set) var webView: WKWebView?
+    /// Quick panel hook (doc §5): selected text + rect in web-view
+    /// coordinates, empty text on deselect. Light connection only.
+    var onSelectionChange: ((String, CGRect, WKWebView) -> Void)?
 
     init(request: DictionaryLookupRequest) {
         self.request = request
@@ -30,6 +33,11 @@ final class DictionarySession: NSObject, ObservableObject {
         let configuration = WKWebViewConfiguration()
         // Temporary session: cookies/cache live in memory only.
         configuration.websiteDataStore = .nonPersistent()
+        // Selection reporting for the Quick panel (doc §5).
+        configuration.userContentController.add(self, name: "transpeekSelection")
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: Self.selectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true
+        ))
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
         view.allowsBackForwardNavigationGestures = true
@@ -45,6 +53,9 @@ final class DictionarySession: NSObject, ObservableObject {
 
     // Ends the session: stop loading, detach, drop the web view.
     func end() {
+        QuickPanelController.shared.hide()
+        webView?.configuration.userContentController
+            .removeScriptMessageHandler(forName: "transpeekSelection")
         webView?.stopLoading()
         webView?.navigationDelegate = nil
         webView = nil
@@ -95,7 +106,7 @@ extension DictionarySession: WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
-        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
         let scheme = navigationAction.request.url?.scheme?.lowercased()
         decisionHandler(scheme == "http" || scheme == "https" ? .allow : .cancel)
@@ -106,5 +117,40 @@ extension DictionarySession: WKNavigationDelegate {
         let nsError = error as NSError
         if nsError.domain == NSURLErrorDomain, nsError.code == NSURLErrorCancelled { return }
         state = .failed(error.localizedDescription)
+    }
+}
+
+// Selection messages from the page drive the Quick panel (doc §5).
+extension DictionarySession: WKScriptMessageHandler {
+    // Reports selection text + bounding rect on every selection change.
+    static let selectionScript = """
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      const text = sel ? sel.toString() : '';
+      let rect = {x:0, y:0, width:0, height:0};
+      if (sel && sel.rangeCount > 0 && text.trim()) {
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        rect = {x:r.x, y:r.y, width:r.width, height:r.height};
+      }
+      window.webkit.messageHandlers.transpeekSelection
+        .postMessage({text: text, rect: rect});
+    });
+    """
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
+        guard let webView,
+              let body = message.body as? [String: Any],
+              let text = body["text"] as? String,
+              let rect = body["rect"] as? [String: Any]
+        else { return }
+        let frame = CGRect(
+            x: rect["x"] as? Double ?? 0, y: rect["y"] as? Double ?? 0,
+            width: rect["width"] as? Double ?? 0,
+            height: rect["height"] as? Double ?? 0
+        )
+        onSelectionChange?(text, frame, webView)
     }
 }

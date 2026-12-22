@@ -242,10 +242,15 @@ switching modes in Settings is remembered and applies to the next
 lookup; In browser opens externally; panel translation state intact
 after every exit.
 
-## 5. Quick panel — instantly translate inside the dictionary (planned frame, Manh 2026-12-22)
+## 5. Quick panel — instantly translate inside the dictionary (built on branch, Manh 2026-12-22)
 
-Status: **planned, frame awaiting Manh approval before any code.** This
-section records the agreed frame only; nothing here is built.
+Status: **built 2026-12-22 on branch `feature/dictionary-wkwebview`**
+(Manh approved same-branch, no new branch, same CI round as the
+dictionary #512 fix), not merged, awaiting Manh live test. Module
+`Sources/QuickPanel/`; selection reported from the dictionary WKWebView
+via a `selectionchange` script message; translation uses the first
+enabled source in main-panel order; body max-height 240 with internal
+scroll. Spec + UX below is the built behaviour.
 
 ### 5.1. What it is (spec)
 
@@ -444,7 +449,7 @@ just its fixed numbers. Mechanism measured from the same package
 - ~~Buttons / links row or ENVI-exact~~ — resolved by Manh 2026-12-22:
   translated target text only, no speaker / copy / close row and no
   dictionary-links row (§5.3, §5.4).
-- Manh approval of this frame; only then implementation, on its own branch.
+- ~~Manh approval~~ — approved 2026-12-22, built same branch as dictionary (above).
 
 ---
 

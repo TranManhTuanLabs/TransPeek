@@ -49,9 +49,21 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
     private var session: DictionarySession?
 
     // Shows the popup for a lookup, replacing any current session.
-    func show(request: DictionaryLookupRequest, anchor: NSWindow?) {
+    func show(
+        request: DictionaryLookupRequest, anchor: NSWindow?,
+        quickTranslate: (@MainActor (String) async throws -> String)? = nil
+    ) {
         close()
         let session = DictionarySession(request: request)
+        // Quick panel on selection inside the popup (doc §5).
+        if let quickTranslate {
+            session.onSelectionChange = { text, rect, webView in
+                QuickPanelSelection.handle(
+                    text: text, pageRect: rect, webView: webView,
+                    translate: quickTranslate
+                )
+            }
+        }
         self.session = session
         let view = DictionaryLookupView(
             session: session,
@@ -65,7 +77,7 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         )
         panel.contentView = NSHostingView(rootView: view)
         // Frame size matches the extension size exactly, titlebar included.
-        panel.setFrameSize(size)
+        panel.setFrame(NSRect(origin: .zero, size: size), display: false)
         panel.delegate = self
         panel.onEscape = { [weak self] in self?.close() }
         self.panel = panel
@@ -75,6 +87,7 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
 
     // Ends the session and hides the popup.
     func close() {
+        QuickPanelController.shared.hide()
         rememberSize()
         session?.end()
         session = nil

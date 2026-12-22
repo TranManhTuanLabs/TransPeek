@@ -385,8 +385,39 @@ struct PopupView: View {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
+    // Quick panel translation: exactly one source, the first enabled
+    // source in the main panel order (doc §5.2); no separate setting.
+    @MainActor
+    private static func quickTranslate(
+        _ text: String, coordinator: TranslationCoordinator
+    ) async throws -> String {
+        let slots = coordinator.activeSlots.isEmpty
+            ? coordinator.registry.orderedSlots(
+                primaryID: Defaults[.primaryProviderID],
+                fallbackID: Defaults[.fallbackProviderID]
+              )
+            : coordinator.activeSlots
+        guard let provider = slots.first else {
+            throw QuickPanelError.noSourceEnabled
+        }
+        let target = coordinator.targetLanguage.isEmpty
+            ? SupportedLanguages.resolvedTarget(
+                Defaults[.targetLanguage],
+                favoriteCodes: Defaults[.favoriteTargetLanguages]
+              )
+            : coordinator.targetLanguage
+        var result = ""
+        for try await chunk in provider.translateStream(
+            text, from: nil, to: target
+        ) {
+            result += chunk // stream chunks are deltas
+        }
+        return result
+    }
+
     // Ends the in-app dictionary session, restoring the translation.
     private func endDictionarySession() {
+        QuickPanelController.shared.hide()
         dictionarySession?.end()
         dictionarySession = nil
     }
@@ -833,9 +864,23 @@ struct PopupView: View {
                 // TransPeek Phase 1: dictionary links at the bottom of the panel.
                 Divider()
                     .padding(.horizontal, contentHorizontalPadding)
-                DictionaryBarView(lookupText: lookupText ?? coordinator.sourceText) { request in
-                    dictionarySession = DictionarySession(request: request)
-                }
+                DictionaryBarView(
+                    lookupText: lookupText ?? coordinator.sourceText,
+                    onOpenInApp: { request in
+                        let session = DictionarySession(request: request)
+                        // Quick panel on selection in-app (doc §5).
+                        session.onSelectionChange = { [coordinator] text, rect, webView in
+                            QuickPanelSelection.handle(
+                                text: text, pageRect: rect, webView: webView,
+                                translate: { try await Self.quickTranslate($0, coordinator: coordinator) }
+                            )
+                        }
+                        dictionarySession = session
+                    },
+                    quickTranslate: { [coordinator] text in
+                        try await Self.quickTranslate(text, coordinator: coordinator)
+                    }
+                )
                     .padding(.horizontal, contentHorizontalPadding)
                     .padding(.top, 6)
             }
