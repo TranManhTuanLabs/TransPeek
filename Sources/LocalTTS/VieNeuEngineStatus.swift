@@ -7,6 +7,7 @@ import Foundation
 // so the honest Mac mapping is server state, never a faked download
 // percentage. True Downloading % arrives with the in-app model
 // route. Spec: docs/FEATURES/SPEECH_ENGINE.md §3.
+// Branch CI runs with the 40-minute Tests timeout from main.
 enum VieNeuEngineStatus: Equatable, Sendable {
     // Server unreachable: not installed or not started yet.
     case notInstalled
