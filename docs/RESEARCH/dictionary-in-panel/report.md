@@ -2,7 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
+- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI popup values replacing the provisional size (§5.3, measured 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
 - Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
@@ -228,23 +228,54 @@ section records the agreed frame only; nothing here is built.
 - Other sources are simply not available inside the Quick panel for now;
   the switch-to-full-panel path is deferred (see §5.1).
 
-### 5.3. Size and look (UX)
+### 5.3. Size and look (UX) — measured ENVI values (2026-12-22)
 
-- **Blue**, in the family of the Simple Translate / ENVI extension popups.
-- Size is **learned from the ENVI extension measured from the real
-  extension**, not guessed. A width of about **320 pt is provisional only**
-  and must be replaced by the measured ENVI size before implementation;
-  do not ship the provisional number as if it were measured.
+Measured 2026-12-22 from the public popup script
+`https://envi.jpdictionary.com/popup/envidictionary.js` — the same popup
+engine the extension injects (extension: Từ điển Anh Việt ENVI v1.1.7,
+ID `cflakfhockilljdbofnanaijpmpmfcol`). Two different surfaces, do not
+confuse them:
+
+- **Toolbar popup** (clicking the extension icon): enable/disable toggle +
+  instructions. Its size was **not measured** — it is not the model for the
+  Quick panel.
+- **In-page selection popup** (select text on a page): **450 px wide** —
+  this is the measured model below.
+
+Measured in-page selection popup:
+
+- `maxWidth: 450px` by default.
+- Narrow viewport (< 450 px): `left: 15`, width = viewport − 30.
+- Otherwise `left` = mouse `pageX`, clamped so the right edge keeps a
+  10 px margin (`left = viewport − 460` at the clamp).
+- `top` = mouse `pageY + 25` (below the selection point).
+- Mobile: icon at top + 17 / left − 12; the mobile popup clamp assumes a
+  **360 px height** (`popTop + 360`).
+- No CSS `max-height` found in the bundle: height is content-driven, with
+  internal scroll (`.selected-result` scrollTop reset on new result).
+- Look: accent blue `#0d6efd`, white background. Tooltip values (tooltip,
+  **not** the main popup): radius 7–9 px, font .9rem/14px, line-height
+  1.45, padding .55–.65rem .8–.85rem.
+
+Adopted for the TransPeek Quick panel:
+
+- **Width 450 max**; narrow surface: width − 30 (15 each side).
+- **Height auto, max 360, scroll inside** when longer.
+- Anchored **below the selection, +25 offset equivalent**, clamped to a
+  **10 px screen-edge margin**.
+- **Blue** accent (`#0d6efd` family), in the family of the Simple
+  Translate / ENVI extension popups.
 
 ### 5.4. Layout and behaviour (UX)
 
-- Anchored near the selection inside the dictionary surface; flips to stay
+- Anchored below the selection inside the dictionary surface (+25 offset
+  equivalent, §5.3), clamped to a 10 px screen-edge margin; flips to stay
   on screen when the selection is near an edge.
 - Top line: the selected source text, with **speaker**, **copy**, and
   **close** buttons. No open-full-panel button in this frame (deferred,
   §5.1).
-- The translation below **scrolls** when long; the panel does not grow
-  without bound.
+- The translation below **scrolls** when long; height is auto up to the
+  360 max (§5.3), the panel does not grow without bound.
 - A **dictionary links row** at the bottom ("tra tiếp" — look up further):
   tapping a link continues the lookup in the **same dictionary popup**,
   replacing its page, instead of opening a new surface.
@@ -258,7 +289,9 @@ section records the agreed frame only; nothing here is built.
 
 ### 5.5. Open points before code
 
-- Measured ENVI popup size (replaces the provisional 320 pt).
+- ~~Measured ENVI popup size~~ — done 2026-12-22 (§5.3: in-page selection
+  popup 450 wide, height auto / 360 clamp assumption; toolbar popup size
+  not measured and not needed).
 - Manh approval of this frame; only then implementation, on its own branch.
 
 ---
@@ -277,6 +310,7 @@ section records the agreed frame only; nothing here is built.
 | All-in-One: 26px floating icon on selection, hotkey Ctrl+Shift+X, auto-close on blur (on by default) | `content.js`, `manifest.json` (`commands`), `background.js` (`autoCloseOnBlur: true`) |
 | All-in-One: history of 20 words, `chrome.storage.local` | `index.js` + `background.js` (`cambridge-history`, `.slice(0, 20)`) |
 | TransPeek today opens dictionary links in the external browser | mac `DictionaryBarView.swift` (`NSWorkspace.shared.open`), Windows `DictionaryBar.xaml.cs` (`Launcher.LaunchUriAsync`) |
+| ENVI in-page selection popup: maxWidth 450px, narrow (<450) left 15 / width viewport−30, else left = mouse pageX clamped to 10px right margin (viewport−460), top = pageY+25, mobile icon top+17/left−12 and 360px height clamp assumption, no CSS max-height (content height + internal scroll), accent `#0d6efd` on white; tooltip radius 7–9px, .9rem/14px, line-height 1.45, padding .55–.65rem .8–.85rem | Public popup script `https://envi.jpdictionary.com/popup/envidictionary.js`, measured 2026-12-22; same popup engine injected by extension Từ điển Anh Việt ENVI v1.1.7 (ID `cflakfhockilljdbofnanaijpmpmfcol`). Toolbar popup (enable/disable + instructions) size not measured |
 | TransPeek has no setting for how links open | mac `DictionarySettingsView.swift`, Windows `DictionaryPage.xaml.cs` (only the Display picker + link editing) |
 
 ### Not verified (stated plainly so it is not mistaken for a conclusion)
