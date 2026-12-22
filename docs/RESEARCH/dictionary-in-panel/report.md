@@ -289,6 +289,60 @@ activation unchanged for now):
   applies to the translation body. Dropping the buttons to match ENVI
   exactly is the alternative.
 
+### 5.3.1. Flexible sizing — how the blue panel resizes with content
+
+Manh asked (2026-12-22) to learn the blue panel's flexible sizing, not
+just its fixed numbers. Mechanism measured from the same package
+(`contentScript.js` tooltip style + `bootstrapcustom.min.css`):
+
+**ENVI, as measured:**
+
+- **Width shrinks to fit, capped.** `.tooltip { width: auto }` and
+  `.tooltip-inner { max-width: 200px }` (the `tooltipWidth` setting,
+  user-selectable 100–1000 in steps of 100, default 200). No min-width.
+  Short translation → narrow panel exactly text width + 16 px padding;
+  longer text wraps at 200 and the panel stops growing sideways.
+- **Height is purely line-driven.** No height, no max-height, no scroll:
+  height = lines × 21 px (14 px font × line-height 1.5) + 8 px vertical
+  padding. A long translation makes a tall narrow panel; since
+  `pointer-events: none`, there is nothing to scroll with anyway.
+- **Wrap:** normal word wrap, centred text. No `overflow-wrap` /
+  `word-break` is set, so one very long unbroken word can overflow the
+  200 cap rather than break.
+- **Position and flip:** the container is fixed, 1000 px wide with
+  `margin-left: -500px`, moved to the cursor by
+  `transform: translate(clientX, clientY)` on every mousemove, so the
+  panel is centred on the cursor and follows it. Bootstrap/Popper
+  `placement: "top"` puts it above the cursor with `.4rem` (6.4 px)
+  vertical padding reserved for the arrow (`.8rem × .4rem`); Popper flip
+  moves it below when there is no room above, and prevent-overflow
+  (padding 5, boundary = scroll parent) shifts it sideways at edges.
+- **Animation:** Bootstrap fade only — `transition: opacity .15s linear`.
+  Size changes are instant (no width/height transition); each new hover
+  result re-measures and the panel jumps straight to the new size,
+  repositioning instantly with the mouse.
+
+**TransPeek application (learn the mechanism, adapt where ours differs):**
+
+- Same shrink-to-fit width: panel width = content width up to the
+  **200 max**, so a one-word result is a small pill and a sentence wraps
+  at 200 — never a fixed 200 box with empty space. If the speaker / copy
+  / close row and dictionary-links row (§5.4) are kept, they set a
+  practical min-width; that min is ours, ENVI has none.
+- Same line-driven height (lines × line-height + padding), **but with a
+  max-height cap and internal scroll** — a deliberate difference from
+  ENVI, because ours is clickable and a dictionary sentence can be long;
+  ENVI's unbounded tall panel is not copied. Cap value set at
+  implementation against the dictionary surface height.
+- Wrap words normally, centred like ENVI; add long-word breaking so a
+  URL or compound word cannot overflow the cap (ENVI gap, not copied).
+- Anchor above the selection like ENVI, flip below near the top edge,
+  shift sideways at screen edges (Popper-equivalent clamping); ours
+  anchors to the selection rectangle, not following the mouse, since
+  activation is select-text (§5.1).
+- Fade in/out ~0.15 s like ENVI; size change between results may animate
+  briefly or jump instantly — decide at implementation, ENVI jumps.
+
 ### 5.4. Layout and behaviour (UX)
 
 - Anchored at the selection inside the dictionary surface, above it like
