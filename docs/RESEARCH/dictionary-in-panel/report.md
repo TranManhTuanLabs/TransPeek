@@ -2,7 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI popup values replacing the provisional size (§5.3, measured 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
+- Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI blue-panel values replacing the provisional size (§5.3, measured 2026-12-22) and content corrected to translated target text only, no buttons or dictionary-links row (Manh, 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
 - Status: planned, not built. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
 - Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
@@ -217,7 +217,7 @@ section records the agreed frame only; nothing here is built.
   panels plus the dictionary WebView is not yet thought through. The
   panel-style / switch idea stays recorded as deferred only; the Quick
   panel for now is one-source instant translate in place, closed by
-  clicking outside or Esc.
+  clicking outside, Esc, or deselecting the text.
 
 ### 5.2. One translation source only (spec)
 
@@ -301,12 +301,13 @@ activation unchanged for now):
   against the `#e6f9ff` body, blended the same way if the body uses
   backdrop blur/translucency — so arrow and body read as one bubble,
   with no separate border or shadow mismatch.
-- **Adaptation to approve:** ENVI's blue panel is display-only
-  (`pointer-events: none`, translated text only). TransPeek's frame (§5.4)
-  keeps speaker / copy / close and a dictionary-links row, so ours must be
-  clickable and slightly taller than ENVI's; the blue size/look above
-  applies to the translation body. Dropping the buttons to match ENVI
-  exactly is the alternative.
+- **Content (Manh correction, 2026-12-22): translated target text
+  only, exactly like ENVI's blue panel.** No source-text line, no
+  speaker / copy / close buttons row, and no dictionary-links row
+  ("tra tiếp") — the reader is already inside the dictionary looking
+  up the source language; the Quick panel's one job is showing the
+  translated meaning of the selected sentence in context. Nothing
+  else is shown or clickable inside it in this frame.
 
 ### 5.3.1. Flexible sizing — how the blue panel resizes with content
 
@@ -345,14 +346,14 @@ just its fixed numbers. Mechanism measured from the same package
 
 - Same shrink-to-fit width: panel width = content width up to the
   **200 max**, so a one-word result is a small pill and a sentence wraps
-  at 200 — never a fixed 200 box with empty space. If the speaker / copy
-  / close row and dictionary-links row (§5.4) are kept, they set a
-  practical min-width; that min is ours, ENVI has none.
+  at 200 — never a fixed 200 box with empty space. No min-width: with
+  translated text as the only content (§5.4) there is no button or
+  links row to set one, same as ENVI.
 - Same line-driven height (lines × line-height + padding), **but with a
   max-height cap and internal scroll** — a deliberate difference from
-  ENVI, because ours is clickable and a dictionary sentence can be long;
-  ENVI's unbounded tall panel is not copied. Cap value set at
-  implementation against the dictionary surface height.
+  ENVI, because a selected dictionary sentence can be long and ENVI's
+  unbounded tall panel is not copied. Cap value set at implementation
+  against the dictionary surface height.
 - Wrap words normally, centred like ENVI; add long-word breaking so a
   URL or compound word cannot overflow the cap (ENVI gap, not copied).
 - Anchor above the selection like ENVI, flip below near the top edge,
@@ -370,15 +371,13 @@ just its fixed numbers. Mechanism measured from the same package
   selection from the bottom edge, flips to the top edge pointing up when
   the panel flips below, and tracks the selection centre clamped within
   the panel width.
-- Top line: the selected source text, with **speaker**, **copy**, and
-  **close** buttons. No open-full-panel button in this frame (deferred,
-  §5.1).
+- Content is the **translated target text only** (Manh correction,
+  2026-12-22): no source-text line, no speaker / copy / close buttons,
+  no dictionary-links row, no open-full-panel button (deferred, §5.1).
+  The blue panel shows the meaning and nothing else, like ENVI.
 - The translation **scrolls** when long; height is auto (§5.3) up to a
   screen-safe cap set at implementation, the panel does not grow without
   bound.
-- A **dictionary links row** at the bottom ("tra tiếp" — look up further):
-  tapping a link continues the lookup in the **same dictionary popup**,
-  replacing its page, instead of opening a new surface.
 - Dismissal: **Esc**, clicking **outside**, or **deselecting** the text
   hides the Quick panel.
 - First round deliberately has **no long Read** and **no editing the source
@@ -392,9 +391,9 @@ just its fixed numbers. Mechanism measured from the same package
 - ~~Measured ENVI size~~ — done, corrected 2026-12-22 (§5.3: model is the
   blue hover panel, max-width 200, `#e6f9ff`, 14 px centred; the white
   450 px selection panel is explicitly not the model).
-- Whether to keep speaker / copy / close + dictionary-links row
-  (clickable adaptation) or match ENVI's display-only blue panel exactly
-  (§5.3 adaptation note).
+- ~~Buttons / links row or ENVI-exact~~ — resolved by Manh 2026-12-22:
+  translated target text only, no speaker / copy / close row and no
+  dictionary-links row (§5.3, §5.4).
 - Manh approval of this frame; only then implementation, on its own branch.
 
 ---
