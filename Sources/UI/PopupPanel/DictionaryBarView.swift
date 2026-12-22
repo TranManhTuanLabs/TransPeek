@@ -25,6 +25,7 @@ struct DictionaryBarView: View {
     @Environment(\.popupPanel) private var panel
 
     @Default(.dictionaryDisplayMode) private var displayMode
+    @Default(.dictionaryOpenMode) private var openMode
     @Default(.popupFontSize) private var fontSize
     @StateObject private var faviconService = FaviconService.shared
     @State private var links: [DictionaryLink] = DictionaryLink.load()
@@ -39,6 +40,7 @@ struct DictionaryBarView: View {
                     ForEach(links) { link in
                         dictionaryButton(for: link)
                     }
+                    openModeSelector
                 }
                 .padding(.horizontal, 4)
             }
@@ -55,6 +57,37 @@ struct DictionaryBarView: View {
                 }
             }
         }
+    }
+
+    // Open-mode selector at the end of the favicon row (Manh 2026-12-23,
+    // via Windows): inside the same horizontal scroll, always next to the
+    // last favicon, scroll indicator hidden like the row. Native Menu with
+    // checkmark on the remembered mode; same key as Settings, so changing
+    // here syncs Settings and vice versa.
+    private var openModeSelector: some View {
+        Menu {
+            ForEach(DictionaryOpenMode.allCases, id: \.self) { mode in
+                Button {
+                    openMode = mode
+                } label: {
+                    if mode == openMode {
+                        Label(mode.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(mode.displayName)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: openMode.symbolName)
+                .font(.system(size: 14))
+                .frame(width: 16, height: 16)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .foregroundStyle(.secondary)
+        .help("Open links: \(openMode.displayName)")
+        .background { InteractiveMarker() }
+        .panelHoverHighlight()
     }
 
     private func dictionaryButton(for link: DictionaryLink) -> some View {
@@ -93,7 +126,7 @@ struct DictionaryBarView: View {
     private func open(_ link: DictionaryLink) {
         guard let request = DictionaryLookupRequest.make(link: link, lookupText: lookupText)
         else { return }
-        switch Defaults[.dictionaryOpenMode] {
+        switch openMode {
         case .popupBrowser:
             DictionaryPopupController.shared.show(request: request, anchor: panel, quickTranslate: quickTranslate)
         case .inApp:

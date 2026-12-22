@@ -13,6 +13,15 @@ struct DictionaryModuleTests {
         #expect(DictionaryOpenMode(rawValue: "inBrowser") == .inBrowser)
     }
 
+    // Panel selector and Settings share labels/order (Manh 2026-12-23).
+    @Test func openModeLabelsAndSymbols() {
+        #expect(DictionaryOpenMode.allCases.map(\.displayName)
+            == ["In popup browser", "In app", "In browser"])
+        let symbols = DictionaryOpenMode.allCases.map(\.symbolName)
+        #expect(Set(symbols).count == 3)
+        #expect(symbols.allSatisfy { !$0.isEmpty })
+    }
+
     @Test func fiveDefaultPagesBuildURLs() {
         #expect(DictionaryLink.defaults.count == 5)
         for link in DictionaryLink.defaults {

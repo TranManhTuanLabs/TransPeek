@@ -2,6 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
+- Updated: 2026-12-23 — open-mode selector button at the end of the favicon row (§4.9, Manh via Windows).
 - Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI blue-panel values replacing the provisional size (§5.3, measured 2026-12-22) and content corrected to translated target text only, no buttons or dictionary-links row (Manh, 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
 - Updated: 2026-12-21 — module-boundary principle added (§4.8); Manh approved building gate 0 + step 1 on branch `feature/dictionary-wkwebview`, with a third open mode **In popup browser** as the new default (§4.9).
 - Status: building on branch `feature/dictionary-wkwebview` (gate 0 + step 1 + popup mode + Quick panel §5, Manh approved same-branch 2026-12-22), not merged, awaiting Manh live test. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
@@ -225,6 +226,19 @@ The chosen mode applies to **every** dictionary link in the action bar
 — all five defaults and any custom/user link alike, not only Cambridge
 (Manh 2026-12-21); no link hardcodes its own presentation.
 
+**Open-mode selector in the panel (spec + UX, Manh 2026-12-23, via
+Windows):** a selector button sits at the **end of the favicon row**,
+always next to the last favicon, inside the same horizontal scroll
+(scroll indicator hidden, neat like the favicons) — it scrolls with
+the row rather than staying pinned. Hover tooltip names the current
+mode ("Open links: …"); click opens a native menu listing **In popup
+browser / In app / In browser** in Settings order with a checkmark on
+the remembered mode. The button icon is the current mode's standard
+SF Symbol. It writes the same remembered key as Settings
+(`transpeek_dictionaryOpenMode`), so panel and Settings always match;
+changing either applies to the next lookup of every link. No separate
+setting, no per-link mode.
+
 All three presentations belong to the same separate dictionary module
 (§4.8, `Sources/Dictionary/`); the panel only passes word + chosen link
 and, for In app, presents/dismisses. The chosen mode is remembered
@@ -240,7 +254,9 @@ Google, YouGlish, Cambridge Vi) loads and scrolls; Back closes popup /
 returns to translation in app; Esc closes the popup; clicking
 outside keeps the popup open (temporary, open decision);
 switching modes in Settings is remembered and applies to the next
-lookup; In browser opens externally; panel translation state intact
+lookup; selector at the end of the favicon row scrolls with the row,
+hover names the current mode, menu checkmark matches Settings, and
+changing it there syncs Settings; In browser opens externally; panel translation state intact
 after every exit.
 
 ## 5. Quick panel — instantly translate inside the dictionary (built on branch, Manh 2026-12-22)

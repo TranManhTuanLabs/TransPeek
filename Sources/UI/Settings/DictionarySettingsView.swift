@@ -31,9 +31,9 @@ struct DictionarySettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 Picker(String(localized: "Open links:"), selection: $openMode) {
-                    Text("In popup browser").tag(DictionaryOpenMode.popupBrowser)
-                    Text("In app").tag(DictionaryOpenMode.inApp)
-                    Text("In browser").tag(DictionaryOpenMode.inBrowser)
+                    ForEach(DictionaryOpenMode.allCases, id: \.self) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
                 }
                 .pickerStyle(.segmented)
                 Text("Popup browser opens a small floating window next to the panel. In app replaces the panel content until you go Back. In browser opens your default browser.")

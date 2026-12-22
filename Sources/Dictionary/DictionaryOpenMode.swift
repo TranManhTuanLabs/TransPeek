@@ -12,6 +12,24 @@ enum DictionaryOpenMode: String, CaseIterable, Defaults.Serializable {
     case popupBrowser // Small floating popup browser (default)
     case inApp        // WKWebView replacing panel center content
     case inBrowser    // External default browser (old behaviour)
+
+    // Shared label for Settings picker and panel selector (Manh 2026-12-23).
+    var displayName: String {
+        switch self {
+        case .popupBrowser: return "In popup browser"
+        case .inApp: return "In app"
+        case .inBrowser: return "In browser"
+        }
+    }
+
+    // Standard SF Symbol per mode, panel selector icon (Manh 2026-12-23).
+    var symbolName: String {
+        switch self {
+        case .popupBrowser: return "rectangle.on.rectangle"
+        case .inApp: return "macwindow"
+        case .inBrowser: return "safari"
+        }
+    }
 }
 
 extension Defaults.Keys {
