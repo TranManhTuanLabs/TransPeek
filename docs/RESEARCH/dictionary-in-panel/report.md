@@ -259,7 +259,12 @@ The blue panel is a Bootstrap tooltip (`#mttContainer` /
 - Padding `.25rem .5rem` (**4 px vertical, 8 px horizontal**, Bootstrap
   `.tooltip-inner`, not overridden).
 - Border radius `.25rem` (**4 px**). No shadow, no border.
-- Small arrow under the panel, colour `#b3ecff`.
+- **Chat-bubble arrow (Manh, 2026-12-22 — learn this detail):** a small
+  arrow on the **bottom edge, centred**, pointing **down** at the
+  cursor/text, so the panel reads as a chat bubble speaking from the
+  selection. Measured arrow colour **`#b3ecff`**, size `.8rem × .4rem`
+  (12.8 × 6.4 px), with the **6.4 px** (`.4rem`) vertical gap reserved
+  for it under `placement: "top"`.
 - Placement: `placement: "top"` — the panel sits **above the cursor**,
   centred on it, following the mouse (`transform: translate(clientX,
   clientY)` on mousemove), with the Bootstrap tooltip margin of 10 px.
@@ -279,9 +284,23 @@ activation unchanged for now):
   model is ENVI's hover panel. Hover activation is a later decision.
 - **Max-width 200, height auto** (scroll inside past a screen-safe cap to
   set at implementation), **light blue `#e6f9ff` background, black 14 px
-  centred text, line-height 1.5, padding 4×8, radius 4, backdrop blur,
-  arrow `#b3ecff`**, anchored at the selection (above it like ENVI,
-  flipping below near the top edge), clamped to the screen edge.
+  centred text, line-height 1.5, padding 4×8, radius 4, backdrop blur**,
+  anchored at the selection (above it like ENVI, flipping below near the
+  top edge), clamped to the screen edge.
+- **Arrow, TransPeek adaptation (spec + UX):** keep ENVI's chat-bubble
+  arrow. Default position above the selection: arrow on the **bottom
+  edge pointing down** toward the selection, across the same ~6.4 px gap.
+  When the panel **flips below** the selection (no room above), the arrow
+  moves to the **top edge pointing up** at the selection — it always
+  points at the selected text, never away from it. Horizontally the
+  arrow **tracks the selection centre**, clamped to stay within the
+  panel width (inside the rounded corners) when edge clamping shifts the
+  panel sideways, so it still aims as close to the selection centre as
+  the panel allows instead of sitting fixed at panel centre. Arrow
+  colour matches the panel edge/background blend — ENVI's `#b3ecff`
+  against the `#e6f9ff` body, blended the same way if the body uses
+  backdrop blur/translucency — so arrow and body read as one bubble,
+  with no separate border or shadow mismatch.
 - **Adaptation to approve:** ENVI's blue panel is display-only
   (`pointer-events: none`, translated text only). TransPeek's frame (§5.4)
   keeps speaker / copy / close and a dictionary-links row, so ours must be
@@ -347,7 +366,10 @@ just its fixed numbers. Mechanism measured from the same package
 
 - Anchored at the selection inside the dictionary surface, above it like
   ENVI's blue panel (§5.3), flipping below near the top edge and clamped
-  to stay on screen.
+  to stay on screen. The chat-bubble arrow (§5.3) points down at the
+  selection from the bottom edge, flips to the top edge pointing up when
+  the panel flips below, and tracks the selection centre clamped within
+  the panel width.
 - Top line: the selected source text, with **speaker**, **copy**, and
   **close** buttons. No open-full-panel button in this frame (deferred,
   §5.1).
