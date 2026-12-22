@@ -41,7 +41,7 @@ concurrency:
 # runs do NOT publish a pre-release (download the build from the Actions
 # run instead — needs GitHub login); flip to 'true' to publish again.
 env:
-  PUBLISH_BRANCH_PREVIEW: 'false'
+  PUBLISH_BRANCH_PREVIEW: 'true'
 jobs:
   test:
     # macOS runner. Every run gets a fresh virtual machine, so nothing from a
