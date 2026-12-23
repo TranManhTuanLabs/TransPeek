@@ -117,3 +117,8 @@ xcodebuild test -workspace TransPeek.xcworkspace -scheme TransPeek \
 - [Ký app local (ngắn)](APP-SIGN-KEY-PERMISSIONS.md)
 - [Ký app local (đầy đủ A–Z)](SELF-SIGNED-CERTIFICATE-GUIDE.md)
 - [Phát hành tay (kể cả từ bản build local)](MANUAL-RELEASE.md)
+
+
+## App icon toolchains
+
+Xcode 26 compiles `Resources/AppIcon.icon`; Xcode 16 cannot, so the macOS 15 workflow uses the classic `AppIcon.appiconset` fallback in `Resources/Assets.xcassets`. Keep both in sync when the icon design changes.

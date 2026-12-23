@@ -49,6 +49,17 @@ stands: `ARCHITECTURE.md`. Hard-bug lessons: `TROUBLESHOOTING.md`.
 - **Fast Read / RSVP:** shipped — Style 1 Focus + Style 2 Basic,
   Full window + Lite panel + rest window, one shared `WordPlayer`
   engine. Model A was the practical direction; Model B was not built.
+- **Two speakers, two sides (Manh, 2026-12-18):** Read speaker
+  (Read Lite waiting screen in panel right + Read Lite + Full,
+  one shared key syncing immediately on every already-open
+  surface incl. mid-read, Manh 2026-12-19) and Reminder speaker (Focus & Rest card in
+  panel left + Rest window + reminder-in-Lite, own key, default
+  ON then remembered, no first-run inheritance) are separate, because a reminder is an
+  alert and Read is content — one switch made the two needs fight.
+  Reminder speed is preset-capped (150–500 WPM, voice 0.8x–1.5x);
+  Try Now previews a reminder without touching the schedule.
+  Spec: `FEATURES/FAST_READ.md` §10.1. Supersedes the 2026-11-23
+  shared-toggle speaker law.
 - **Panel:** design locked across mac + Windows (2026-11-16): default
   open size, minimum, output cap 260pt, auto-fit, snap-back. Detail:
   `UI/UX_DESIGN/FLOAT_POPUP_PANEL_UX.md`.

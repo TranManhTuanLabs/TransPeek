@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Defaults
 import SwiftUI
 
@@ -8,9 +9,13 @@ import SwiftUI
 /// `wordSyncEnabled` to `false` to disable word-sync (the read-along
 /// falls back to the silent WPM timer even with the speaker on), or
 /// wire it to a real Pro check (purchase / licence key) later. The
-/// speaker on/off state is SHARED + REMEMBERED across Full + Lite +
-/// Rest window (Manh 2026-11-23, one persisted key
-/// `transpeek_rsvpTTSEnabled`); this gate only controls whether the
+/// Read speaker on/off state is ONE shared state across the Read
+/// Lite waiting screen, Lite and Full (key
+/// `transpeek_rsvpTTSEnabled`), syncing immediately on every
+/// already-open Read surface, even mid-read (Manh 2026-12-19);
+/// the reminder has its own
+/// speaker (Manh 2026-12-18, see `RestReminderProfile`). This gate
+/// only controls whether the
 /// word-sync engine itself is available. Future demo idea
 /// (NOT built yet): when gated, pressing the speaker plays a short
 /// DEMO — a different TTS voice reading a different text than the
@@ -40,9 +45,31 @@ final class RSVPViewModel: ObservableObject {
     /// step 50 — Manh 2026-11-18, round 7).
     @Published var wpm: Int {
         didSet {
-            Defaults[.rsvpWPM] = wpm
+            // Reminder ceiling: every path that changes WPM (picker,
+            // arrow keys, reset) is clamped to the reminder presets.
+            if speedProfile == .rest {
+                let clamped = RestReminderProfile.clampWPM(wpm)
+                if clamped != wpm { wpm = clamped }
+            }
+            // Persist to this surface's own speed profile.
+            switch speedProfile {
+            case .read: Defaults[.rsvpWPM] = wpm
+            case .rest: Defaults[.restWPM] = wpm
+            }
             rebuildEngine(keepingWordAt: currentWordIndex)
         }
+    }
+    // Which speed profile this surface persists to (Read vs Rest).
+    enum SpeedProfile { case read, rest }
+    let speedProfile: SpeedProfile
+    // Explicit fixed speech rate from the caller, if any.
+    private let explicitSpeechRateOverride: Double?
+    // Effective speech rate: explicit override wins; a reminder
+    // surface reads its own stored rate fresh each play (so the
+    // card / hover picker applies at once); Read uses the shared rate.
+    var speechRateOverride: Double? {
+        if let explicitSpeechRateOverride { return explicitSpeechRateOverride }
+        return speedProfile == .rest ? Defaults[.restSpeechRate] : nil
     }
     /// Words shown per slide (1–6, default 1).
     @Published var chunkSize: Int {
@@ -135,7 +162,18 @@ final class RSVPViewModel: ObservableObject {
     /// preference like the color scheme, so "Reset to default" does
     /// NOT reset it.
     @Published var ttsEnabled: Bool {
-        didSet { Defaults[.rsvpTTSEnabled] = ttsEnabled }
+        didSet {
+            // Persist to this surface's own speaker: Read (waiting
+            // screen + Lite + Full, one key) or the reminder speaker.
+            // A change applied FROM the shared key must not write it
+            // back, or surfaces would echo each other forever.
+            if !isApplyingSharedSpeakerChange {
+                switch speedProfile {
+                case .read: Defaults[.rsvpTTSEnabled] = ttsEnabled
+                case .rest: RestReminderProfile.speakerEnabled = ttsEnabled
+                }
+            }
+        }
     }
     /// The shared TTS coordinator (Manh 2026-11-21, CI314 fix): set by
     /// the reading view from the SwiftUI environment — the Window, the
@@ -159,6 +197,10 @@ final class RSVPViewModel: ObservableObject {
             }
         }
     }
+    // Live speaker sync subscription for this surface's own key.
+    private var speakerCancellable: AnyCancellable?
+    // True while applying a shared-key change from another surface.
+    private var isApplyingSharedSpeakerChange = false
     /// Style 2: index of the line the focus is on (the line Play
     /// advances). Not persisted — a new text starts at the first line.
     @Published var style2CurrentLineIndex: Int = 0
@@ -200,10 +242,15 @@ final class RSVPViewModel: ObservableObject {
         autoPlay: Bool = true,
         readingStyle: ReadingStyle = .style1,
         highlightCurrentText: Bool = false,
-        ttsEnabled: Bool = Defaults[.rsvpTTSEnabled]
+        ttsEnabled: Bool? = nil,
+        speedProfile: SpeedProfile = .read,
+        speechRateOverride: Double? = nil
     ) {
         self.text = text
-        self.wpm = wpm
+        // Reminder WPM starts inside its preset ceiling too.
+        let initialWPM = speedProfile == .rest
+            ? RestReminderProfile.clampWPM(wpm) : wpm
+        self.wpm = initialWPM
         self.chunkSize = chunkSize
         self.fontSize = fontSize
         self.contextSizeRatio = contextSizeRatio
@@ -212,11 +259,48 @@ final class RSVPViewModel: ObservableObject {
         self.autoPlay = autoPlay
         self.readingStyle = readingStyle
         self.highlightCurrentText = highlightCurrentText
-        self.ttsEnabled = ttsEnabled
-        self.engine = RSVPEngine(text: text, wpm: wpm, chunkSize: chunkSize)
-        self.tokenMap = TokenIndexMap(text: text, wpm: wpm, chunkSize: chunkSize)
+        self.speedProfile = speedProfile
+        // Speaker state by profile: Read surfaces share one key; a
+        // reminder surface uses its own key, default ON.
+        self.ttsEnabled = ttsEnabled ?? (speedProfile == .rest
+            ? RestReminderProfile.speakerEnabled
+            : Defaults[.rsvpTTSEnabled])
+        self.explicitSpeechRateOverride = speechRateOverride
+        self.engine = RSVPEngine(text: text, wpm: initialWPM, chunkSize: chunkSize)
+        self.tokenMap = TokenIndexMap(text: text, wpm: initialWPM, chunkSize: chunkSize)
         self.player = WordPlayer(map: tokenMap)
         wirePlayer()
+        observeSharedSpeaker()
+    }
+
+    /// Follow this surface's shared speaker key live: Read surfaces
+    /// follow `transpeek_rsvpTTSEnabled` (Manh 2026-12-19), reminder
+    /// surfaces follow `transpeek_restTTSEnabled` (live test
+    /// 2026-12-23: sound followed the card toggle, the Lite window
+    /// icon did not). Every already-open surface of the same side
+    /// applies a change at once, even mid-read; keys never cross.
+    private func observeSharedSpeaker() {
+        // Observe own side's speaker key for live display sync.
+        let publisher = speedProfile == .rest
+            ? Defaults.publisher(.restTTSEnabled, options: [])
+            : Defaults.publisher(.rsvpTTSEnabled, options: [])
+        speakerCancellable = publisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] change in
+                Task { @MainActor in
+                    self?.applySharedSpeakerChange(change.newValue)
+                }
+            }
+    }
+
+    /// Apply a speaker change made on another surface through the
+    /// same path as this surface's own speaker button.
+    private func applySharedSpeakerChange(_ newValue: Bool) {
+        guard newValue != ttsEnabled else { return }
+        isApplyingSharedSpeakerChange = true
+        ttsEnabled = newValue
+        isApplyingSharedSpeakerChange = false
+        applySpeakerToggleEffect()
     }
 
     /// Wire the player's callbacks (2d): cursor moves mirror into
@@ -273,7 +357,9 @@ final class RSVPViewModel: ObservableObject {
     /// Color scheme, reading style, the line highlight and the TTS
     /// toggle are mode preferences, so they are NOT reset here.
     func resetToDefaults() {
-        wpm = RSVPEngine.defaultWPM
+        // Reset speed to this profile's own default.
+        wpm = speedProfile == .rest
+            ? RestReminderProfile.defaultWPM : RSVPEngine.defaultWPM
         fontSize = 80
         contextSizeRatio = 0.40
         contextDisplayStyle = .onPause
@@ -459,7 +545,7 @@ final class RSVPViewModel: ObservableObject {
     private func startPlayback(from tokenIndex: Int? = nil) {
         let driver: WordPlayerDriver
         if ttsEnabled, let coordinator = ttsCoordinator, ProGate.wordSyncEnabled {
-            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage)
+            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage, rateOverride: speechRateOverride.map(Float.init))
         } else {
             driver = WPMDriver(engine: engine, map: tokenMap, unit: .slide)
         }
@@ -471,7 +557,7 @@ final class RSVPViewModel: ObservableObject {
     private func startStyle2Playback(from tokenIndex: Int? = nil) {
         let driver: WordPlayerDriver
         if ttsEnabled, let coordinator = ttsCoordinator, ProGate.wordSyncEnabled {
-            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage)
+            driver = TTSDriver(coordinator: coordinator, map: tokenMap, language: speakLanguage, rateOverride: speechRateOverride.map(Float.init))
         } else {
             driver = WPMDriver(engine: engine, map: tokenMap, unit: .line)
         }
@@ -487,6 +573,13 @@ final class RSVPViewModel: ObservableObject {
     /// picks the right clock.
     func toggleTTS() {
         ttsEnabled.toggle()
+        applySpeakerToggleEffect()
+    }
+
+    /// Take effect at once after the speaker flag flips, whether the
+    /// flip came from this surface's button or the shared Read key:
+    /// playing restarts in the new mode, paused only flips the mode.
+    private func applySpeakerToggleEffect() {
         if !ttsEnabled {
             // Turning TTS off stops the audio now, not at the next
             // slide — the reader asked for silence.

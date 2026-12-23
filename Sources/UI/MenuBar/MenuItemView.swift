@@ -3,7 +3,8 @@ import Defaults
 import KeyboardShortcuts
 import SwiftUI
 
-/// Content for the menu bar dropdown.
+/// Content for the menu bar dropdown. Labels opt into title-and-icon
+/// so macOS does not strip their leading icons.
 struct MenuItemView: View {
     let appDelegate: AppDelegate
 
@@ -48,7 +49,7 @@ struct MenuItemView: View {
         Button {
             appDelegate.performFastRead()
         } label: {
-            Label("Fast Read (RSVP)", systemImage: "book.pages")
+            Label("Fast Read (RSVP)", systemImage: "book.pages").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.fastRead)
 
@@ -60,7 +61,7 @@ struct MenuItemView: View {
             appDelegate.focusTimerStore.panelLeftRequest = true
             panelController.showAtCursor()
         } label: {
-            Label("Focus & Rest", systemImage: "timer")
+            Label("Focus & Rest", systemImage: "timer").labelStyle(.titleAndIcon)
         }
 
         Divider()
@@ -70,7 +71,7 @@ struct MenuItemView: View {
         Button {
             appDelegate.performSmartTranslation()
         } label: {
-            Label("Smart Translation", systemImage: "wand.and.stars")
+            Label("Smart Translation", systemImage: "wand.and.stars").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.smartTranslation)
 
@@ -81,7 +82,7 @@ struct MenuItemView: View {
             coordinator.prepareInputMode()
             panelController.showAtScreenCenter()
         } label: {
-            Label("Manual Translation", systemImage: "keyboard")
+            Label("Manual Translation", systemImage: "keyboard").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.inputTranslation)
 
@@ -96,21 +97,21 @@ struct MenuItemView: View {
                 }
             }
         } label: {
-            Label("OCR Screen Translate", systemImage: "text.viewfinder")
+            Label("OCR Screen Translate", systemImage: "text.viewfinder").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.ocrScreenshot)
 
         Button {
             appDelegate.performSilentOCR()
         } label: {
-            Label("OCR to Clipboard", systemImage: "doc.text.viewfinder")
+            Label("OCR to Clipboard", systemImage: "doc.text.viewfinder").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.silentOCR)
 
         Button {
             appDelegate.performSilentOCRTranslated()
         } label: {
-            Label("OCR to Clipboard - Translated", systemImage: "text.bubble")
+            Label("OCR to Clipboard - Translated", systemImage: "text.bubble").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.silentOCRTranslated)
 
@@ -125,7 +126,7 @@ struct MenuItemView: View {
                 }
             }
         } label: {
-            Label("Translate Selection", systemImage: "text.cursor")
+            Label("Translate Selection", systemImage: "text.cursor").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.translateSelection)
 
@@ -138,14 +139,14 @@ struct MenuItemView: View {
                 panelController.showAtCursor()
             }
         } label: {
-            Label("Translate Clipboard", systemImage: "doc.on.clipboard")
+            Label("Translate Clipboard", systemImage: "doc.on.clipboard").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.clipboardTranslation)
 
         Button {
             appDelegate.performScreenshotCopy()
         } label: {
-            Label("Screenshot Copy", systemImage: "photo")
+            Label("Screenshot Copy", systemImage: "photo").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.screenshotCopy)
 
@@ -156,7 +157,7 @@ struct MenuItemView: View {
         Button {
             appDelegate.performScanBarcodes()
         } label: {
-            Label("Scan Barcodes/QR Codes", systemImage: "barcode.viewfinder")
+            Label("Scan Barcodes/QR Codes", systemImage: "barcode.viewfinder").labelStyle(.titleAndIcon)
         }
         .globalKeyboardShortcut(.scanBarcodes)
 
@@ -165,13 +166,13 @@ struct MenuItemView: View {
         Button {
             appDelegate.onboardingController.showWindow()
         } label: {
-            Label("Permissions Guide...", systemImage: "questionmark.circle")
+            Label("Permissions Guide...", systemImage: "questionmark.circle").labelStyle(.titleAndIcon)
         }
 
         Button {
             appDelegate.updaterController.checkForUpdates()
         } label: {
-            Label("Check for Updates...", systemImage: "arrow.triangle.2.circlepath")
+            Label("Check for Updates...", systemImage: "arrow.triangle.2.circlepath").labelStyle(.titleAndIcon)
         }
         .disabled(!appDelegate.updaterController.canCheckForUpdates)
 
@@ -191,28 +192,30 @@ struct MenuItemView: View {
             Button {
                 DiagnosticsLog.openCPULog()
             } label: {
-                Label("Open CPU log", systemImage: "cpu")
+                Label("Open CPU log", systemImage: "cpu").labelStyle(.titleAndIcon)
             }
             Button {
                 DiagnosticsLog.openReadLog()
             } label: {
-                Label("Open read log", systemImage: "doc.text")
+                Label("Open read log", systemImage: "doc.text").labelStyle(.titleAndIcon)
             }
         } label: {
-            Label("Diagnose", systemImage: "stethoscope")
+            Label("Diagnose", systemImage: "stethoscope").labelStyle(.titleAndIcon)
         }
 
         Button {
             appDelegate.settingsController.showWindow()
         } label: {
-            Label("Settings...", systemImage: "gearshape")
+            Label("Settings...", systemImage: "gearshape").labelStyle(.titleAndIcon)
         }
         .keyboardShortcut(",")
 
         Divider()
 
-        Button("Quit TransPeek") {
+        Button {
             NSApplication.shared.terminate(nil)
+        } label: {
+            Label("Quit TransPeek", systemImage: "power").labelStyle(.titleAndIcon)
         }
         .keyboardShortcut("q")
     }
