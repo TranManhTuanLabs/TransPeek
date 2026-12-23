@@ -22,7 +22,7 @@
 
 ## 3. Local TTS engine module (Manh 2026-12-21, branch `feature/tts-local-engine`)
 
-Document Status: Living Spec. Last Reviewed: 2026-12-21. Source Verification:
+Document Status: Living Spec. Last Reviewed: 2026-12-23. Source Verification:
 skeleton + Settings voice preview + Read/Speak wiring via local server on this branch; in-app synthesis not yet built.
 
 ### Module boundary (spec)
@@ -106,9 +106,13 @@ Source: Hugging Face `pnnbao-ump/VieNeu-TTS-v3-Turbo`, SDK 3.7.1.
    because the engine reports no word timing. Reminder speech also
    follows the selected provider; the Reminder vs Read speaker keys
    and defaults are unchanged. System voices stay default/fallback,
-   a stopped server gives a clean named error. Dev/preview unlock
-   (`LocalTTSFeatureGate.devPreviewUnlocked`) lets Manh test before
-   Pro exists; remove before release. Not the final product shape:
+   a stopped server gives a clean named error. The Paid features
+   test toggle (`PaidFeaturesTest.isUnlockedForTesting`, Manh
+   2026-12-23) replaces the branch dev/preview unlock: ON tests
+   local-voice Speak/Read as paid, OFF is the free experience and
+   synthesis is refused with a clean named error; preview listening
+   stays available while locked. Remove or hide the test card
+   before a public paid release unless Manh explicitly keeps it. Not the final product shape:
    route 1 replaces the server call behind the same provider.
    Engine status (Manh 2026-12-21, relayed from Windows): shared
    states **Not installed / Downloading % / Done / Error + retry**.
@@ -149,10 +153,31 @@ server route gives real Speak testing now without faking synthesis.
   bundled, VieNeu v3 Turbo SDK version, Read/Speak via the local
   server when VieNeu Local is selected in Service).
 - Preview listening is allowed while locked so voices can be judged.
-  Speak use is Pro in product; on this branch the dev/preview unlock
-  opens it for Manh's test. The picker choice is also the Speak voice.
+  Speak use is Pro in product; the Paid features test toggle opens
+  it for Manh's test (ON) or keeps the free experience (OFF). The
+  picker choice is also the Speak voice.
 - Later, same section gains true model download state (Downloading %),
   check-new and official link when route 1 lands.
+
+## 4. Audio settings order and Developer card (Manh 2026-12-23)
+
+- Spec: Audio tab order is Service, Local voice (Pro), Preferences, System voices, Test,
+  Highlight colors, Developer / Testing. "System voices" replaces
+  "Voices (EN / VI)" because local and cloud voices will be their own
+  sections later. Test sits immediately below the voice sections and
+  plays with the selected service, voice, rate and language, so it is
+  not part of System voices alone.
+- UX: Developer / Testing is a separate component
+  (`DeveloperSettingsView`) embedded below the Highlight colors
+  section, under the "Hide highlights while scrolling" toggle and its
+  description. Moving it to the end of the About tab later is a
+  one-line move. Toggle "Paid features (test)", remembered, default
+  OFF; description is fixed in both ON and OFF states: "Turn on to
+  test paid features as if they were unlocked. Turn off to test the
+  free experience. This switch is for testing only."
+- Gate: paid-feature checks read `PaidFeaturesTest.isUnlockedForTesting`
+  during testing; remove or hide the card before a public paid release
+  unless Manh explicitly keeps it.
 
 ## Liên kết
 

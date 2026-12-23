@@ -51,11 +51,12 @@ struct LocalTTSFeatureGate: Equatable, Sendable {
     // Whether Pro is unlocked for this install; locked by default.
     var isProUnlocked: Bool = false
 
-    // Branch dev/preview unlock (Manh 2026-12-21): on this branch
-    // Manh can select and test the local voice before Pro exists.
-    // Remove before release; Pro purchase will drive isProUnlocked.
-    static let devPreviewUnlocked = true
+    // Paid features test toggle (Manh 2026-12-23): ON behaves as
+    // unlocked for testing, OFF is the free experience. This
+    // replaces the branch dev/preview unlock; Pro purchase will
+    // drive isProUnlocked later.
+    var paidFeaturesTestUnlocked: Bool = PaidFeaturesTest.isUnlockedForTesting
 
-    // Local engine use requires Pro, or the branch dev unlock.
-    var canUseLocalVoice: Bool { isProUnlocked || Self.devPreviewUnlocked }
+    // Local engine use requires Pro or the Paid features test toggle.
+    var canUseLocalVoice: Bool { isProUnlocked || paidFeaturesTestUnlocked }
 }

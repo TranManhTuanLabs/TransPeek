@@ -77,8 +77,9 @@ struct TTSSettingsView: View {
 
             // MARK: - Local Voice Preview
 
-            // Hear VieNeu preset voices before synthesis is wired in;
-            // the module owns the picker and preview playback.
+            // Hear VieNeu preset voices; the module owns the picker
+            // and preview playback. Preview stays available while the
+            // Paid features test toggle is OFF.
             Section {
                 LocalVoicePreviewSettingsView()
             } header: {
@@ -168,7 +169,7 @@ struct TTSSettingsView: View {
                 Text("Preferences")
             }
 
-            // MARK: - Voices (EN / VI)
+            // MARK: - System voices
 
             Section {
                 Picker("English voice", selection: $ttsVoiceEN) {
@@ -189,7 +190,51 @@ struct TTSSettingsView: View {
                     .font(.settingsCaption(appTextSize: appTextSize))
                     .foregroundStyle(.secondary)
             } header: {
-                Text("Voices (EN / VI)")
+                Text("System voices")
+            }
+
+            // MARK: - Test
+
+            Section {
+                TextField("Test text", text: $testText, axis: .vertical)
+                    .lineLimit(1 ... 3)
+
+                Picker("Language", selection: $testLanguage) {
+                    ForEach(SupportedLanguages.all, id: \.code) { lang in
+                        Text(lang.name).tag(lang.code)
+                    }
+                }
+
+                HStack(spacing: 12) {
+                    if coordinator.isPlaying {
+                        Button {
+                            coordinator.stop()
+                        } label: {
+                            Label("Stop", systemImage: "stop.fill")
+                        }
+                        .controlSize(.regular)
+
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Button {
+                            coordinator.speak(testText, language: testLanguage)
+                        } label: {
+                            Label("Play Test", systemImage: "play.fill")
+                        }
+                        .controlSize(.regular)
+                        .disabled(testText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+
+                    if case let .error(message) = coordinator.playbackState {
+                        Text(message)
+                            .font(.callout)
+                            .foregroundStyle(.red)
+                            .lineLimit(2)
+                    }
+                }
+            } header: {
+                Text("Test")
             }
 
             // MARK: - Highlight colors
@@ -325,49 +370,8 @@ struct TTSSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            // MARK: - Test
-
-            Section {
-                TextField("Test text", text: $testText, axis: .vertical)
-                    .lineLimit(1 ... 3)
-
-                Picker("Language", selection: $testLanguage) {
-                    ForEach(SupportedLanguages.all, id: \.code) { lang in
-                        Text(lang.name).tag(lang.code)
-                    }
-                }
-
-                HStack(spacing: 12) {
-                    if coordinator.isPlaying {
-                        Button {
-                            coordinator.stop()
-                        } label: {
-                            Label("Stop", systemImage: "stop.fill")
-                        }
-                        .controlSize(.regular)
-
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Button {
-                            coordinator.speak(testText, language: testLanguage)
-                        } label: {
-                            Label("Play Test", systemImage: "play.fill")
-                        }
-                        .controlSize(.regular)
-                        .disabled(testText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-
-                    if case let .error(message) = coordinator.playbackState {
-                        Text(message)
-                            .font(.callout)
-                            .foregroundStyle(.red)
-                            .lineLimit(2)
-                    }
-                }
-            } header: {
-                Text("Test")
-            }
+            // Developer card: separate component, easy to move to About later.
+            DeveloperSettingsView()
         }
         .formStyle(.grouped)
     }

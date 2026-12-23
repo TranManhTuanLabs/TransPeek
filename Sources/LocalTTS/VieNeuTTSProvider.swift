@@ -97,6 +97,11 @@ final class VieNeuTTSProvider: NSObject, TTSProvider {
 
     // Requests WAV audio from the local server for the chosen voice.
     private func synthesize(_ text: String) async throws -> Data {
+        // Paid gate: local voice Speak/Read needs Pro, or the Paid
+        // features test toggle ON while testing (preview stays free).
+        guard LocalTTSFeatureGate().canUseLocalVoice else {
+            throw TTSError.networkError("Local voice is a paid feature. Turn on Paid features (test) in Settings to test it.")
+        }
         guard let url = URL(string: Self.serverBaseURL + "/audio/speech") else {
             throw TTSError.networkError("VieNeu server URL is invalid: \(Self.serverBaseURL)")
         }

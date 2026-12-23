@@ -86,11 +86,11 @@ final class LocalTTSEngineTests: XCTestCase {
         )
     }
 
-    // Local voices are Pro; this branch carries a dev/preview unlock
-    // so Manh can test Speak before Pro exists.
-    func testLocalVoiceGateDevPreviewUnlocked() {
-        XCTAssertTrue(LocalTTSFeatureGate.devPreviewUnlocked)
-        XCTAssertTrue(LocalTTSFeatureGate().canUseLocalVoice)
-        XCTAssertTrue(LocalTTSFeatureGate(isProUnlocked: true).canUseLocalVoice)
+    // Local voices are Pro; the Paid features test toggle replaces
+    // the branch dev unlock: OFF is free/locked, ON tests as paid.
+    func testLocalVoiceGatePaidFeaturesTestToggle() {
+        XCTAssertFalse(LocalTTSFeatureGate(paidFeaturesTestUnlocked: false).canUseLocalVoice)
+        XCTAssertTrue(LocalTTSFeatureGate(paidFeaturesTestUnlocked: true).canUseLocalVoice)
+        XCTAssertTrue(LocalTTSFeatureGate(isProUnlocked: true, paidFeaturesTestUnlocked: false).canUseLocalVoice)
     }
 }
