@@ -1078,5 +1078,8 @@ extension Defaults.Keys {
     // reads as jerk; turning it off restores the old follow-only
     // behaviour (the highlight stays, and may jerk).
     static let highlightHideWhileScrolling = Key<Bool>("transpeek_highlightHideWhileScrolling", default: true)
+
+    // Paid features test switch: remembered, default OFF (free experience).
+    static let paidFeaturesTestEnabled = Key<Bool>("transpeek_paidFeaturesTestEnabled", default: false)
 }
 
