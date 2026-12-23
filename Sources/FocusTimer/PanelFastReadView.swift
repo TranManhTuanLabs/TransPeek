@@ -7,7 +7,9 @@ import SwiftUI
 /// 2026-11-20, focus timer + panel decor).
 ///
 /// Two states:
-/// - Idle: the "Fast Read Lite" placeholder, the focus demo
+/// - Idle — the Read Lite waiting screen (màn chờ Read Lite; the
+///   idle/setup state of panel right, NOT a window — Manh
+///   2026-12-18): the "Fast Read Lite" placeholder, the focus demo
 ///   ("reading" — the "a" in yellow, half-bars above and below), a
 ///   "Read in:" section with "FastRead Lite" and "FastRead Full
 ///   Window" buttons (Manh 2026-11-22) for the text in the translate
@@ -47,6 +49,9 @@ struct PanelFastReadView: View {
     /// FastRead in:" radio buttons in the demo below. `@Default`
     /// re-renders the view when it changes.
     @Default(.fastReadRunLocation) private var runLocation
+    /// Read speaker on/off (Full + Lite shared), toggleable here on
+    /// the waiting screen before entering Read (Manh 2026-12-18).
+    @Default(.rsvpTTSEnabled) private var readSpeakerEnabled
 
     var body: some View {
         Group {
@@ -199,7 +204,7 @@ struct PanelFastReadView: View {
         .background(pageBackground)
     }
 
-    // MARK: - Demo (idle)
+    // MARK: - Read Lite waiting screen (idle)
 
     /// Placeholder + focus demo + "Read in:" buttons + "Run FastRead
     /// in:" picker (Manh 2026-11-20). The header is "Fast Read Lite" (Manh
@@ -379,6 +384,28 @@ struct PanelFastReadView: View {
             Text("Applies to the Fast Read button, the float icon, and the keyboard shortcut.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            // Read speaker toggle (Manh 2026-12-18): set the Read
+            // speaker before entering Read, right here on the Read
+            // Lite waiting screen. Labelled in text so it is never
+            // confused with the Reminder speaker in panel left.
+            // Switch left / text right, same look as the toggles above.
+            HStack(spacing: 8) {
+                Toggle("", isOn: $readSpeakerEnabled)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .accessibilityLabel("Read speaker")
+                    .background { InteractiveMarker() }
+                Button {
+                    readSpeakerEnabled.toggle()
+                } label: {
+                    Text("Read speaker")
+                }
+                .buttonStyle(.plain)
+                .background { InteractiveMarker() }
+            }
+            .padding(.top, 4)
+            .help("Read aloud in Fast Read Lite and the Full window. The reminder has its own speaker in the Focus & Rest card.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -849,6 +876,13 @@ struct CompactReadingView: View {
         wpmOptions.min(by: { abs($0 - wpm) < abs($1 - wpm) })
             ?? RSVPEngine.defaultWPM
     }
+
+    // WPM options for this surface: reminder surfaces only offer
+    // the reminder presets (150–500 ceiling), Read the full range.
+    private var surfaceWPMOptions: [Int] {
+        viewModel.speedProfile == .rest
+            ? RestReminderProfile.wpmOptions : Self.wpmOptions
+    }
     private static func nearestFontOption(to size: Double) -> Int {
         fontSizeOptions.min(by: { abs(Double($0) - size) < abs(Double($1) - size) })
             ?? 80
@@ -864,10 +898,14 @@ struct CompactReadingView: View {
                 .font(.caption)
                 .foregroundStyle(readingSecondary)
             Picker("", selection: Binding(
-                get: { Self.nearestWPMOption(to: viewModel.wpm) },
+                get: {
+                    viewModel.speedProfile == .rest
+                        ? RestReminderProfile.nearestWPMOption(to: viewModel.wpm)
+                        : Self.nearestWPMOption(to: viewModel.wpm)
+                },
                 set: { viewModel.wpm = $0 }
             )) {
-                ForEach(Self.wpmOptions, id: \.self) { w in
+                ForEach(surfaceWPMOptions, id: \.self) { w in
                     Text("\(w)").tag(w)
                 }
             }
