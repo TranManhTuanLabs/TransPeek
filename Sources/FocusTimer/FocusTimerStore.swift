@@ -184,9 +184,9 @@ final class FocusTimerStore: ObservableObject {
     private let restWindowController = RestWindowController()
     /// The shared TTS coordinator (Manh 2026-11-23): set by AppDelegate
     /// and forwarded to the Rest window, so its speaker button can read
-    /// the reminder aloud with the same shared speaker state as Full +
-    /// Lite. Without it the Rest window has no TTS and the button stays
-    /// hidden.
+    /// the reminder aloud (reminder speaker, separate from Read since
+    /// 2026-12-18). Without it the Rest window has no TTS and the
+    /// button stays hidden.
     var ttsCoordinator: TTSCoordinator? {
         didSet { restWindowController.ttsCoordinator = ttsCoordinator }
     }
@@ -259,6 +259,34 @@ final class FocusTimerStore: ObservableObject {
             }
             ensureTicker()
         }
+    }
+
+    /// Reset the rest-eyes timer: stop it and re-arm the full
+    /// 20-minute interval (mirrors the Focus Reset row).
+    func resetEyeRest() {
+        eyeRestRunning = false
+        eyeRestRemainingSeconds = Self.eyeRestIntervalSeconds
+    }
+
+    /// Try Now (Focus): preview the work-break reminder at once with
+    /// the current settings, without touching the running schedule,
+    /// phase, countdown, or any pending reminder.
+    func previewFocusReminder() {
+        showReminder(
+            .workBreak(minutes: Defaults[.focusWorkMinutes]),
+            countdownSeconds: Defaults[.focusRestMinutes] * 60,
+            clearPending: false
+        )
+    }
+
+    /// Try Now (Rest eyes): preview the eye-rest reminder at once,
+    /// without touching the running eye-rest schedule.
+    func previewEyeRestReminder() {
+        showReminder(
+            .eyeRest,
+            countdownSeconds: Self.eyeRestCountdownSeconds,
+            clearPending: false
+        )
     }
 
     // MARK: - Timer engine
@@ -382,10 +410,18 @@ final class FocusTimerStore: ObservableObject {
     /// Show a reminder now, per the "Run reminder in:" setting. Clears
     /// any pending reminder (and a snooze) FIRST, so a panel read
     /// started from here never re-triggers the pending show.
-    private func showReminder(_ kind: FocusReminderKind, countdownSeconds: Int) {
-        pendingReminder = nil
-        snoozeTask?.cancel()
-        snoozeTask = nil
+    private func showReminder(
+        _ kind: FocusReminderKind,
+        countdownSeconds: Int,
+        clearPending: Bool = true
+    ) {
+        // A Try Now preview passes clearPending: false so a waiting
+        // reminder and its snooze survive the preview untouched.
+        if clearPending {
+            pendingReminder = nil
+            snoozeTask?.cancel()
+            snoozeTask = nil
+        }
         switch Defaults[.focusReminderDestination] {
         case .newWindow:
             restWindowController.show(
@@ -465,9 +501,12 @@ final class FocusTimerStore: ObservableObject {
         // just different text, so a pending reminder keeps waiting
         // (Manh 2026-11-20, 05:33).
         stopPanelReading(showPending: false)
+        // A reminder read in Lite uses the reminder profile (own
+        // WPM presets, voice rate, speaker); a plain read uses Read.
+        let isReminder = kind != nil
         let viewModel = RSVPViewModel(
             text: trimmed,
-            wpm: Defaults[.rsvpWPM],
+            wpm: isReminder ? Defaults[.restWPM] : Defaults[.rsvpWPM],
             chunkSize: Defaults[.rsvpChunkSize],
             fontSize: Double(Defaults[.rsvpFontSize]),
             contextSizeRatio: Defaults[.rsvpContextSizeRatio],
@@ -478,7 +517,8 @@ final class FocusTimerStore: ObservableObject {
             // reader's persisted picks, so the Lite read keeps the
             // style it was left in.
             readingStyle: Defaults[.rsvpReadingStyle],
-            highlightCurrentText: Defaults[.rsvpHighlightCurrentText]
+            highlightCurrentText: Defaults[.rsvpHighlightCurrentText],
+            speedProfile: isReminder ? .rest : .read
         )
         panelReadingCountdownSeconds = countdownSeconds
         // The kind rides with the countdown (both set here, cleared
