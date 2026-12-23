@@ -67,6 +67,8 @@ let project = Project(
                     "CODE_SIGN_STYLE": "$(TRANSPEEK_CODE_SIGN_STYLE)",
                     "CODE_SIGN_IDENTITY": "$(TRANSPEEK_CODE_SIGN_IDENTITY)",
                     "DEVELOPMENT_TEAM": "$(TRANSPEEK_DEVELOPMENT_TEAM)",
+                    // Classic icon fallback for Xcode 16; Xcode 26 uses AppIcon.icon.
+                    "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
                     "MARKETING_VERSION": "0.1.18",
                     "CURRENT_PROJECT_VERSION": "1",
                 ],
