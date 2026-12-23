@@ -36,3 +36,8 @@
 - [Điều hướng chính](UI/UX_DESIGN/MAIN_NAVIGATION_UX.md)
 - [Settings UX (chưa viết)](UI/UX_DESIGN/SETTING_UX.md)
 - [Trạng thái dự án](PROJECT_STATE.md)
+
+
+## App and menu icons
+
+The menu-bar dropdown shows a leading SF Symbol beside every action, including Quit; labels explicitly use `.labelStyle(.titleAndIcon)` because macOS may otherwise strip menu icons. The diagnostics recording toggle keeps its native checkmark. `Resources/AppIcon.icon` remains the Icon Composer source for Xcode 26, while `Resources/Assets.xcassets/AppIcon.appiconset` is the classic fallback compiled by Xcode 16 on the macOS 15 workflow; `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon` names both.
