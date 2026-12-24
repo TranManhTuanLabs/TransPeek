@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import Defaults
 import SwiftUI
@@ -57,6 +58,8 @@ struct TTSSettingsView: View {
     // Language detection model row state (Manh 2026-12-15).
     @State private var modelDownloaded = FastTextModelProvider.isDownloaded
     @State private var modelDownloading = false
+    // Fresh Apple voice list, refreshed on appear and on demand.
+    @State private var appleVoices: [AppleVoiceCatalog.Descriptor] = []
 
     var body: some View {
         Form {
@@ -195,16 +198,28 @@ struct TTSSettingsView: View {
 
             Section {
                 Picker("English voice", selection: $ttsVoiceEN) {
-                    Text("System default").tag("")
+                    Text("Best available").tag("")
                     ForEach(englishVoices, id: \.identifier) { voice in
-                        Text("\(voice.name) (\(voice.language))").tag(voice.identifier)
+                        Text(AppleVoiceCatalog.displayName(for: voice))
+                            .tag(voice.identifier)
                     }
                 }
 
                 Picker("Vietnamese voice", selection: $ttsVoiceVI) {
-                    Text("System default").tag("")
+                    Text("Best available").tag("")
                     ForEach(vietnameseVoices, id: \.identifier) { voice in
-                        Text("\(voice.name) (\(voice.language))").tag(voice.identifier)
+                        Text(AppleVoiceCatalog.displayName(for: voice))
+                            .tag(voice.identifier)
+                    }
+                }
+
+                // Download higher-quality Apple voices, then refresh here.
+                HStack {
+                    Button("Manage Voices…") {
+                        openSpokenContentSettings()
+                    }
+                    Button("Refresh voices") {
+                        refreshAppleVoices()
                     }
                 }
 
@@ -214,7 +229,7 @@ struct TTSSettingsView: View {
                     .font(.settingsCaption(appTextSize: appTextSize))
                     .foregroundStyle(.secondary)
 
-                Text("Applies to Apple TTS. If a chosen voice is no longer installed, the system default voice for that language is used.")
+                Text("Applies to Apple TTS. Best available picks the highest-quality installed voice for that language. Download Premium or Enhanced voices in Spoken Content, then refresh this list.")
                     .font(.settingsCaption(appTextSize: appTextSize))
                     .foregroundStyle(.secondary)
             } header: {
@@ -402,6 +417,7 @@ struct TTSSettingsView: View {
             DeveloperSettingsView()
         }
         .formStyle(.grouped)
+        .onAppear { refreshAppleVoices() }
     }
 
     private func languageRateBinding(for code: String) -> Binding<Double> {
@@ -411,14 +427,33 @@ struct TTSSettingsView: View {
         )
     }
 
-    /// Installed system voices for a language prefix, in system order.
-    private func voices(forLanguagePrefix prefix: String) -> [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language.lowercased().hasPrefix(prefix) }
+    // Reload installed voices so downloads appear without restarting.
+    private func refreshAppleVoices() {
+        appleVoices = AppleVoiceCatalog.descriptors(
+            from: AVSpeechSynthesisVoice.speechVoices()
+        )
     }
 
-    private var englishVoices: [AVSpeechSynthesisVoice] { voices(forLanguagePrefix: "en") }
-    private var vietnameseVoices: [AVSpeechSynthesisVoice] { voices(forLanguagePrefix: "vi") }
+    // Open Accessibility > Spoken Content where voices are downloaded.
+    private func openSpokenContentSettings() {
+        let urls = [
+            "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent",
+            "x-apple.systempreferences:com.apple.Accessibility?SpokenContent",
+        ]
+        for value in urls {
+            if let url = URL(string: value), NSWorkspace.shared.open(url) {
+                return
+            }
+        }
+    }
+
+    private var englishVoices: [AppleVoiceCatalog.Descriptor] {
+        AppleVoiceCatalog.sorted(appleVoices, languagePrefix: "en")
+    }
+
+    private var vietnameseVoices: [AppleVoiceCatalog.Descriptor] {
+        AppleVoiceCatalog.sorted(appleVoices, languagePrefix: "vi")
+    }
 }
 
 // MARK: - HighlightColorRow

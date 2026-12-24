@@ -12,7 +12,6 @@ final class AppleTTSProvider: TTSProvider, @unchecked Sendable {
     @MainActor var isConfigured: Bool { true }
 
     private let synthesizer = AVSpeechSynthesizer()
-    private lazy var cachedVoices = AVSpeechSynthesisVoice.speechVoices()
 
     @MainActor func speak(
         _ text: String,
@@ -178,20 +177,89 @@ final class AppleTTSProvider: TTSProvider, @unchecked Sendable {
         return AVSpeechSynthesisVoice.speechVoices().first { $0.identifier == storedID }
     }
 
+    // Fresh voice lookup so newly downloaded voices work without restart.
     private func bestVoice(for language: String) -> AVSpeechSynthesisVoice? {
-        let langPrefix = language.lowercased().prefix(2)
-        let voices = cachedVoices
-            .filter { $0.language.lowercased().hasPrefix(String(langPrefix)) }
-            .sorted { voiceQuality($0) > voiceQuality($1) }
+        let descriptors = AppleVoiceCatalog.descriptors(
+            from: AVSpeechSynthesisVoice.speechVoices()
+        )
+        guard let best = AppleVoiceCatalog.bestDescriptor(
+            in: descriptors,
+            language: language
+        ) else { return nil }
+        return AVSpeechSynthesisVoice.speechVoices()
+            .first { $0.identifier == best.identifier }
+    }
+}
 
-        if let exact = voices.first(where: { $0.language.lowercased() == language.lowercased() }) {
-            return exact
-        }
-        return voices.first
+// MARK: - Apple voice catalog
+
+/// Pure voice-list rules shared by Settings and playback selection.
+enum AppleVoiceCatalog {
+    struct Descriptor: Equatable {
+        let identifier: String
+        let name: String
+        let language: String
+        let qualityRank: Int
+        let isNovelty: Bool
     }
 
-    private func voiceQuality(_ voice: AVSpeechSynthesisVoice) -> Int {
-        switch voice.quality {
+    // Convert Apple voices into testable descriptors.
+    static func descriptors(from voices: [AVSpeechSynthesisVoice]) -> [Descriptor] {
+        voices.map {
+            Descriptor(
+                identifier: $0.identifier,
+                name: $0.name,
+                language: $0.language,
+                qualityRank: qualityRank($0.quality),
+                isNovelty: $0.voiceTraits.contains(.isNoveltyVoice)
+            )
+        }
+    }
+
+    // Filter novelty voices and sort best quality first.
+    static func sorted(_ descriptors: [Descriptor], languagePrefix: String) -> [Descriptor] {
+        descriptors
+            .filter {
+                !$0.isNovelty
+                    && $0.language.lowercased().hasPrefix(languagePrefix.lowercased())
+            }
+            .sorted {
+                if $0.qualityRank != $1.qualityRank {
+                    return $0.qualityRank > $1.qualityRank
+                }
+                if $0.name != $1.name { return $0.name < $1.name }
+                return $0.language < $1.language
+            }
+    }
+
+    // Prefer exact locale, then highest quality in the language family.
+    static func bestDescriptor(in descriptors: [Descriptor], language: String) -> Descriptor? {
+        let prefix = String(language.lowercased().prefix(2))
+        let candidates = sorted(descriptors, languagePrefix: prefix)
+        return candidates.first {
+            $0.language.lowercased() == language.lowercased()
+        } ?? candidates.first
+    }
+
+    // Label quality so same-name voices are distinguishable.
+    static func displayName(for descriptor: Descriptor) -> String {
+        let quality: String?
+        switch descriptor.qualityRank {
+        case 3: quality = "Premium"
+        case 2: quality = "Enhanced"
+        default: quality = nil
+        }
+        if let quality {
+            return "\(descriptor.name) (\(descriptor.language), \(quality))"
+        }
+        return "\(descriptor.name) (\(descriptor.language))"
+    }
+
+    // Rank Apple voice quality for sorting and labels.
+    private static func qualityRank(
+        _ quality: AVSpeechSynthesisVoiceQuality
+    ) -> Int {
+        switch quality {
         case .premium: return 3
         case .enhanced: return 2
         case .default: return 1

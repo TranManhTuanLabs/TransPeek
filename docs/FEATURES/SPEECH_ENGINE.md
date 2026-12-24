@@ -30,3 +30,8 @@
 
 - Spec: Settings → Audio → System voices, below the Vietnamese voice picker and above Test, shows **Auto Switch voice**, default ON and free. ON keeps candidate-set voice switching in Read and Speak. OFF reads the whole unit with one voice for the selected language, with no mid-sentence switching, so misrecognition cannot make the English voice read Vietnamese words or vice versa.
 - UX: fixed description under the toggle: “Turn off to read with one voice for the selected language, without switching voices mid-sentence.”
+
+## Apple voice picker (Manh 2026-12-25)
+
+- Spec: Settings → Audio → System voices lists only public Apple voices returned by `AVSpeechSynthesisVoice.speechVoices()`; Siri assistant voices are not exposed to third-party apps through that API. Novelty voices are filtered out, Premium/Enhanced quality is labelled, and voices sort best quality first.
+- UX: the empty choice is **Best available**, not “System default”, because playback picks the highest-quality installed voice for the language. **Manage Voices…** opens macOS Accessibility → Spoken Content; **Refresh voices** reloads the list after downloading, and playback also looks up voices fresh so a new download works without restarting TransPeek.
