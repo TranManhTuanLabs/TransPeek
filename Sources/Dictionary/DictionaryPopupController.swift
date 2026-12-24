@@ -13,11 +13,11 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
 
     /// First-open popup size: the All-in-One Cambridge Dictionary
     /// extension's fixed 500×610 (Manh 2026-12-21), not the panel size.
-    static let defaultPopupSize = NSSize(width: 500, height: 610)
-    static let minimumSize = NSSize(width: 360, height: 420)
+    nonisolated static let defaultPopupSize = NSSize(width: 500, height: 610)
+    nonisolated static let minimumSize = NSSize(width: 360, height: 420)
 
-    // Clamps a size to the minimum and the screen it will open on.
-    static func clampedSize(_ size: NSSize, screenSize: NSSize) -> NSSize {
+    // Pure size calculation, callable from tests without the main actor.
+    nonisolated static func clampedSize(_ size: NSSize, screenSize: NSSize) -> NSSize {
         NSSize(
             width: min(max(size.width, minimumSize.width), max(minimumSize.width, screenSize.width)),
             height: min(max(size.height, minimumSize.height), max(minimumSize.height, screenSize.height))
