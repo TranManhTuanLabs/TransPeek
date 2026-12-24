@@ -36,3 +36,7 @@
 - [Điều hướng chính](UI/UX_DESIGN/MAIN_NAVIGATION_UX.md)
 - [Settings UX (chưa viết)](UI/UX_DESIGN/SETTING_UX.md)
 - [Trạng thái dự án](PROJECT_STATE.md)
+
+## Auto Switch voice placement (Manh 2026-12-24)
+
+Audio tab order keeps System voices above Test. Inside System voices, English voice and Vietnamese voice pickers come first, then the free **Auto Switch voice** toggle (default ON) with its fixed one-voice description, so Test immediately below can verify the chosen behaviour.

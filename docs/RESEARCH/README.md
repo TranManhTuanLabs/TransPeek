@@ -84,6 +84,26 @@
   existing capture + OCR + translate + overlay pieces; hard parts are text
   fitting and overlay staleness (dismiss-on-change in v1). Planned, no
   build decision yet.
+- **`autoswitch-language-id/`** (14/12/2026, quyết định chốt 15/12) — Auto-switch language
+  identification: the hand-added English word list (Windows #419) does not
+  scale and Manh rejected patchwork additions. Decided: fastText lid.176
+  (917 KB) as one capped per-word evidence source inside the existing
+  sequence scoring/Viterbi, replacing only the hand-added list;
+  diacritic/script evidence + context stay to override its reverse errors
+  (vinh/danh, cảm/thấy/khá). Order: Windows spike measures quality first
+  (branch `feature/fasttext-evidence-spike`), Mac measures with the real
+  `reading.log`, Android uses ML Kit first; wherever native evidence
+  loses, the same source is ported. Packaging: download the model on
+  demand like OCR data, never bundled (CC BY-SA 3.0 allows commercial
+  use/selling Pro; obligation attaches to the model file only).
+  Self-training is fallback only. §8 records the 15-repo `tts-service`
+  sweep + Voicebox; §9 is the consolidated design.
+- **`swiftread-wpm-speed-steps/`** (15/12/2026) — SwiftRead APK real
+  speed↔wpm step table read off the UI by Manh: 1x = 150 wpm, step
+  10 wpm, cap 700 wpm. TransPeek-Windows highlight timer base measured
+  from real logs is 195 wpm at 1x (Build #418), so copying the table
+  wholesale would lag the voice; borrow the step shape only. Decision
+  pending: own wpm steps + speed equivalence vs SwiftRead milestones.
 
 ## Liên kết
 

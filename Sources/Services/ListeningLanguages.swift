@@ -96,6 +96,15 @@ enum ListeningLanguages {
         )
     }
 
+    // Apply the free Auto Switch toggle to a candidate set.
+    static func effectiveCandidates(
+        enabled: Bool,
+        fallbackLanguage: String,
+        candidates: Set<String>
+    ) -> Set<String> {
+        enabled ? candidates : [normalized(fallbackLanguage) ?? fallbackLanguage]
+    }
+
     // Build the current candidate set from settings and system voices.
     static func current(fallbackLanguage: String) -> Set<String> {
         candidateSet(

@@ -30,6 +30,12 @@
   <img src="Resources/MoePeek-promo.webp" alt="TransPeek Preview" />
 </p>
 
+## Download
+
+- **macOS:** [TransPeek releases](https://github.com/TranManhTuanLabs/TransPeek/releases)
+- **Windows:** [TransPeek for Windows releases](https://github.com/TranManhTuanLabs/TransPeek-Windows/releases)
+- **Android:** [SeeLess AI Speech releases](https://github.com/TranManhTuanLabs/SeeLess-AI-Speech/releases)
+
 ## Features
 
 **Translation Modes**
@@ -207,5 +213,9 @@ Built with:
 [![Star History Chart](https://api.star-history.com/svg?repos=TranManhTuanLabs/TransPeek&type=date&legend=top-left)](https://www.star-history.com/#TranManhTuanLabs/TransPeek&type=date&legend=top-left)
 
 ## License
+
+Copyright © 2026 Tran Manh Tuan.
+
+TransPeek is a fork of [MoePeek](https://github.com/cosZone/MoePeek) by cosZone, developed further as a translator and learning-support app.
 
 [AGPL-3.0](LICENSE)

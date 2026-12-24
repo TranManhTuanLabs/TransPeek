@@ -204,3 +204,89 @@
 - Áp dụng cho repo này khi làm mới/sửa thành phần nhúng (TTS
   voice/model, fastText model, OCR data): nhắc Manh bàn hướng version
   theo rule này, không tự triển khai UI check version khi Manh chưa bảo.
+||||||| /tmp/autoswitch-sync/base/docs/AGENTS.md
+
+## New features — research first, then build the best approach (Manh 2026-12-12, all repos)
+
+For every feature, small, medium, or large (the agent judges the size):
+do not invent an approach from memory. Check the internet first, or do
+proper research (write a doc comparing options when needed), then pick
+the best approach and build that. Inventing first means many test/fix
+rounds, then researching and rebuilding anyway — double the work.
+
+- Small, clear feature with a native control/API: a quick check of the
+  official reference is enough.
+- Medium/large feature, or a problem with several known approaches:
+  research properly and record the comparison in docs before coding.
+- Lesson: auto-switch for short alternating words — hand-invented
+  per-word rules missed lone English words through many test rounds;
+  research found sequence labelling (Viterbi scoring), which worked
+  immediately and was proven better by live logs.
+
+## Không danh sách thêm tay chắp vá — automatic, research trước (Manh 2026-12-15, áp dụng mọi repo)
+- **Không tự duy trì danh sách từ/mục thêm tay vô hạn** (thêm từng ngoại lệ đọc sai vào list): thủ công, phân mảnh, không bao giờ hết, chỉ đúng cho trường hợp đã thêm. Bài học: danh sách từ English thêm tay quality/gratitude/... ở TransPeek-Windows, Manh bác, thay bằng fastText character n-gram + cổng âm tiết.
+- **Ưu tiên automatic**: mô hình/thuật toán tự nhận diện, dữ liệu tự sinh từ nguồn chuẩn, component chung dùng lại — đúng hướng code linh động, linh hoạt, flexible, component chung đã dặn từ đầu.
+- **Research internet trước, chọn cách đúng hướng rồi mới làm**: gặp bài toán có cách chuẩn của ngành thì dùng cách chuẩn, không tự chế luật chắp vá rồi sửa nhiều vòng.
+
+## License — keep the upstream AGPL (Manh, 2026-12-16)
+
+TransPeek is a fork of MoePeek under AGPL-3.0. **Do not remove the
+LICENSE file or the license section in the README, and do not claim
+all rights reserved over the derived code** — the upstream license
+cannot be revoked by deleting files. Manh's own added code is his
+copyright and Pro is written into main; anyone who receives the app
+and asks for source receives the whole source. Other repositories
+(Windows, SeeLess, SeekZip) deliberately carry no license; this one
+is the exception because of the upstream fork.
+
+
+## Living Documentation & Change Governance (Manh approved 2026-12-16)
+
+Adopted from ChatGPT's review of the LOCKED-label removal in SeeLess;
+applies across all of Manh's repos.
+
+### 1. Documentation is living
+- Documentation evolves with the actual project; `LOCKED` must not be
+  used to prevent documentation updates.
+- Documentation that no longer reflects approved product decisions or
+  verified implementation is a project defect.
+- Update relevant documentation in the same change cycle as
+  implementation or approved product decisions.
+
+### 2. Documentation update authority
+AI agents may update documentation without additional approval when:
+correcting docs to match verified source behaviour; recording an
+already approved product/architecture decision; updating implementation
+details, verification status, build references, change history;
+correcting inconsistencies between canonical documents.
+**Do not silently change approved product decisions to match an
+implementation that may be incorrect** — doc-vs-source drift is a bug,
+but source-vs-approved-decision drift is also a bug. Source does not
+become product truth merely because it runs.
+
+### 3. Product decision authority
+Manh's approval is required before changing: approved product behaviour
+or UX; navigation/menu ordering; established module boundaries; shared
+contracts and public interfaces; core architecture and previously
+approved architectural decisions. When implementation conflicts with an
+approved decision, report the conflict and ask for direction instead of
+silently changing either side.
+
+### 4. Verification metadata
+Each living specification distinguishes: Document Status (Living Spec /
+Historical), Last Reviewed date, Source Verification (Verified / Not yet
+verified), and the exact verified build/version when applicable. Never
+claim source verification without actually reviewing the relevant
+implementation. Editing metadata alone is not a content review — the
+Last Reviewed date must reflect a real content review.
+
+### 5. Multi-agent collaboration
+Agents respect assigned file/module ownership; shared contracts and
+cross-module changes require review; avoid overwriting concurrent work;
+use isolated branches and integration checks where available. Tests and
+CI protect implementation behaviour; they do not authorize unapproved
+product decisions.
+
+### 6. Change completion
+A change is not complete until relevant implementation, tests,
+documentation and project status records are aligned.

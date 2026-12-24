@@ -25,3 +25,8 @@
 - [Speech Player](SPEECH_PLAYER.md)
 - [Kiến trúc](../ARCHITECTURE.md)
 - [Tổng quan UX](../UI/UX_DESIGN/APP_UX_OVERVIEW.md)
+
+## Auto Switch voice toggle (Manh 2026-12-24)
+
+- Spec: Settings → Audio → System voices, below the Vietnamese voice picker and above Test, shows **Auto Switch voice**, default ON and free. ON keeps candidate-set voice switching in Read and Speak. OFF reads the whole unit with one voice for the selected language, with no mid-sentence switching, so misrecognition cannot make the English voice read Vietnamese words or vice versa.
+- UX: fixed description under the toggle: “Turn off to read with one voice for the selected language, without switching voices mid-sentence.”

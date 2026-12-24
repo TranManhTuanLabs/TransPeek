@@ -18,6 +18,7 @@ struct TTSSettingsView: View {
     @Default(.ttsLanguageRates) private var languageRates
     @Default(.ttsVoiceEN) private var ttsVoiceEN
     @Default(.ttsVoiceVI) private var ttsVoiceVI
+    @Default(.autoSwitchVoiceEnabled) private var autoSwitchVoiceEnabled
 
     // Reading indicator highlight colors (Manh 2026-11-27): the 6
     // layers' colors, stored as "#RRGGBB" hex strings. The overlay
@@ -190,7 +191,7 @@ struct TTSSettingsView: View {
                 Text("Preferences")
             }
 
-            // MARK: - Voices (EN / VI)
+            // MARK: - System voices
 
             Section {
                 Picker("English voice", selection: $ttsVoiceEN) {
@@ -207,11 +208,61 @@ struct TTSSettingsView: View {
                     }
                 }
 
+                // Auto Switch escape hatch for misread mixed text.
+                Toggle("Auto Switch voice", isOn: $autoSwitchVoiceEnabled)
+                Text("Turn off to read with one voice for the selected language, without switching voices mid-sentence.")
+                    .font(.settingsCaption(appTextSize: appTextSize))
+                    .foregroundStyle(.secondary)
+
                 Text("Applies to Apple TTS. If a chosen voice is no longer installed, the system default voice for that language is used.")
                     .font(.settingsCaption(appTextSize: appTextSize))
                     .foregroundStyle(.secondary)
             } header: {
-                Text("Voices (EN / VI)")
+                Text("System voices")
+            }
+
+            // MARK: - Test
+
+            Section {
+                TextField("Test text", text: $testText, axis: .vertical)
+                    .lineLimit(1 ... 3)
+
+                Picker("Language", selection: $testLanguage) {
+                    ForEach(SupportedLanguages.all, id: \.code) { lang in
+                        Text(lang.name).tag(lang.code)
+                    }
+                }
+
+                HStack(spacing: 12) {
+                    if coordinator.isPlaying {
+                        Button {
+                            coordinator.stop()
+                        } label: {
+                            Label("Stop", systemImage: "stop.fill")
+                        }
+                        .controlSize(.regular)
+
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Button {
+                            coordinator.speak(testText, language: testLanguage)
+                        } label: {
+                            Label("Play Test", systemImage: "play.fill")
+                        }
+                        .controlSize(.regular)
+                        .disabled(testText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+
+                    if case let .error(message) = coordinator.playbackState {
+                        Text(message)
+                            .font(.callout)
+                            .foregroundStyle(.red)
+                            .lineLimit(2)
+                    }
+                }
+            } header: {
+                Text("Test")
             }
 
             // MARK: - Highlight colors
@@ -347,49 +398,8 @@ struct TTSSettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            // MARK: - Test
-
-            Section {
-                TextField("Test text", text: $testText, axis: .vertical)
-                    .lineLimit(1 ... 3)
-
-                Picker("Language", selection: $testLanguage) {
-                    ForEach(SupportedLanguages.all, id: \.code) { lang in
-                        Text(lang.name).tag(lang.code)
-                    }
-                }
-
-                HStack(spacing: 12) {
-                    if coordinator.isPlaying {
-                        Button {
-                            coordinator.stop()
-                        } label: {
-                            Label("Stop", systemImage: "stop.fill")
-                        }
-                        .controlSize(.regular)
-
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Button {
-                            coordinator.speak(testText, language: testLanguage)
-                        } label: {
-                            Label("Play Test", systemImage: "play.fill")
-                        }
-                        .controlSize(.regular)
-                        .disabled(testText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-
-                    if case let .error(message) = coordinator.playbackState {
-                        Text(message)
-                            .font(.callout)
-                            .foregroundStyle(.red)
-                            .lineLimit(2)
-                    }
-                }
-            } header: {
-                Text("Test")
-            }
+            // Developer card: separate component, easy to move to About later.
+            DeveloperSettingsView()
         }
         .formStyle(.grouped)
     }

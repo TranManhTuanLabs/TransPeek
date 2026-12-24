@@ -112,7 +112,7 @@ Related docs:
 ### At a glance
 
 - File: `.github/workflows/test.yml`. Runner: `macos-26`. One job
-  (`test`), timeout 20 min.
+  (`test`), timeout 60 min (raised 20 → 40 → 60 on 2026-12-22, see §4).
 - Triggers: push to `main`, PRs to `main`, `workflow_dispatch`.
 - `paths-ignore`: `docs/**`, `**.md`, `.github/workflows/**` and
   `Project.swift` (both push and PR) — a docs-only, workflow-only or
@@ -179,6 +179,11 @@ Related docs:
   `.tuist-version`, `-v2` suffix. (~54.2 MB.)
 - Both were narrowed from the whole directories (SPM was ~143 MB, mise
   ~94 MB in run #53).
+- Dependency/tool caches only. No DerivedData compile cache for the
+  app's own code — rejected 2026-12-22, see §4: with code changing in
+  many places, a stale compile cache produces hard-to-understand
+  errors and makes green/red untrustworthy. The Tuist/SPM caches above
+  stay because they are lockfile-keyed and barely change.
 
 ### GitHub limits and queue behaviour
 
@@ -188,7 +193,7 @@ Related docs:
   2,000 min/month; that does not apply.)
 - Real limits: one job max 6 hours (we set 20 min), max 20 concurrent
   jobs, 500 MB free artifact storage (we manage it by keeping only the
-  newest app artifact + 7-day retention).
+  newest app artifact + 3-day retention).
 - **macOS runner capacity:** GitHub sometimes has no free macOS arm64
   runner, and a run can sit Queued for a long time. Run #81 was Queued
   for 26 minutes; GitHub shows the notice "Due to capacity constraints,
@@ -208,7 +213,7 @@ Related docs:
 ### Fallback workflow: Tests (macOS 15) (`test-macos15.yml`)
 
 - File: `.github/workflows/test-macos15.yml`. Runner: `macos-15`. One job
-  (`test`), timeout 20 min. Added 2026-12-03 (commit `5ae81d4`).
+  (`test`), timeout 60 min (raised from 20 on 2026-12-22, see §4). Added 2026-12-03 (commit `5ae81d4`).
 - Same tests + app build as `test.yml`, but on the older macos-15 runner.
   MANUAL-ONLY since 2026-12-04 (commits `b18a06e` on the branch,
   `a4c2ac3` on main): it used to run IN PARALLEL with `test.yml` on every
@@ -353,7 +358,7 @@ Related docs:
   itself).
 - **Upload app:** artifact `TransPeek-macOS-<run number>` (on a feature
   branch `TransPeek-macOS-<run number>-branch`, since 2026-11-17),
-  7-day retention.
+  3-day retention.
 - **Delete older app artifacts:** keeps only the newest `TransPeek-macOS-<run number>`
   artifact (older links die); branch (`-branch`) artifacts are excluded,
   so a main run never deletes a branch build. `continue-on-error: true`.
@@ -369,6 +374,70 @@ Related docs:
   the tested artifact.
 - **Upload test results:** always runs, artifact `macOS-test-results`,
   14-day retention.
+
+> **DONE — artifact cleanup (Manh, 2026-12-21; applied via browser edit
+> of the three workflow files, verified by reading them back on `main`):**
+> app artifact retention 7 → 3 days in `test.yml` (commit `c590255`) and
+> `test-macos15.yml` (commit `9721461`; the macOS 15 workflow publishes
+> no pre-release, so its artifact is the only download and expires after
+> 3 days); a new `test.yml` step "Delete branch artifact after branch
+> pre-release" deletes the branch app artifact right after the branch
+> preview is uploaded (commit `c590255`; same `PUBLISH_BRANCH_PREVIEW`
+> gate — while previews are off, the branch artifact stays as the only
+> download and expires after 3 days); and `release.yml`
+> (`actions: read` → `actions: write`) gained a last step "Delete
+> promoted artifact after stable release" deleting the promoted app
+> artifact after the stable release is created and the version bumped
+> (commit `0f337d4`). The MAIN artifact is deliberately NOT deleted
+> after the main pre-release: `release.yml` promotes that exact
+> artifact (direction B), so deleting it earlier would break the stable
+> release — it dies in `release.yml` instead, or expires after 3 days if
+> no release is made. Test-results artifacts stay at 14 days.
+
+### Where a build lives: artifact vs pre-release (reader guide, 2026-12-23)
+
+Two different stores hold CI builds, and only one of them is scarce:
+
+- **Actions artifact** — attached to the workflow run. It counts against
+  the 500 MB free artifact-storage quota and expires after 3 days
+  (test-results artifacts: 14 days). Every app zip is ~43 MB, so keeping
+  many artifacts fills the quota and new runs cannot upload.
+- **Pre-release asset** — the same zip attached to a pre-release on the
+  Releases page. It does **not** count against the artifact quota and has
+  no expiry; it stays until a cleanup step or a person deletes it.
+
+What happens on each kind of green run:
+
+- **Main:** publishes pre-release `v<version>.<run>` and deletes older
+  main previews, keeping only the newest. The main artifact is kept on
+  purpose: `release.yml` promotes that exact tested artifact into the
+  stable release, then deletes it. If no release is made, it expires
+  after 3 days. Stable releases and `-saved` tags are never matched by
+  the cleanup pattern.
+- **Feature branch (`feature/**` push):** since 2026-12-23
+  (`PUBLISH_BRANCH_PREVIEW: 'true'`, commit `65d26f0`) a green run
+  publishes branch pre-release `v<version>.<run>-branch`, targeted at
+  that branch, then deletes older previews **of the same branch only**
+  (matched by `target_commitish` plus the `-branch` tag pattern — never
+  main's previews, another branch's, a stable release, or a `-saved`
+  tag). Right after the preview is uploaded, the duplicate `-branch`
+  artifact of that run is deleted, so the build lives on the Releases
+  page instead of eating artifact quota. This is the Windows pattern.
+- **Pull requests and the macOS 15 fallback workflow** publish no
+  pre-release; their artifact is the only download and expires after
+  3 days.
+
+**Limitation — one preview per branch.** Each branch keeps only its
+newest preview, so two builds of the same branch cannot both stay on
+the Releases page for comparison: the older preview is deleted when the
+newer green run publishes. Two ways around it: mark the build to keep
+with a `-saved` tag (cleanup never touches `-saved`), or re-run CI on
+the older commit to rebuild it when needed.
+
+**Branches must sync main to inherit this.** The workflow file runs
+from the pushed branch, so a branch created before `65d26f0` still has
+previews off and its artifact sits for the full 3 days. Sync latest
+main into the branch before expecting a branch preview.
 
 ### CI signing — the secret and the certificate
 
@@ -440,7 +509,7 @@ Related docs:
 ### Artifact ≠ Release
 
 - The `TransPeek-macOS-<run>` artifact is a CI build artefact (expires
-  in 7 days, only the newest is kept, no user notification). The name
+  in 3 days, only the newest is kept, no user notification). The name
   carries the Tests run number since 2026-11-13 (commit `f617b7a`) so
   each download is distinct — before that every artifact was named the
   plain `TransPeek-macOS` and downloads collided. A real Release
@@ -1156,7 +1225,7 @@ each recurring problem.
   `release.yml` finds the artifact by that name to package releases.
   The "Delete older app artifacts" jq filter now excludes names ending
   in `-branch`, so a main run never deletes a branch build Manh may
-  still be testing (branch artifacts expire on their own after 7 days).
+  still be testing (branch artifacts expire on their own after 3 days).
   Edited via the browser web editor (connector returns 403 for
   workflow files); verified by reading the file back (YAML parses,
   15 steps, suffix step right before Zip app, pre-release still
@@ -1272,6 +1341,90 @@ each recurring problem.
   together" rule is replaced by the one-doc rule at the top of this file.
   All references across `docs/` were updated to the new path. (SeeLess
   already kept one CI setup doc; Mac and Windows follow the same frame.)
+
+### 2026-12-22 — Tests job timeout 20 → 40 minutes
+
+- Cause: Tests run #513 (branch `feature/tts-local-engine`, attempt 17)
+  was cancelled during `Run tests` with "The job has exceeded the
+  maximum execution time of 20m0s". Setup steps had passed and the log
+  was still progressing, so this was slow compile/test growth on a slow
+  shared macOS runner, not a hang and not a code failure. No artifact
+  was produced.
+- Change (Manh approved): `timeout-minutes: 20` → `40` in
+  `.github/workflows/test.yml`. The timeout is a ceiling only; fast
+  runs still finish early and cost no extra time.
+- Trade-off: a genuine hang now takes up to 40 minutes to surface
+  instead of 20. Distinguish by the log: progressing steps mean slow,
+  a log stuck in one place means hang — raising the ceiling never
+  fixes a hang.
+- Workflow/docs-only change: `paths-ignore` covers
+  `.github/workflows/**` and `docs/**`, so this commit itself starts
+  no CI run; the new ceiling applies from the next code push or
+  branch sync.
+
+### 2026-12-22 — CI speed decision: one job, ceiling raised, no compile cache, no split
+
+- Case: Tests run #514 (branch `feature/tts-local-engine`, runner
+  `macos-26`) — `Run tests` passed in about 27 minutes, then
+  `Build app` was cut at the new 40-minute ceiling ("The job has
+  exceeded the maximum execution time of 40m0s"). Tests green, no
+  artifact: one job now does test-compile + app-build back to back
+  on a slow shared runner, and the total no longer fits 40 minutes.
+  Slow, not a hang and not a code failure.
+- Immediate step: the macOS 15 fallback workflow ceiling was raised
+  20 → 60 minutes (`test-macos15.yml`, commit `514510c`) and run #13
+  dispatched on the branch to compare duration against #514; result
+  pending at the time of writing. Same M1 hardware class as
+  `macos-26`; any gain would come from the separate queue and the
+  older Xcode, and it also verifies the app on the oldest supported
+  OS.
+- Option considered — DerivedData compile cache: REJECTED (Manh,
+  2026-12-22). Code changes in many places at once; a stale compile
+  cache is hard to control, produces hard-to-understand errors, and
+  makes a green/red result untrustworthy. The existing Tuist/SPM
+  dependency caches stay: lockfile-keyed, barely changing, safe.
+- Option considered — split test and build into parallel jobs:
+  REJECTED. The shipped build must be the exact build that passed
+  tests in the same job; a second machine breaks that guarantee,
+  doubles the wait for scarce macOS runners, and still compiles
+  everything from scratch in each job.
+- Chosen direction: keep ONE job (test then build, same machine),
+  adequate timeout ceilings, dependency cache only. Slower, but
+  every result is trustworthy. Revisit only if new evidence changes
+  the trade-off — for example a measured, reproducible cache setup
+  that cannot go stale, or runner capacity recovering enough that
+  wall time stops hurting.
+- Done 2026-12-22 (Manh approved, commit `f5f6227` on main):
+  main Tests ceiling raised 40 → 60 minutes in
+  `.github/workflows/test.yml`; every branch inherits it on the
+  next sync of main into that branch (a branch that has not synced
+  still runs its own older ceiling — check before blaming a
+  timeout). Same commit trims test-step work only:
+  `-showBuildTimingSummary`, `COMPILER_INDEX_STORE_ENABLE=NO`,
+  `DEBUG_INFORMATION_FORMAT=dwarf` on the `Run tests` step; the
+  `Build app` step is untouched, so the shipped artifact keeps
+  full debug info and indexing settings.
+- Why (industry research 2026-12-22): GitHub's standard macOS
+  runner is a 3-core M1 with 7 GB RAM; every run is a fresh
+  machine, so Swift compiles cold and compile time grows with the
+  app — this slowdown is common, not TransPeek-specific. The
+  usual fixes in order: measure phases with
+  `-showBuildTimingSummary`, cache packages, skip indexing/dSYM/
+  signing work on test builds, split build-for-testing from
+  test-without-building, or pay for larger runners. DerivedData
+  cache via actions/cache often disappoints: a fresh checkout
+  resets file modification times, Xcode treats restored
+  DerivedData as stale and recompiles most of it, plus gigabytes
+  of cache download — on top of Manh's stale-result risk above,
+  it stays rejected. Paid larger runners are not needed yet:
+  public-repo minutes are free and the ceiling plus trims should
+  fit; revisit only if 60 minutes still cuts real runs.
+- How to verify next run: read the build timing summary in the
+  `Run tests` log, compare step durations against #514
+  (Run tests ≈27 min green, Build app cut at 40), and confirm
+  the job finishes inside 60 with an artifact. If a future run
+  still times out, the timing summary says which phase grew —
+  fix that phase, do not just raise the ceiling again blind.
 
 ## 5. Branch note — `m2-m3-tts-ocr` (DELETED 2026-11-17)
 

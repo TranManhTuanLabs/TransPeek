@@ -1,3 +1,4 @@
+import Defaults
 import Foundation
 import Observation
 
@@ -42,6 +43,8 @@ final class SpeechPlayer {
     private let detect: (String) -> DetectionResult
     // Candidate languages allowed to switch the voice.
     @ObservationIgnored private let candidateLanguages: Set<String>?
+    // Auto Switch toggle override for tests; nil reads Settings.
+    @ObservationIgnored private let autoSwitchEnabled: Bool?
 
     /// Current state. Observers (icon glyph, panel button) read this to
     /// show play / pause / resume. Set only through play/pause/resume/
@@ -94,7 +97,8 @@ final class SpeechPlayer {
         ttsCoordinator: TTSCoordinator,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
         detect: ((String) -> DetectionResult)? = nil,
-        candidateLanguages: Set<String>? = nil
+        candidateLanguages: Set<String>? = nil,
+        autoSwitchEnabled: Bool? = nil
     ) {
         self.ttsCoordinator = ttsCoordinator
         // Default: the real coordinator. Tests inject a fake.
@@ -104,6 +108,7 @@ final class SpeechPlayer {
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
         self.candidateLanguages = candidateLanguages
+        self.autoSwitchEnabled = autoSwitchEnabled
     }
 
     /// Whether a session is live (playing OR paused) — the speaker icon
@@ -201,16 +206,23 @@ final class SpeechPlayer {
         // it behaves as before.
         let map = TokenIndexMap(text: tail)
         // Build the hybrid candidate set at read time.
-        let candidates = candidateLanguages
-            ?? ListeningLanguages.current(fallbackLanguage: language)
-        let core = ListeningLanguages.currentCore(fallbackLanguage: language)
-            .intersection(candidates)
+        let enabled = autoSwitchEnabled ?? Defaults[.autoSwitchVoiceEnabled]
+        let candidates = ListeningLanguages.effectiveCandidates(
+            enabled: enabled,
+            fallbackLanguage: language,
+            candidates: candidateLanguages
+                ?? ListeningLanguages.current(fallbackLanguage: language)
+        )
+        let core = enabled
+            ? ListeningLanguages.currentCore(fallbackLanguage: language)
+                .intersection(candidates)
+            : candidates
         let segmentation = LanguageSegmenter.segmentation(
             for: map,
             fallbackLanguage: language,
             candidateLanguages: candidates,
             coreLanguages: core,
-            fastText: FastTextModelProvider.model(),
+            fastText: enabled ? FastTextModelProvider.model() : nil,
             detect: detect
         )
         let langSegments = segmentation.segments

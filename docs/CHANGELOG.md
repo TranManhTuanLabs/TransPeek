@@ -14,6 +14,15 @@
 - Diagnostics: added one combined `reading.log` timeline for highlight (sentence/cluster/block structure, word callbacks, transitions, frames, scroll hide/show) and auto-switch (session id, fallback, core/extra candidates, chosen voice segments with rates), with a Diagnose menu Open item; it writes only while diagnostics recording is on and includes the app version/build header.
 - Spec: Auto-play source / translation accessibility toggles recorded in `docs/FEATURES/SPEECH_PLAYER.md` §2 (not implemented on Mac yet).
 
+||||||| /tmp/autoswitch-sync/base/docs/CHANGELOG.md
+## 2026-12-19
+
+- Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.
+
+## 2026-12-18
+
+- Branch `feature/rest-window-speed`: two speakers (Read speaker on the Read Lite waiting screen; Reminder speaker + speed presets 150–500 WPM / 0.8x–1.5x in the Focus & Rest card), Try Now on both Focus and Rest eyes rows, `rateOverride` compile fix. Spec: `FEATURES/FAST_READ.md` §10.1. Awaiting Manh's live test before merge.
+
 ## 2026-11-23
 
 - 13:51 — Manh chốt: MỞ swipe ngang ở cửa sổ Nghỉ (panel vẫn khoá — không có tab nên không trùng); gộp theo vào phiên tiếp theo (lẻ gộp món 3/3). Ghi doc `FEATURES/FAST_READ.md` §2 + §10 (đợt docs này).

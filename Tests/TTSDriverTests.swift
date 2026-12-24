@@ -103,6 +103,20 @@ final class TTSDriverTests: XCTestCase {
         XCTAssertEqual(allowed.languageSegments(from: 0).map(\.language), ["en", "vi"])
     }
 
+    func testAutoSwitchOffKeepsOneVoice() {
+        // OFF keeps the selected language for the whole mixed text.
+        let mixed = TokenIndexMap(text: "Hello world. Xin chào thế giới.", wpm: 500, chunkSize: 6)
+        let driver = TTSDriver(
+            coordinator: coordinator,
+            map: mixed,
+            language: "vi",
+            detect: fakeDetect,
+            candidateLanguages: ["en", "vi"],
+            autoSwitchEnabled: false
+        )
+        XCTAssertEqual(driver.languageSegments(from: 0).map(\.language), ["vi"])
+    }
+
     // MARK: - Play / pause / stop (fake speech)
 
     func testPlaySpeaksFromCursorAndAdvances() async {

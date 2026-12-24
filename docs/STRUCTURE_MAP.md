@@ -23,6 +23,7 @@
 | `docs/ARCHITECTURE.md` | Kiến trúc tổng | Bản nháp |
 | `docs/DECISIONS.md` | Quyết định đã chốt + lý do | Đang dùng |
 | `docs/TROUBLESHOOTING.md` | Bài học bug khó | Đang dùng |
+| `docs/UPSTREAM_CATCHUP.md` | Theo dõi catch-up upstream MoePeek: đã lấy / không lấy / để sau | Đang dùng |
 | `docs/MASTER_PLAN.md` | Lộ trình | Bản nháp |
 | `docs/STRUCTURE_MAP.md` | Doc này | Bản nháp |
 | `docs/TASK_QUEUE.md` | Việc đang làm / chờ | Bản nháp |
@@ -51,6 +52,7 @@
 | `docs/RESEARCH/tts-speechify-naturalreader/` | Research TTS (6 báo cáo + 1 kế hoạch thử nghiệm bước 2) | Đang dùng |
 | `docs/RESEARCH/avspeechsynthesizer-voice-switch/` | Research TTS: đổi giọng giữa chừng có bị giật không (auto-switch lớp 2) | Đang dùng |
 | `docs/RESEARCH/transpeek-windows-packaging-signing/report.md` | Research đóng gói/ký/Store (Windows) | Đang dùng |
+| `docs/RESEARCH/dictionary-in-panel/report.md` | Từ điển trong panel: spec + UX đã chốt, module riêng kết nối nhẹ (§4.8) | Kế hoạch, chưa làm |
 
 ## 3. Cây docs
 
@@ -74,10 +76,12 @@ docs/
 │   ├── transpeek-panel-sizing/       # panel co dãn (gốc mac, đối chiếu Windows)
 │   ├── tts-speechify-naturalreader/  # TTS (6 báo cáo + 1 kế hoạch thử nghiệm bước 2)
 │   ├── avspeechsynthesizer-voice-switch/  # TTS: đổi giọng giữa chừng có bị giật không
-│   └── transpeek-windows-packaging-signing/  # đóng gói/ký/Store (Windows-specific)
+│   ├── transpeek-windows-packaging-signing/  # đóng gói/ký/Store (Windows-specific)
+│   └── dictionary-in-panel/      # từ điển trong panel: spec + UX, module riêng (kế hoạch, chưa làm)
 ├── ARCHITECTURE.md               # kiến trúc tổng
 ├── DECISIONS.md                  # quyết định đã chốt + lý do
 ├── TROUBLESHOOTING.md            # bài học bug khó
+├── UPSTREAM_CATCHUP.md           # catch-up upstream: đã lấy/không lấy/để sau
 ├── MASTER_PLAN.md                # lộ trình
 ├── STRUCTURE_MAP.md              # doc này (bản đồ + cây docs)
 ├── TASK_QUEUE.md                 # việc đang làm / chờ
@@ -112,6 +116,7 @@ docs/
 - [Quy tắc làm việc](AGENTS.md)
 - [Quyết định đã chốt](DECISIONS.md)
 - [Bài học bug khó](TROUBLESHOOTING.md)
+- [Upstream catch-up](UPSTREAM_CATCHUP.md)
 - [Bối cảnh AI](AI_CONTEXT.md)
 - [Trạng thái dự án](PROJECT_STATE.md)
 - [Log thay đổi theo ngày](CHANGELOG.md)
@@ -121,3 +126,4 @@ docs/
 - [Fast Read: icon giả khi bôi đen trong Read](UI/UX_DESIGN/FAST_READ_SELECT_ICON.md)
 - [Highlight: màu + hiện/ẩn 4 lớp](UI/UX_DESIGN/HIGHLIGHT_COLORS_UX_SPEC.md)
 - [Chỉ mục UX](UI_DESIGN.md)
+- [Từ điển trong panel (kế hoạch, chưa làm)](RESEARCH/dictionary-in-panel/report.md)

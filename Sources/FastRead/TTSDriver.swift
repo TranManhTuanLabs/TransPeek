@@ -1,3 +1,4 @@
+import Defaults
 import Foundation
 
 /// TTS driver (SwiftRead direction, step 2c — Manh 2026-11-29;
@@ -23,10 +24,15 @@ final class TTSDriver: WordPlayerDriver {
     private let coordinator: TTSCoordinator
     private let map: TokenIndexMap
     private let language: String
+    // Fixed speech rate for this read (reminder profile); nil uses
+    // the coordinator's per-language / global Read rate.
+    private let rateOverride: Float?
     private let speak: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool
     private let detect: (String) -> DetectionResult
     // Candidate languages allowed to switch the voice.
     private let candidateLanguages: Set<String>?
+    // Auto Switch toggle override for tests; nil reads Settings.
+    private let autoSwitchEnabled: Bool?
     // Last candidate tiers used for segmenting, for diagnostics.
     private var lastCandidates: Set<String> = []
     private var lastCoreCandidates: Set<String> = []
@@ -40,13 +46,16 @@ final class TTSDriver: WordPlayerDriver {
         coordinator: TTSCoordinator,
         map: TokenIndexMap,
         language: String,
+        rateOverride: Float? = nil,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
         detect: ((String) -> DetectionResult)? = nil,
-        candidateLanguages: Set<String>? = nil
+        candidateLanguages: Set<String>? = nil,
+        autoSwitchEnabled: Bool? = nil
     ) {
         self.coordinator = coordinator
         self.map = map
         self.language = language
+        self.rateOverride = rateOverride
         // Default: the real coordinator. Tests inject a fake.
         self.speak = speak ?? { [coordinator] segments, onRange in
             await coordinator.speakContinuousSegments(segments, onWordRange: onRange)
@@ -54,6 +63,7 @@ final class TTSDriver: WordPlayerDriver {
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
         self.candidateLanguages = candidateLanguages
+        self.autoSwitchEnabled = autoSwitchEnabled
     }
 
     /// Start speaking from `tokenIndex`. Stops any in-flight speech
@@ -70,7 +80,7 @@ final class TTSDriver: WordPlayerDriver {
             TTSSpeechSegment(
                 text: (map.text as NSString).substring(with: segment.range),
                 language: segment.language,
-                rate: coordinator.effectiveRate(for: segment.language)
+                rate: rateOverride ?? coordinator.effectiveRate(for: segment.language)
             )
         }
         let bases = langSegments.map { $0.range.location }
@@ -147,18 +157,25 @@ final class TTSDriver: WordPlayerDriver {
         guard !map.tokens.isEmpty else { return [] }
         let clamped = min(max(tokenIndex, 0), map.tokens.count - 1)
         // Build the hybrid candidate set at read time.
-        let candidates = candidateLanguages
-            ?? ListeningLanguages.current(fallbackLanguage: language)
+        let enabled = autoSwitchEnabled ?? Defaults[.autoSwitchVoiceEnabled]
+        let candidates = ListeningLanguages.effectiveCandidates(
+            enabled: enabled,
+            fallbackLanguage: language,
+            candidates: candidateLanguages
+                ?? ListeningLanguages.current(fallbackLanguage: language)
+        )
         lastCandidates = candidates
-        let core = ListeningLanguages.currentCore(fallbackLanguage: language)
-            .intersection(candidates)
+        let core = enabled
+            ? ListeningLanguages.currentCore(fallbackLanguage: language)
+                .intersection(candidates)
+            : candidates
         let segmentation = LanguageSegmenter.segmentation(
             for: map,
             from: clamped,
             fallbackLanguage: language,
             candidateLanguages: candidates,
             coreLanguages: core,
-            fastText: FastTextModelProvider.model(),
+            fastText: enabled ? FastTextModelProvider.model() : nil,
             detect: detect
         )
         lastCoreCandidates = segmentation.coreLanguages
