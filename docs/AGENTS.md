@@ -4,6 +4,13 @@
 > Bối cảnh tổng: `AI_CONTEXT.md`. Trạng thái hiện tại: `PROJECT_STATE.md`.
 > Bản đồ docs: `STRUCTURE_MAP.md`.
 
+> Internal strategy, pricing, Pro gating and competitor analysis for
+> this project live in the private Internal-Docs repo under
+> `projects/transpeek/`. Read its README index first before strategy or
+> competitor work. Never copy that content into this repo, public or
+> private; this repo holds only its own technical docs and neutral
+> technical conclusions, with no link back.
+
 ## 1. Commit và đẩy code
 
 - **Làm local hết tới cuối Phase/milestone lớn rồi mới đẩy lên GitHub MỘT đợt**,
