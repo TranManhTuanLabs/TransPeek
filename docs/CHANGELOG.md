@@ -3,6 +3,10 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-26
+
+- Branch `feature/tts-local-engine`: VieNeu v3 Nano in-app like Windows — bundled signed ONNX Runtime + sea-g2p, pinned model/data download, Hữu Quân default + Mỹ Duyên enabled, full 11-voice preview, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test before merge.
+
 ## 2026-12-19
 
 - Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.

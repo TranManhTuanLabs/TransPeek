@@ -21,3 +21,6 @@ Tuist/.build/
 
 # Sparkle appcast (generated locally or by CI)
 appcast.xml
+
+# VieNeu native engines fetched/built at build time, embedded signed
+VendorGenerated/
