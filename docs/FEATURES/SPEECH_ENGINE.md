@@ -58,6 +58,90 @@ VieNeu Nano in-app wiring on `feature/tts-local-engine`; live test pending.
   Never use the v2 CC BY-NC voice pack or proprietary vieneu.io/v4 assets.
   Dictionary provenance remains a store-release legal check.
 
+### Engine lessons and invariants (2026-12-26)
+
+These rules apply to VieNeu Nano and to every local or cloud speech engine
+added later. They exist so a new engine stays a thin adapter instead of
+becoming a second Speak/Read implementation.
+
+1. **One shared engine-adapter and model framework.**
+   - The shared framework owns the engine interface, voice catalogue shape,
+     model manifest, download/install/remove/status, version and official
+     link display, background model loading and synthesis, cancellation,
+     error reporting, and fallback to the system voice.
+   - A model manifest pins the exact revision, file list, sizes and hashes.
+     Downloads write `.part` files first, verify before install or engine
+     load, and can retry per file. Speak and preview never silently start
+     a large model download; preview-before-download uses an official
+     sample when available, then local synthesis after installation.
+   - An engine adapter owns only what is engine-specific: phonemization,
+     inference graphs or API calls, native bridge, voice identifiers, and
+     converting engine output to the shared audio result. It does not own
+     panel UI, Read/Speak controllers, pause/stop, highlight, or a private
+     download/settings flow.
+   - Executable engine code is bundled and signed with the app; runtime
+     downloads are model/data only. This keeps the trust chain and store
+     route clean, and updates to executable engines ride with app releases.
+   - Catalogue visibility and Speak eligibility are separate: a voice may
+     be listed and preview-only without ever being saved as the Speak/Read
+     voice. Adding an engine means adding an adapter, catalogue and
+     manifest to the shared framework — not parallel player logic.
+
+2. **Speed has exactly one owner.**
+   - For engines that return audio (local or cloud), synthesis produces
+     natural-rate audio and the existing player/coordinator owns the user
+     speed, WPM mapping, pause/resume position and highlight timing.
+   - The adapter must not also time-stretch or rate-scale the audio unless
+     the shared contract is explicitly changed and the player bypass is
+     made visible in code and tests. Applying speed in both layers squares
+     the rate (for example 2x becomes effectively 4x) and desynchronizes
+     sentence highlight from what is heard.
+   - System voices are the exception that proves the rule: there is no
+     returned audio file, so the synthesizer utterance rate is the single
+     owner for that path. Never stack utterance rate, adapter rate and
+     player rate on the same utterance.
+   - Regression check for every new engine: 0.5x, 1x and 2x change duration
+     once, highlight stays with the spoken sentence, and pause/resume does
+     not restart or skip audio.
+
+3. **Stream and session lifetime is explicit.**
+   - The coordinator/session retains the synthesis task, engine session,
+     audio stream/player and prefetched next sentence until playback
+     finishes, is cancelled, or fails. A local variable or a fire-and-forget
+     task must never be the only owner of an in-flight stream; deallocation
+     mid-stream is a silent-stop bug, not a cancellation feature.
+   - Every utterance/session carries a generation or token. Stop, a new
+     utterance, voice/model change, model removal and app quit invalidate
+     the old generation; late synthesis chunks, callbacks and prefetches
+     from an invalidated generation are dropped, so stopped speech never
+     resumes by itself.
+   - Pause keeps the session and position alive; stop tears it down.
+     Buffers and temporary audio are released only after playback ends or
+     cancellation completes. On synthesis error, fallback happens once for
+     that utterance — never overlapping local audio, system voice and a
+     late retry at the same time.
+   - Regression check: stop during synthesis, stop during playback, rapid
+     Speak → Speak, pause → resume, and remove-model-while-ready must all
+     end with exactly zero or one voice speaking, never two.
+
+4. **Auto Switch OFF still detects — it just keeps one voice.**
+   - The Auto Switch voice toggle (default ON, free to turn off) controls
+     per-word/per-segment voice switching only. OFF does not mean "no
+     language detection" and must not silently fall back to a fixed English
+     voice reading a Vietnamese passage.
+   - With OFF, detect the dominant language of the passage or sentence
+     once — or honour an explicit source/target language when the user has
+     chosen one — then read the whole utterance with that single voice.
+     Mixed-language words are pronounced by that one voice; that is the
+     user's escape hatch when autoswitch misrecognises too often.
+   - With ON, the existing sequence-scored autoswitch may switch voices at
+     segment boundaries. The toggle therefore changes switching behaviour,
+     not whether the app understands which language it is reading.
+   - Regression check: OFF with a Vietnamese passage picks the Vietnamese
+     voice for the whole passage, OFF with an English passage picks the
+     English voice, and neither switches mid-sentence; ON still switches
+     on the mixed-language sample.
+
 ### UX placement
 
 - Settings → Audio: Service, Local voice (Pro), Preferences, System
