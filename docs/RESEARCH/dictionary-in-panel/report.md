@@ -2,6 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
+- Updated: 2026-12-27 — Settings Dictionary tab shows the shared panel favicon left of each link (§4.9, Manh).
 - Updated: 2026-12-23 — open-mode selector button at the end of the favicon row (§4.9, Manh via Windows).
 - Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI blue-panel values replacing the provisional size (§5.3, measured 2026-12-22) and content corrected to translated target text only, no buttons or dictionary-links row (Manh, 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
 - Updated: 2026-12-21 — module-boundary principle added (§4.8); Manh approved building gate 0 + step 1 on branch `feature/dictionary-wkwebview`, with a third open mode **In popup browser** as the new default (§4.9).
@@ -241,6 +242,14 @@ both read/write the one shared remembered setting
 changing either applies to the next lookup of every link. No separate
 setting, no per-link mode.
 
+**Settings Dictionary favicons (Manh 2026-12-27):** each row in
+Settings → Dictionary → Dictionary Links shows the same 16 pt favicon
+on the left of the link name/URL as the panel dictionary bar. Both
+surfaces use the shared `DictionaryLinkIconView` and `FaviconService`
+cache, with the same fallback order: site favicon, SF Symbol, then
+first-letter tile. Adding or editing a link therefore needs no separate
+icon data or cache.
+
 All three presentations belong to the same separate dictionary module
 (§4.8, `Sources/Dictionary/`); the panel only passes word + chosen link
 and, for In app, presents/dismisses. The chosen mode is remembered
@@ -258,7 +267,8 @@ outside keeps the popup open (temporary, open decision);
 switching modes in Settings is remembered and applies to the next
 lookup; selector at the end of the favicon row scrolls with the row,
 hover names the current mode, menu checkmark matches Settings, and
-changing it there syncs Settings; In browser opens externally; panel translation state intact
+changing it there syncs Settings; Settings Dictionary rows show the
+shared favicon left of every default/custom link; In browser opens externally; panel translation state intact
 after every exit.
 
 ## 5. Quick panel — instantly translate inside the dictionary (built on branch, Manh 2026-12-22)

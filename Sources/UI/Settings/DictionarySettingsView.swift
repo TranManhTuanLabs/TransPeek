@@ -9,7 +9,8 @@ import SwiftUI
 /// it is a `Group` of `Section`s, not a `Form` itself.
 ///
 /// - Display mode picker (Icon + Text / Icon only).
-/// - List of current links with edit (sheet) and delete.
+/// - List of current links, each with the shared panel favicon on its left,
+///   plus edit (sheet) and delete.
 /// - Add form with `{word}` / `{text}` hint and validation.
 /// - Reset to the built-in defaults.
 struct DictionarySettingsView: View {
@@ -46,7 +47,9 @@ struct DictionarySettingsView: View {
 
             Section(String(localized: "Dictionary Links")) {
                 ForEach(links) { link in
-                    HStack {
+                    HStack(spacing: 8) {
+                        // Same favicon component/cache as the panel dictionary bar.
+                        DictionaryLinkIconView(link: link)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(link.name)
                             Text(link.urlTemplate)

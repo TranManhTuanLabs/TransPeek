@@ -27,7 +27,6 @@ struct DictionaryBarView: View {
     @Default(.dictionaryDisplayMode) private var displayMode
     @Default(.dictionaryOpenMode) private var openMode
     @Default(.popupFontSize) private var fontSize
-    @StateObject private var faviconService = FaviconService.shared
     @State private var links: [DictionaryLink] = DictionaryLink.load()
 
     var body: some View {
@@ -53,11 +52,6 @@ struct DictionaryBarView: View {
             // becomes a hit view and cannot affect clicks or dragging.
             .background { DictionaryBarMarker() }
             .onAppear { links = DictionaryLink.load() }
-            .task(id: links) {
-                for link in links {
-                    _ = await faviconService.image(for: link)
-                }
-            }
         }
     }
 
@@ -97,7 +91,7 @@ struct DictionaryBarView: View {
             open(link)
         } label: {
             HStack(spacing: 4) {
-                linkIcon(for: link)
+                DictionaryLinkIconView(link: link)
                 if displayMode == .iconText {
                     Text(link.name)
                         .font(.system(size: CGFloat(fontSize)))
@@ -138,29 +132,43 @@ struct DictionaryBarView: View {
         }
     }
 
-    @ViewBuilder
-    private func linkIcon(for link: DictionaryLink) -> some View {
-        if let favicon = faviconService.cachedImage(for: link) {
-            Image(nsImage: favicon)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
+}
+
+/// Shared dictionary-link icon for the panel bar and Settings Dictionary tab.
+/// Loads through the same `FaviconService` cache; fallback order matches the
+/// panel: favicon, SF Symbol, then first-letter tile.
+struct DictionaryLinkIconView: View {
+    let link: DictionaryLink
+    @StateObject private var faviconService = FaviconService.shared
+
+    var body: some View {
+        Group {
+            if let favicon = faviconService.cachedImage(for: link) {
+                Image(nsImage: favicon)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 16, height: 16)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+            } else if let symbolName = link.iconSystemName, !symbolName.isEmpty {
+                Image(systemName: symbolName)
+                    .font(.system(size: 14))
+                    .frame(width: 16, height: 16)
+            } else {
+                // First-letter tile when no favicon is available.
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color.secondary.opacity(0.15))
+                    Text(String(link.name.prefix(1)).uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
                 .frame(width: 16, height: 16)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
-        } else if let symbolName = link.iconSystemName, !symbolName.isEmpty {
-            Image(systemName: symbolName)
-                .font(.system(size: 14))
-                .frame(width: 16, height: 16)
-        } else {
-            // First-letter tile (SPEC §3.2 fallback when no favicon is available).
-            ZStack {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.secondary.opacity(0.15))
-                Text(String(link.name.prefix(1)).uppercased())
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
             }
-            .frame(width: 16, height: 16)
         }
+        .task(id: link) {
+            _ = await faviconService.image(for: link)
+        }
+        .accessibilityHidden(true)
     }
 }
 
