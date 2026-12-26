@@ -1,53 +1,47 @@
 import Foundation
 
-// VieNeu v3 Turbo preset voices (SDK 3.7.1, verified 2026-12-21 from
-// the official model card): all 23 ship, Apache-2.0 including the
-// preset assets. Temporary default Minh Quân until Manh listens and
-// picks another. Never add the v2 pack (CC BY-NC) here.
+// Purpose: VieNeu v3 Nano 11-voice roster, matching Windows exactly.
 enum VieNeuVoiceCatalogue {
-    // Pinned SDK version this roster was taken from; the roster
-    // changes between versions, so updates ride with app releases.
-    static let sdkVersion = "3.7.1"
+    // Purpose: pinned Nano model revision shown in Settings.
+    static let modelVersion = "v3 Nano (58743fb)"
+    // Purpose: official model page for version checking.
+    static let officialURL = URL(string: "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Nano")!
 
-    // The full 23-voice preset list: name, region, sex, character.
+    // Purpose: full catalogue; Hữu Quân + Mỹ Duyên enabled for Speak/Read.
     static let voices: [LocalTTSVoice] = [
-        voice("Anh Khôi", .north, .male, .storytelling),
-        voice("Mai Anh", .north, .female, .news),
-        voice("Minh Quân", .north, .male, .natural),
-        voice("Minh Đức", .north, .male, .news),
-        voice("Mạnh Dũng", .north, .male, .natural),
-        voice("Ngọc Huyền", .north, .female, .natural),
-        voice("Ngọc Linh", .north, .female, .storytelling),
-        voice("Phạm Tuyên", .north, .male, .natural),
-        voice("Quỳnh Anh", .north, .female, .storytelling),
-        voice("Thanh Bình", .north, .male, .storytelling),
-        voice("Trúc Ly", .north, .female, .natural),
-        voice("Xuân Vĩnh", .north, .male, .natural),
-        voice("Đoan Trang", .north, .female, .natural),
-        voice("Ngọc Trân", .central, .female, .natural),
-        voice("Quang Sơn", .central, .male, .natural),
-        voice("Adam", .south, .male, .natural),
-        voice("Kim Thanh", .south, .female, .storytelling),
-        voice("Minh Triết", .south, .male, .news),
-        voice("Mỹ Duyên", .south, .female, .storytelling),
-        voice("Thái Sơn", .south, .male, .storytelling),
-        voice("Thùy Dung", .south, .female, .news),
-        voice("Thục Đoan", .south, .female, .storytelling),
-        voice("Đức Trí", .south, .male, .storytelling),
+        voice("adam", "Adam", .south, .male, .natural, false),
+        voice("ai_han", "Ái Hân", .south, .female, .news, false),
+        voice("my_duyen", "Mỹ Duyên", .north, .female, .storytelling, true),
+        voice("duc_tri", "Đức Trí", .north, .male, .storytelling, false),
+        voice("huu_quan", "Hữu Quân", .north, .male, .news, true),
+        voice("xuan_tien", "Xuân Tiên", .north, .female, .news, false),
+        voice("mai_anh", "Mai Anh", .north, .female, .news, false),
+        voice("truc_ly", "Trúc Ly", .north, .female, .natural, false),
+        voice("anh_khoi", "Anh Khôi", .north, .male, .storytelling, false),
+        voice("minh_quan", "Minh Quân", .north, .male, .natural, false),
+        voice("manh_dung", "Mạnh Dũng", .north, .male, .natural, false),
     ]
 
-    // Temporary default voice, upstream's own default too.
-    static var defaultVoice: LocalTTSVoice {
-        voices.first { $0.name == "Minh Quân" } ?? voices[0]
+    // Purpose: default voice chosen by Manh Tuan after listening.
+    static var defaultVoice: LocalTTSVoice { voices.first { $0.id == "huu_quan" } ?? voices[0] }
+    // Purpose: voices allowed to run Speak/Read.
+    static var enabledVoices: [LocalTTSVoice] { voices.filter(\.isEnabledForSpeak) }
+
+    // Purpose: resolve any catalogue id/name, falling back to default.
+    static func resolve(_ idOrName: String?) -> LocalTTSVoice {
+        voices.first { $0.id == idOrName || $0.name == idOrName } ?? defaultVoice
     }
 
-    // Builds one catalogue entry; the name is also the stable id.
-    private static func voice(
-        _ name: String,
-        _ region: LocalTTSVoice.Region,
-        _ sex: LocalTTSVoice.Sex,
-        _ character: LocalTTSVoice.Character
-    ) -> LocalTTSVoice {
-        LocalTTSVoice(id: name, name: name, region: region, sex: sex, character: character)
+    // Purpose: resolve only an enabled Speak voice, migrating stale values.
+    static func resolveEnabled(_ idOrName: String?) -> LocalTTSVoice {
+        enabledVoices.first { $0.id == idOrName || $0.name == idOrName } ?? defaultVoice
+    }
+
+    // Purpose: build one catalogue entry.
+    private static func voice(_ id: String, _ name: String, _ region: LocalTTSVoice.Region,
+                              _ sex: LocalTTSVoice.Sex, _ character: LocalTTSVoice.Character,
+                              _ enabled: Bool) -> LocalTTSVoice {
+        LocalTTSVoice(id: id, name: name, region: region, sex: sex,
+                      character: character, isEnabledForSpeak: enabled)
     }
 }
