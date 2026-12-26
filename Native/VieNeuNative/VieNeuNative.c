@@ -396,3 +396,84 @@ int tp_vieneu_infer(TPVieNeuEngine *engine, const int64_t *ids, int ids_len,
 
 // Purpose: free bridge allocations from Swift.
 void tp_vieneu_free(void *pointer) { free(pointer); }
+
+// Purpose: zlib inflate for deflated NPZ entries.
+#include <zlib.h>
+
+// Purpose: read a little-endian uint16 from zip bytes.
+static unsigned read_u16(const unsigned char *p) { return p[0] | (p[1] << 8); }
+// Purpose: read a little-endian uint32 from zip bytes.
+static unsigned read_u32(const unsigned char *p) {
+    return p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned)p[3] << 24);
+}
+
+// Purpose: extract one float32 .npy entry from constants.npz.
+int tp_vieneu_read_npz_floats(const char *path, const char *entry,
+                              float **out_values, int *out_count,
+                              char *error, int error_len) {
+    *out_values = NULL;
+    *out_count = 0;
+    FILE *file = fopen(path, "rb");
+    if (!file) { set_error(error, error_len, "constants.npz could not be opened"); return 0; }
+    fseek(file, 0, SEEK_END);
+    long file_size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    unsigned char *zip = malloc((size_t)file_size);
+    if (!zip || fread(zip, 1, (size_t)file_size, file) != (size_t)file_size) {
+        fclose(file); free(zip); set_error(error, error_len, "constants.npz could not be read"); return 0;
+    }
+    fclose(file);
+
+    unsigned char *raw = NULL;
+    size_t raw_size = 0;
+    for (long offset = 0; offset + 30 <= file_size;) {
+        if (read_u32(zip + offset) != 0x04034b50) break;
+        unsigned method = read_u16(zip + offset + 8);
+        unsigned compressed_size = read_u32(zip + offset + 18);
+        unsigned uncompressed_size = read_u32(zip + offset + 22);
+        unsigned name_len = read_u16(zip + offset + 26);
+        unsigned extra_len = read_u16(zip + offset + 28);
+        const char *name = (const char *)(zip + offset + 30);
+        long data_offset = offset + 30 + name_len + extra_len;
+        if (strlen(entry) == name_len && memcmp(name, entry, name_len) == 0) {
+            raw = malloc(uncompressed_size);
+            raw_size = uncompressed_size;
+            if (!raw) break;
+            if (method == 0) {
+                memcpy(raw, zip + data_offset, uncompressed_size);
+            } else if (method == 8) {
+                z_stream stream = {0};
+                stream.next_in = zip + data_offset;
+                stream.avail_in = compressed_size;
+                stream.next_out = raw;
+                stream.avail_out = uncompressed_size;
+                if (inflateInit2(&stream, -MAX_WBITS) != Z_OK ||
+                    inflate(&stream, Z_FINISH) != Z_STREAM_END) {
+                    inflateEnd(&stream);
+                    free(raw); raw = NULL;
+                } else {
+                    inflateEnd(&stream);
+                }
+            } else {
+                free(raw); raw = NULL;
+            }
+            break;
+        }
+        offset = data_offset + compressed_size;
+    }
+    free(zip);
+    if (!raw || raw_size < 10) {
+        free(raw); set_error(error, error_len, "constants.npz entry missing"); return 0;
+    }
+    // Purpose: .npy v1 header is 10 bytes plus a uint16 header length.
+    size_t header = 10 + read_u16(raw + 8);
+    if (header >= raw_size) { free(raw); set_error(error, error_len, "constants.npz header invalid"); return 0; }
+    size_t count = (raw_size - header) / sizeof(float);
+    float *values = malloc(count * sizeof(float));
+    if (!values) { free(raw); set_error(error, error_len, "out of memory"); return 0; }
+    memcpy(values, raw + header, count * sizeof(float));
+    free(raw);
+    *out_values = values;
+    *out_count = (int)count;
+    return 1;
+}

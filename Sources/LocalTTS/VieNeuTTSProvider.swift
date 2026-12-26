@@ -2,69 +2,93 @@ import AVFoundation
 import Foundation
 import SwiftUI
 
-// VieNeu local voice as a TTS provider (Manh 2026-12-21): Speak and
-// the panel speakers use it when selected in Settings → Service.
-// Synthesis runs in the user's local VieNeu server (OpenAI-compatible
-// /v1/audio/speech, same pattern as Rapid-MLX/LM Studio); in-app ONNX
-// synthesis is the later route in docs/FEATURES/SPEECH_ENGINE.md §3.
-// One voice reads mixed Vietnamese–English text, so auto-switch
-// segments are joined and spoken by the single chosen voice.
-// System voices stay the default and the fallback: selecting this
-// provider is opt-in, and a stopped server reports a clean error
-// instead of speaking with the wrong voice.
+// Purpose: VieNeu Nano as a TTS provider using the existing player path.
 @MainActor
 final class VieNeuTTSProvider: NSObject, TTSProvider {
     let id = "vieneu-local"
-    let displayName = "VieNeu Local (Pro preview)"
+    let displayName = "VieNeu Local (Pro)"
     let iconSystemName = "waveform"
     let isAvailable = true
-    var isConfigured: Bool { true }
+    var isConfigured: Bool { VieNeuModelManager.isDownloaded }
 
-    // Player for the synthesized clip; replaced on every speak.
+    // Purpose: player for the current synthesized sentence.
     private var player: AVAudioPlayer?
-    // Resumes the waiting speak call when playback ends or stops.
+    // Purpose: resumes the waiting speak call when playback ends/stops.
     private var finishContinuation: CheckedContinuation<Void, Never>?
+    // Purpose: stop generation checked between and after synthesis chunks.
+    private var generation = 0
 
-    // Server base URL, editable in this provider's settings.
-    static var serverBaseURL: String {
-        get { UserDefaults.standard.string(forKey: "transpeek_vieNeuServerURL") ?? "http://localhost:8000/v1" }
-        set { UserDefaults.standard.set(newValue, forKey: "transpeek_vieNeuServerURL") }
+    // Purpose: selected enabled voice id, migrating stale Turbo names.
+    static var selectedVoiceId: String {
+        get {
+            let stored = UserDefaults.standard.string(forKey: "transpeek_localTTSVoice")
+            return VieNeuVoiceCatalogue.resolveEnabled(stored).id
+        }
+        set {
+            UserDefaults.standard.set(
+                VieNeuVoiceCatalogue.resolveEnabled(newValue).id,
+                forKey: "transpeek_localTTSVoice")
+        }
     }
 
-    // Chosen preset voice, shared with the Settings preview picker.
-    static var selectedVoiceName: String {
-        get { UserDefaults.standard.string(forKey: "transpeek_localTTSVoice") ?? VieNeuVoiceCatalogue.defaultVoice.name }
-        set { UserDefaults.standard.set(newValue, forKey: "transpeek_localTTSVoice") }
-    }
-
-    // Speaks one text through the local VieNeu server.
+    // Purpose: speak one text with the selected enabled Nano voice.
     func speak(_ text: String, language: String, accent: TTSAccent, rate: Float) async throws {
-        let data = try await synthesize(text)
-        try await play(data)
+        try checkGate()
+        let voice = VieNeuVoiceCatalogue.resolveEnabled(Self.selectedVoiceId)
+        let data = try await VieNeuNanoEngine.shared.synthesizeWAV(text: text, voice: voice)
+        try await play(data, rate: rate)
     }
 
-    // One local voice reads the mixed text: auto-switch segments are
-    // not voice-switched. Highlight timing is per sentence chunk
-    // (the engine reports no word timing): each sentence is
-    // synthesized and played in turn, reporting its range first so
-    // Read/Speak highlight follows sentence by sentence.
+    // Purpose: single-text path with sentence highlight.
+    func speakWithWordTracking(
+        _ text: String, language: String, accent: TTSAccent, rate: Float,
+        onWordRange: @escaping @MainActor (NSRange) -> Void
+    ) async throws {
+        let segment = TTSSpeechSegment(text: text, language: language, rate: rate)
+        try await speakSegmentsWithWordTracking([segment], accent: accent) { _, range in
+            onWordRange(range)
+        }
+    }
+
+    // Purpose: one Nano voice reads mixed text; highlight follows sentences.
     func speakSegmentsWithWordTracking(
         _ segments: [TTSSpeechSegment],
         accent: TTSAccent,
         onWordRange: @escaping @MainActor (Int, NSRange) -> Void
     ) async throws {
+        try checkGate()
+        let voice = VieNeuVoiceCatalogue.resolveEnabled(Self.selectedVoiceId)
+        let runGeneration = generation
+        // Purpose: flatten segments into sentence jobs with highlight ranges.
+        var jobs: [(segment: Int, text: String, range: NSRange, rate: Float)] = []
         for (index, segment) in segments.enumerated() {
             for chunk in Self.sentenceChunks(segment.text) {
-                guard !Task.isCancelled else { return }
-                onWordRange(index, chunk.range)
-                let data = try await synthesize(chunk.text)
-                try await play(data)
+                jobs.append((index, chunk.text, chunk.range, segment.rate))
             }
+        }
+        // Purpose: prefetch next sentence while the current one plays.
+        var nextData: Data?
+        for (position, job) in jobs.enumerated() {
+            guard !Task.isCancelled, generation == runGeneration else { return }
+            let data: Data
+            if let prefetched = nextData {
+                data = prefetched
+                nextData = nil
+            } else {
+                data = try await VieNeuNanoEngine.shared.synthesizeWAV(text: job.text, voice: voice)
+            }
+            guard !Task.isCancelled, generation == runGeneration else { return }
+            onWordRange(job.segment, job.range)
+            let following = position + 1 < jobs.count ? jobs[position + 1] : nil
+            let prefetch = following.map { next in
+                Task { try? await VieNeuNanoEngine.shared.synthesizeWAV(text: next.text, voice: voice) }
+            }
+            try await play(data, rate: job.rate)
+            if let prefetch { nextData = await prefetch.value }
         }
     }
 
-    // Splits text into sentence chunks with UTF-16 ranges, keeping
-    // the range mapping the caller uses for highlight.
+    // Purpose: sentence chunks with UTF-16 ranges for highlight.
     static func sentenceChunks(_ text: String) -> [(text: String, range: NSRange)] {
         var chunks: [(String, NSRange)] = []
         let nsText = text as NSString
@@ -82,58 +106,32 @@ final class VieNeuTTSProvider: NSObject, TTSProvider {
             : chunks
     }
 
-    // Stops playback and releases the waiting speak call.
+    // Purpose: stop playback and invalidate in-flight synthesis results.
     func stop() {
+        generation += 1
         player?.stop()
         player = nil
         finishContinuation?.resume()
         finishContinuation = nil
     }
 
-    // Provider settings: server URL plus how to start the server.
+    // Purpose: provider settings show model state and download controls.
     func makeSettingsView() -> AnyView {
         AnyView(VieNeuProviderSettingsView())
     }
 
-    // Requests WAV audio from the local server for the chosen voice.
-    private func synthesize(_ text: String) async throws -> Data {
-        // Paid gate: local voice Speak/Read needs Pro, or the Paid
-        // features test toggle ON while testing (preview stays free).
+    // Purpose: Paid gate; locked use falls back to system voice upstream.
+    private func checkGate() throws {
         guard LocalTTSFeatureGate().canUseLocalVoice else {
-            throw TTSError.networkError("Local voice is a paid feature. Turn on Paid features (test) in Settings to test it.")
+            throw TTSError.networkError("Local voice is a paid feature")
         }
-        guard let url = URL(string: Self.serverBaseURL + "/audio/speech") else {
-            throw TTSError.networkError("VieNeu server URL is invalid: \(Self.serverBaseURL)")
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 120
-        let body: [String: String] = [
-            "model": "vieneu-v3-turbo",
-            "voice": Self.selectedVoiceName,
-            "input": text,
-            "response_format": "wav",
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await URLSession.shared.data(for: request)
-        } catch {
-            throw TTSError.networkError(
-                "VieNeu server not running at \(Self.serverBaseURL). Start it with: uv run python -m apps.openai_speech"
-            )
-        }
-        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-            throw TTSError.networkError("VieNeu server error (HTTP \(http.statusCode)) at \(Self.serverBaseURL)")
-        }
-        return data
     }
 
-    // Plays synthesized audio and returns when it ends or is stopped.
-    private func play(_ data: Data) async throws {
-        stop()
+    // Purpose: play WAV data at the requested rate until ended/stopped.
+    private func play(_ data: Data, rate: Float) async throws {
+        player?.stop()
+        finishContinuation?.resume()
+        finishContinuation = nil
         let newPlayer: AVAudioPlayer
         do {
             newPlayer = try AVAudioPlayer(data: data)
@@ -142,6 +140,9 @@ final class VieNeuTTSProvider: NSObject, TTSProvider {
         }
         player = newPlayer
         newPlayer.delegate = self
+        newPlayer.enableRate = true
+        newPlayer.rate = min(2.0, max(0.5, rate))
+        newPlayer.prepareToPlay()
         newPlayer.play()
         await withCheckedContinuation { continuation in
             finishContinuation = continuation
@@ -149,7 +150,7 @@ final class VieNeuTTSProvider: NSObject, TTSProvider {
     }
 }
 
-// Playback-finished callback releasing the waiting speak call.
+// Purpose: playback-finished callback releasing the waiting speak call.
 extension VieNeuTTSProvider: AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
@@ -159,17 +160,27 @@ extension VieNeuTTSProvider: AVAudioPlayerDelegate {
     }
 }
 
-// Settings rows for the VieNeu provider: server URL and start hint.
+// Purpose: model status/download rows under the Service picker.
 private struct VieNeuProviderSettingsView: View {
-    // Editable server base URL, saved on change.
-    @State private var serverURL = VieNeuTTSProvider.serverBaseURL
+    @ObservedObject private var manager = VieNeuModelManager.shared
 
     var body: some View {
-        TextField("VieNeu server URL", text: $serverURL)
-            .onChange(of: serverURL) { _, value in
-                VieNeuTTSProvider.serverBaseURL = value
+        HStack {
+            Image(systemName: manager.status.iconSystemName)
+            Text(manager.status.label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            if manager.status == .ready {
+                Button("Remove") { manager.remove() }
+            } else if case .downloading = manager.status {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Download model") { manager.download() }
             }
-        Text("Runs on your Mac: clone pnnbao97/VieNeu-TTS, then uv sync and uv run python -m apps.openai_speech. Pick the voice in Local voice (Pro) below.")
+        }
+        .task { manager.refreshStatus() }
+        Text("VieNeu \(VieNeuVoiceCatalogue.modelVersion) runs in the app. The model downloads once; Speak never downloads by surprise.")
             .font(.caption)
             .foregroundStyle(.secondary)
     }

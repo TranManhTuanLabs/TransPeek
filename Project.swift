@@ -102,6 +102,7 @@ let project = Project(
                 "HEADER_SEARCH_PATHS": "$(SRCROOT)/VendorGenerated/onnxruntime/include $(SRCROOT)/Native/VieNeuNative/include",
                 "CLANG_ENABLE_MODULES": "YES",
                 "DEFINES_MODULE": "YES",
+                "OTHER_LDFLAGS": "-lz",
             ])
         ),
         .target(

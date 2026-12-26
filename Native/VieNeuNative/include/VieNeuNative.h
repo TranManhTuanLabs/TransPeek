@@ -24,6 +24,10 @@ int tp_vieneu_infer(TPVieNeuEngine *engine, const int64_t *ids, int ids_len,
                     const float *null_style, int null_style_len,
                     double flow_fps, float **out_samples, int *out_count,
                     char *error, int error_len);
+// Purpose: read one float32 .npy entry from constants.npz.
+int tp_vieneu_read_npz_floats(const char *path, const char *entry,
+                              float **out_values, int *out_count,
+                              char *error, int error_len);
 // Purpose: free memory returned by this bridge.
 void tp_vieneu_free(void *pointer);
 #ifdef __cplusplus

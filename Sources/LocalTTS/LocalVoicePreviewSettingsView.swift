@@ -1,117 +1,108 @@
 import AVFoundation
 import SwiftUI
 
-// Settings preview for local voices (Manh 2026-12-21): hear each
-// VieNeu preset read one fixed mixed Vietnamese–English sample and
-// pick the default by ear. Preview audio was generated offline with
-// the pinned VieNeu SDK and is labelled preview; Speak/Read use the
-// local VieNeu server when VieNeu Local is selected in Service.
-// Listening is allowed while locked so the voices can be judged;
-// using a local voice in Read/Speak stays Pro. The status row shows
-// honest server state with Retry, shared with Windows. Spec:
-// docs/FEATURES/SPEECH_ENGINE.md §3.
+// Purpose: Nano voice picker, preview, model download and version rows.
 struct LocalVoicePreviewSettingsView: View {
-    // Voice currently chosen in the picker; starts at the temporary
-    // default Minh Quân.
-    @State private var selectedVoiceName = VieNeuTTSProvider.selectedVoiceName
-    // Player for the preview clip; replaced on every Play.
+    @ObservedObject private var manager = VieNeuModelManager.shared
+    // Purpose: picker selection includes preview-only voices.
+    @State private var selectedVoiceId = VieNeuTTSProvider.selectedVoiceId
     @State private var player: AVAudioPlayer?
-    // Whether a preview clip is playing right now.
     @State private var isPlaying = false
-    // VieNeu engine/server status; checked on appear and on Retry.
-    @State private var engineStatus: VieNeuEngineStatus = .checking
+    @State private var previewStatus = ""
 
     var body: some View {
-        // Voice picker grouped by region, North then Central then South.
-        Picker("Local voice", selection: $selectedVoiceName) {
-            ForEach([LocalTTSVoice.Region.north, .central, .south], id: \.self) { region in
-                Section(regionLabel(region)) {
-                    ForEach(voices(in: region)) { voice in
-                        Text(voice.name).tag(voice.name)
-                    }
-                }
+        // Purpose: full 11-voice picker; preview-only voices never save.
+        Picker("Local voice", selection: $selectedVoiceId) {
+            ForEach(VieNeuVoiceCatalogue.voices) { voice in
+                Text(voice.isEnabledForSpeak ? voice.name : "\(voice.name) (preview only)")
+                    .tag(voice.id)
             }
         }
-        .onChange(of: selectedVoiceName) { _, name in
-            // The picker choice is also the Speak voice.
-            VieNeuTTSProvider.selectedVoiceName = name
+        .onChange(of: selectedVoiceId) { _, id in
             stop()
+            let voice = VieNeuVoiceCatalogue.resolve(id)
+            if voice.isEnabledForSpeak {
+                VieNeuTTSProvider.selectedVoiceId = id
+                previewStatus = ""
+            } else {
+                let speak = VieNeuVoiceCatalogue.resolveEnabled(VieNeuTTSProvider.selectedVoiceId)
+                previewStatus = "\(voice.name) is preview-only; Speak keeps \(speak.name)."
+            }
         }
 
-        // Play/stop the fixed mixed sample in the chosen voice.
+        // Purpose: preview locally after download, official sample before.
         HStack {
             Button(isPlaying ? "Stop sample" : "Play sample") {
                 isPlaying ? stop() : play()
             }
-            Text("Preview — \(VieNeuPreviewSamples.sampleText)")
+            Text(previewStatus.isEmpty
+                 ? "Preview — \(VieNeuPreviewSamples.sampleText(for: selectedVoice))"
+                 : previewStatus)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
         }
 
-        // Engine status row: Not installed / Checking / Ready (Done)
-        // / Error, with Retry re-checking the local server. No
-        // download percentage: Mac downloads no model yet.
+        // Purpose: model state, download/remove and real percent.
         HStack {
-            if engineStatus == .checking {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Image(systemName: engineStatus.iconSystemName)
-            }
-            Text(engineStatus.label)
+            Image(systemName: manager.status.iconSystemName)
+            Text(manager.status.label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
-            Button("Retry") {
-                Task { await refreshEngineStatus() }
+            if manager.status == .ready {
+                Button("Remove") { manager.remove() }
+            } else if case .downloading = manager.status {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Download model") { manager.download() }
             }
-            .disabled(engineStatus == .checking)
         }
-        .task { await refreshEngineStatus() }
+        .task { manager.refreshStatus() }
 
-        // Honest status: preview clips bundled, Speak via server.
-        Text("Local voice (Pro) — VieNeu v3 Turbo, SDK \(VieNeuVoiceCatalogue.sdkVersion). Samples are preview clips; Read/Speak use the local VieNeu server when VieNeu Local is selected in Service above.")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-
-    // Re-checks the local VieNeu server health/models endpoint.
-    private func refreshEngineStatus() async {
-        engineStatus = .checking
-        engineStatus = await VieNeuEngineStatus.check(baseURL: VieNeuTTSProvider.serverBaseURL)
-    }
-
-    // Voices of one region, catalogue order kept.
-    private func voices(in region: LocalTTSVoice.Region) -> [LocalTTSVoice] {
-        VieNeuVoiceCatalogue.voices.filter { $0.region == region }
-    }
-
-    // Region heading shown in the picker.
-    private func regionLabel(_ region: LocalTTSVoice.Region) -> String {
-        switch region {
-        case .north: "North"
-        case .central: "Central"
-        case .south: "South"
+        // Purpose: embedded-component version and official link.
+        HStack {
+            Text("Local voice (Pro) — VieNeu \(VieNeuVoiceCatalogue.modelVersion), ONNX Runtime 1.23.2, sea-g2p 0.13.0.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Link("Official model", destination: VieNeuVoiceCatalogue.officialURL)
+                .font(.caption)
         }
     }
 
-    // Plays the bundled preview clip for the chosen voice.
+    // Purpose: currently picked catalogue voice.
+    private var selectedVoice: LocalTTSVoice { VieNeuVoiceCatalogue.resolve(selectedVoiceId) }
+
+    // Purpose: play local synthesis or the official online sample.
     private func play() {
-        guard let data = VieNeuPreviewSamples.audioData(forVoice: selectedVoiceName),
-              let newPlayer = try? AVAudioPlayer(data: data)
-        else { return }
-        player = newPlayer
-        newPlayer.play()
-        isPlaying = true
-        // Clear the playing state when the clip ends.
+        let voice = selectedVoice
+        previewStatus = "Preparing \(voice.name) preview..."
         Task { @MainActor in
+            let audio: Data?
+            let source: String
+            if VieNeuModelManager.isDownloaded {
+                audio = try? await VieNeuNanoEngine.shared.synthesizeWAV(
+                    text: VieNeuPreviewSamples.sampleText(for: voice), voice: voice)
+                source = "locally"
+            } else {
+                audio = await VieNeuPreviewSamples.fetchOfficialSample(voice: voice)
+                source = "official online sample — download the model to use this voice offline"
+            }
+            guard let audio, let newPlayer = try? AVAudioPlayer(data: audio) else {
+                previewStatus = "Could not load the preview. Check your connection, or download the model."
+                return
+            }
+            player = newPlayer
+            newPlayer.play()
+            isPlaying = true
+            previewStatus = "Playing \(voice.name) preview (\(source))."
             try? await Task.sleep(for: .seconds(newPlayer.duration + 0.2))
             if player === newPlayer { isPlaying = false }
         }
     }
 
-    // Stops the preview clip immediately.
+    // Purpose: stop preview without touching Read/Speak.
     private func stop() {
         player?.stop()
         player = nil
