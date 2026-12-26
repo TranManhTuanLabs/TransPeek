@@ -53,6 +53,14 @@ let project = Project(
             sources: ["Sources/**"],
             resources: ["Resources/**"],
             entitlements: .file(path: "Entitlements/TransPeek.entitlements"),
+            scripts: [
+                // Purpose: fetch/build pinned native engines before compiling.
+                .pre(path: "Scripts/fetch-vieneu-vendor.sh", name: "Fetch VieNeu vendor engines",
+                     basedOnDependencyAnalysis: false),
+                // Purpose: embed/sign native engines inside the app bundle.
+                .post(path: "Scripts/embed-vieneu-vendor.sh", name: "Embed VieNeu vendor engines",
+                      basedOnDependencyAnalysis: false),
+            ],
             dependencies: [
                 .external(name: "KeyboardShortcuts"),
                 .external(name: "Defaults"),
@@ -64,14 +72,6 @@ let project = Project(
                 // VieNeu Nano native bridge: ONNX Runtime + sea-g2p are
                 // bundled engines, loaded by the bridge at runtime.
                 .target(name: "VieNeuNative"),
-            ],
-            scripts: [
-                // Purpose: fetch/build pinned native engines before compiling.
-                .pre(path: "Scripts/fetch-vieneu-vendor.sh", name: "Fetch VieNeu vendor engines",
-                     basedOnDependencyAnalysis: false),
-                // Purpose: embed/sign native engines inside the app bundle.
-                .post(path: "Scripts/embed-vieneu-vendor.sh", name: "Embed VieNeu vendor engines",
-                      basedOnDependencyAnalysis: false),
             ],
             settings: .settings(
                 base: [
