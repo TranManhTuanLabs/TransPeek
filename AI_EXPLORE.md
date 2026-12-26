@@ -29,6 +29,10 @@ Each item: idea, why, commit, how to test, CI.
   middle). Check: can you still read A/文 and the smile at 29–40 px, and
   which one catches your eye first in the Dock row? Recommendation: B3 for
   maximum standout, B2 if staying closest to the current blue/white brand.
+  - `AppIcon/ai-explore-bold/finder-simulation.png` — Finder check before
+    deciding: Applications icon view (48 px), list view (16 px), dark list
+    view (16 px) and a 96 px large view, candidate among stand-in neighbour
+    app icons. No iconset is made until Manh picks one.
 - **CI:** None — branch `ai-explore` does not match the `feature/**` CI
   trigger, and this item changes no code, so no CI run and no test build.
   If Manh picks one, the iconset/`.icon` layer is made from that PNG in a
