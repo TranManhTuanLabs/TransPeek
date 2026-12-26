@@ -1039,20 +1039,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.start()
     }
 
-    /// Language for click-to-speak: detect the text itself first, then the
-    /// configured source language when it names a real language. "auto" (or an
-    /// empty value) cannot be spoken — AppleTTSProvider would resolve it to no
-    /// voice and fall back to the system default — so default to English.
+    /// Language for text picked outside the panel (hover/select Speak and
+    /// Read): always auto-detect the text itself, independent of the panel
+    /// input language, so the voice matches the text being read. Only an
+    /// undetectable text falls back to English. Panel speakers are separate:
+    /// they follow the panel's selected source/target languages.
     /// Internal (not private) since Manh 2026-11-21: the Fast Read view
     /// model reuses this one rule for its speaker button, so the two
     /// speak paths can never disagree on language.
     static func speakLanguage(for text: String) -> String {
         if let detected = LanguageDetector.detect(text), !detected.isEmpty {
             return detected
-        }
-        let configured = Defaults[.sourceLanguage]
-        if !configured.isEmpty, configured != "auto" {
-            return configured
         }
         return "en"
     }

@@ -67,7 +67,7 @@ Windows already has two independent toggles in Settings -> TTS Speech -> Prefere
 
 ### Voice and language
 
-- Source uses the detected source language, or the explicitly chosen source language when detection is not available.
+- Inside the panel, source uses the explicitly chosen source language; only Auto-detect source uses the detected language. Outside the panel, hover/select Speak and Read always auto-detect the text itself, independent of the panel input language.
 - Translation uses the target language.
 - Mixed-language source or translation text uses the same auto-switch candidate set as Reader and on-page listening; do not add a separate language detector for auto-play.
 - Use the existing per-language voice, accent, and speech-rate settings. Auto-play must not introduce a second voice configuration.
