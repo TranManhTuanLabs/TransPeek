@@ -6,7 +6,7 @@
 
 ## ĐANG LÀM
 
-- [ ] **Local TTS engine module — VieNeu first, Pro flag** (mac — TransPeek, Manh 2026-12-21, branch `feature/tts-local-engine`): skeleton (engine protocol + 23-voice catalogue, temporary default Minh Quân + locked Pro gate) plus Settings → Local voice (Pro) preview: picker grouped by region + Play sample, offline-generated preview audio labelled preview, listening allowed while locked, Read/Speak wired via local VieNeu server provider (hover icon, Read Lite/Full, background Speak; sentence-chunk highlight) (dev/preview unlock, system voices default/fallback). Routes compared in `docs/FEATURES/SPEECH_ENGINE.md` §3; in-app ONNX + sea-g2p port is the long-term route, decision after Manh listens and settles the default voice. Engine status row in Settings (Not installed/Checking/Ready (Done)/Error + Retry against local server /models, shared states with Windows, no faked download %; true Downloading % with in-app model route). Not built: in-app model download/synthesis, word timing. Do not merge before Manh's live test.
+- [ ] **Local TTS VieNeu Nano in-app** (mac — TransPeek, branch `feature/tts-local-engine`, 2026-12-26): Nano 11 voices, Hữu Quân default + Mỹ Duyên enabled, bundled signed ONNX Runtime/sea-g2p, pinned ~350 MB model/data download, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test; do not merge before test.
 
 ## CHỜ MANH
 
