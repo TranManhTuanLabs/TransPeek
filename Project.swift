@@ -61,6 +61,17 @@ let project = Project(
                 // Tesseract OCR engine (fallback, Manh 2026-11-20): the
                 // Swift overlay over the XCFramework binary target.
                 .external(name: "TesseractSwift"),
+                // VieNeu Nano native bridge: ONNX Runtime + sea-g2p are
+                // bundled engines, loaded by the bridge at runtime.
+                .target(name: "VieNeuNative"),
+            ],
+            scripts: [
+                // Purpose: fetch/build pinned native engines before compiling.
+                .pre(path: "Scripts/fetch-vieneu-vendor.sh", name: "Fetch VieNeu vendor engines",
+                     basedOnDependencyAnalysis: false),
+                // Purpose: embed/sign native engines inside the app bundle.
+                .post(path: "Scripts/embed-vieneu-vendor.sh", name: "Embed VieNeu vendor engines",
+                      basedOnDependencyAnalysis: false),
             ],
             settings: .settings(
                 base: [
@@ -77,6 +88,21 @@ let project = Project(
                     .release(name: "Release", xcconfig: "Configurations/Signing.xcconfig"),
                 ]
             )
+        ),
+        .target(
+            name: "VieNeuNative",
+            destinations: .macOS,
+            product: .staticLibrary,
+            bundleId: "com.tranmanhtuanlabs.transpeek.VieNeuNative",
+            deploymentTargets: .macOS("15.0"),
+            sources: ["Native/VieNeuNative/**/*.c"],
+            headers: .headers(public: "Native/VieNeuNative/include/**/*.h"),
+            settings: .settings(base: [
+                // Purpose: ORT C header comes from the pinned vendor fetch.
+                "HEADER_SEARCH_PATHS": "$(SRCROOT)/VendorGenerated/onnxruntime/include $(SRCROOT)/Native/VieNeuNative/include",
+                "CLANG_ENABLE_MODULES": "YES",
+                "DEFINES_MODULE": "YES",
+            ])
         ),
         .target(
             name: "TransPeekTests",
