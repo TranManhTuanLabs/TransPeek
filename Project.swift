@@ -55,7 +55,7 @@ let project = Project(
             entitlements: .file(path: "Entitlements/TransPeek.entitlements"),
             scripts: [
                 // Purpose: embed/sign native engines inside the app bundle.
-                .post(path: "Scripts/embed-vieneu-vendor.sh", name: "Embed VieNeu vendor engines",
+                .post(script: "/bin/sh \"$SRCROOT/Scripts/embed-vieneu-vendor.sh\"", name: "Embed VieNeu vendor engines",
                       basedOnDependencyAnalysis: false),
             ],
             dependencies: [
@@ -96,7 +96,8 @@ let project = Project(
             headers: .headers(public: "Native/VieNeuNative/include/**/*.h"),
             scripts: [
                 // Purpose: fetch ORT header/engines before compiling this target.
-                .pre(path: "Scripts/fetch-vieneu-vendor.sh", name: "Fetch VieNeu vendor engines",
+                // Via /bin/sh: repo scripts have no exec bit (CI #544).
+                .pre(script: "/bin/sh \"$SRCROOT/Scripts/fetch-vieneu-vendor.sh\"", name: "Fetch VieNeu vendor engines",
                      basedOnDependencyAnalysis: false),
             ],
             settings: .settings(base: [
