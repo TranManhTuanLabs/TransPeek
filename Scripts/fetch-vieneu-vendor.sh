@@ -1,6 +1,10 @@
 #!/bin/sh
 # Purpose: fetch/build pinned VieNeu native engines into VendorGenerated.
 set -eu
+# Purpose: Xcode script phases get a minimal PATH without cargo/homebrew.
+export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Purpose: surface the failing exit code through xcbeautify-filtered logs.
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then echo "error: fetch-vieneu-vendor.sh failed with exit code $rc" >&2; fi' EXIT
 
 ROOT="${SRCROOT:-$(pwd)}"
 VENDOR="$ROOT/VendorGenerated"
@@ -38,6 +42,9 @@ if [ ! -f "$VENDOR/sea-g2p/libsea_g2p_rs.dylib" ]; then
   git -C "$VENDOR/sea-g2p-src" fetch --depth 1 origin "$SEA_COMMIT"
   git -C "$VENDOR/sea-g2p-src" checkout --detach "$SEA_COMMIT"
   test "$(git -C "$VENDOR/sea-g2p-src" rev-parse HEAD)" = "$SEA_COMMIT"
+  # Purpose: fail with a readable error if the Rust toolchain is missing.
+  command -v rustup >/dev/null 2>&1 || { echo "error: rustup not found in PATH=$PATH" >&2; exit 127; }
+  command -v cargo >/dev/null 2>&1 || { echo "error: cargo not found in PATH=$PATH" >&2; exit 127; }
   rustup target add aarch64-apple-darwin x86_64-apple-darwin
   export MACOSX_DEPLOYMENT_TARGET=15.0
   cargo build --manifest-path "$VENDOR/sea-g2p-src/Cargo.toml" --release --locked \
