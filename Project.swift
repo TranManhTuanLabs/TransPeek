@@ -54,9 +54,6 @@ let project = Project(
             resources: ["Resources/**"],
             entitlements: .file(path: "Entitlements/TransPeek.entitlements"),
             scripts: [
-                // Purpose: fetch/build pinned native engines before compiling.
-                .pre(path: "Scripts/fetch-vieneu-vendor.sh", name: "Fetch VieNeu vendor engines",
-                     basedOnDependencyAnalysis: false),
                 // Purpose: embed/sign native engines inside the app bundle.
                 .post(path: "Scripts/embed-vieneu-vendor.sh", name: "Embed VieNeu vendor engines",
                       basedOnDependencyAnalysis: false),
@@ -97,6 +94,11 @@ let project = Project(
             deploymentTargets: .macOS("15.0"),
             sources: ["Native/VieNeuNative/**/*.c"],
             headers: .headers(public: "Native/VieNeuNative/include/**/*.h"),
+            scripts: [
+                // Purpose: fetch ORT header/engines before compiling this target.
+                .pre(path: "Scripts/fetch-vieneu-vendor.sh", name: "Fetch VieNeu vendor engines",
+                     basedOnDependencyAnalysis: false),
+            ],
             settings: .settings(base: [
                 // Purpose: ORT C header comes from the pinned vendor fetch.
                 "HEADER_SEARCH_PATHS": "$(SRCROOT)/VendorGenerated/onnxruntime/include $(SRCROOT)/Native/VieNeuNative/include",
