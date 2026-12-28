@@ -89,7 +89,8 @@ let project = Project(
         .target(
             name: "VieNeuNative",
             destinations: .macOS,
-            product: .staticLibrary,
+            // Purpose: static framework so Swift can import the C module (CI #545).
+            product: .staticFramework,
             bundleId: "com.tranmanhtuanlabs.transpeek.VieNeuNative",
             deploymentTargets: .macOS("15.0"),
             sources: ["Native/VieNeuNative/**/*.c"],
