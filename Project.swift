@@ -79,6 +79,8 @@ let project = Project(
                     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
                     "MARKETING_VERSION": "0.1.18",
                     "CURRENT_PROJECT_VERSION": "1",
+                    // Purpose: link zlib for VieNeuNative npz inflate (CI #547).
+                    "OTHER_LDFLAGS": "-lz $(inherited)",
                 ],
                 configurations: [
                     .debug(name: "Debug", xcconfig: "Configurations/Signing.xcconfig"),
