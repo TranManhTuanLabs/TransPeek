@@ -44,8 +44,9 @@ final class VieNeuModelManager: NSObject, ObservableObject {
         ]
     }()
 
-    // Purpose: model folder in Application Support (sandbox container later).
-    static var modelDirectory: URL {
+    // Purpose: model folder in Application Support (sandbox container later);
+    // nonisolated so the background engine and file checks can read it.
+    nonisolated static var modelDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         return base.appendingPathComponent("TransPeek/models/vieneu-nano", isDirectory: true)
     }
