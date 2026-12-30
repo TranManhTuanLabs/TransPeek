@@ -187,7 +187,9 @@ struct QuickPanelBubbleView: View {
     let arrowCenterX: CGFloat
 
     var body: some View {
-        ZStack(alignment: arrowOnTop ? .topLeading : .bottomLeading) {
+        // Fixed top-leading anchor: offsets place body/arrow in both flips,
+        // so the triangle stays inside the panel (#541: bottom anchor hid it).
+        ZStack(alignment: .topLeading) {
             // Body: light blue, radius 4, centred 14pt text, scroll if tall.
             ScrollView {
                 Text(text)

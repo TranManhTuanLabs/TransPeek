@@ -82,7 +82,10 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         panel.onEscape = { [weak self] in self?.close() }
         self.panel = panel
         panel.setFrameOrigin(origin(anchoredTo: anchor, size: size))
+        // Show immediately in front, even while the accessory app is
+        // inactive (#541: it only appeared after opening Settings).
         panel.makeKeyAndOrderFront(nil)
+        panel.orderFrontRegardless()
     }
 
     // Ends the session and hides the popup.
@@ -149,6 +152,10 @@ final class DictionaryPopupPanel: NSPanel {
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
         level = .floating
+        // NSPanel defaults to hiding while the app is inactive; the
+        // accessory app is inactive when clicking from the float panel,
+        // so the popup stayed hidden until Settings activated the app.
+        hidesOnDeactivate = false
         isReleasedWhenClosed = false
         minSize = DictionaryPopupController.minimumSize
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

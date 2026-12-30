@@ -3,6 +3,17 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-30
+
+- Branch `feature/dictionary-wkwebview` (local, unpushed): temporary F1 Finder-blue glass app icon copied byte-for-byte from `feature/tts-local-engine` (same as Windows main) — `AppIcon.icon` asset + 10 classic appiconset PNGs, git blob hashes verified against source.
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary header shows the X close button at the right end of the Back row (`showsClose: true`); X ends the session and returns to translation like Back (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary header shows the same main pin button (shared `coordinator.isPinned` state) as a shortcut left of Back; popup browser unchanged (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary fills the whole panel below the TransPeek title with the dictionary link bar pinned at the bottom (SeeLess Android parity); switching link keeps the looked-up text and loads in the same session/web view, cancelling the old load; session still dies on Back/tab change/new text/panel hide (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): dictionary popup browser shows immediately on link click (`hidesOnDeactivate = false` + `orderFrontRegardless`); before, NSPanel hid it while the accessory app was inactive until Settings activated the app (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): dictionary favicon row scroll indicator reverted to the old stable style like main (`showsIndicators: false`) — hidden, only flashes while swiping horizontally, no reserved strip below the favicons (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): open-mode selector opens on 300 ms hover dwell like Windows (click immediate, leaving cancels), with a clear checkmark + semibold on the selected mode (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Quick panel chat triangle (#b3ecff) now shows in both flips — fixed top-leading anchor so the arrow is no longer offset outside the panel when the bubble sits above the selection (#541 feedback).
+
 ## 2026-12-27
 
 - Branch `feature/dictionary-wkwebview`: Settings Dictionary rows show the shared panel favicon left of each link (`DictionaryLinkIconView` + `FaviconService` cache/fallbacks).

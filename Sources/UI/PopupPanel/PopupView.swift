@@ -84,6 +84,8 @@ struct PopupView: View {
     /// In-app dictionary session replacing panel center content;
     /// temporary, dies on Back, tab swipe, or panel hiding.
     @State private var dictionarySession: DictionarySession? = nil
+    // Active dictionary link name for the bottom bar highlight.
+    @State private var dictionaryActiveLinkName: String? = nil
     @State private var expandedProviders: Set<String> = []
     @State private var autoPlayedGeneration: Int = -1
     @Environment(\.ttsCoordinator) private var ttsCoordinator
@@ -420,6 +422,7 @@ struct PopupView: View {
         QuickPanelController.shared.hide()
         dictionarySession?.end()
         dictionarySession = nil
+        dictionaryActiveLinkName = nil
     }
 
     private var buildNumber: String {
@@ -446,6 +449,40 @@ struct PopupView: View {
         VStack(alignment: .leading, spacing: 0) {
             topBar
 
+            // In-app dictionary takes the whole panel below the title
+            // (SeeLess Android parity): no dots/bottom chrome, link bar
+            // pinned at the bottom keeping the looked-up text.
+            if selectedTab == .translate, let dictionarySession {
+                DictionaryLookupView(
+                    session: dictionarySession,
+                    // X at header right ends the session like Back.
+                    showsClose: true,
+                    onBack: endDictionarySession,
+                    onClose: endDictionarySession,
+                    // Same main pin button/state, shortcut left of Back.
+                    leadingAccessory: AnyView(pinButton)
+                )
+                .layoutPriority(1)
+                .transition(.opacity)
+
+                Divider()
+                    .padding(.horizontal, contentHorizontalPadding)
+                DictionaryBarView(
+                    lookupText: dictionarySession.request.word,
+                    activeLinkName: dictionaryActiveLinkName,
+                    forceInApp: true,
+                    onOpenInApp: { request in
+                        dictionaryActiveLinkName = request.linkName
+                        dictionarySession.switchTo(request)
+                    },
+                    quickTranslate: { [coordinator] text in
+                        try await Self.quickTranslate(text, coordinator: coordinator)
+                    }
+                )
+                .padding(.horizontal, contentHorizontalPadding)
+                .padding(.top, 6)
+            } else {
+
             // Dots row — TEMPORARY position (Manh 2026-11-18): moved up
             // from below the tab content to right under the top bar
             // (app name / slogan / hint), into the empty line there, so
@@ -462,18 +499,8 @@ struct PopupView: View {
 
             switch selectedTab {
             case .translate:
-                if let dictionarySession {
-                    DictionaryLookupView(
-                        session: dictionarySession,
-                        showsClose: false,
-                        onBack: endDictionarySession,
-                        onClose: endDictionarySession
-                    )
+                translateContent
                     .transition(.opacity)
-                } else {
-                    translateContent
-                        .transition(.opacity)
-                }
             case .shortcut:
                 shortcutContent
                     .transition(.opacity)
@@ -483,6 +510,7 @@ struct PopupView: View {
             }
 
             bottomBar
+            }
         }
         // Smooth tab switch (Manh 2026-11-17 ~20:38, faster 23:55): swiping changed tabs
         // instantly, which felt abrupt — fade between tabs (0.15s ease-out;
@@ -875,6 +903,7 @@ struct PopupView: View {
                                 translate: { try await Self.quickTranslate($0, coordinator: coordinator) }
                             )
                         }
+                        dictionaryActiveLinkName = request.linkName
                         dictionarySession = session
                     },
                     quickTranslate: { [coordinator] text in

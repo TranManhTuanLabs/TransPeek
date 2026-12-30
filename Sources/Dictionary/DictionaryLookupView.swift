@@ -27,6 +27,8 @@ struct DictionaryLookupView: View {
     let showsClose: Bool
     let onBack: () -> Void
     let onClose: () -> Void
+    // Optional shortcut left of Back (in-app pin; nil in popup browser).
+    var leadingAccessory: AnyView? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,12 +45,18 @@ struct DictionaryLookupView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // Fill the whole panel area below the title (no intrinsic height).
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.regularMaterial)
     }
 
     // Back is one step back to the translation, not web-history back.
     private var header: some View {
         HStack(spacing: 8) {
+            // Pin shortcut sits left of Back while reading in-app.
+            if let leadingAccessory {
+                leadingAccessory
+            }
             Button(action: onBack) {
                 Label("Back", systemImage: "chevron.left")
             }

@@ -20,6 +20,10 @@ struct DictionaryBarView: View {
     let lookupText: String
     /// In-app mode hand-off: panel presents the dictionary surface.
     var onOpenInApp: ((DictionaryLookupRequest) -> Void)? = nil
+    /// Link currently open in-app, highlighted in the bottom bar.
+    var activeLinkName: String? = nil
+    /// Bottom bar inside an open lookup: links switch source in place.
+    var forceInApp: Bool = false
     /// Quick panel translate closure (first enabled source, doc §5.2).
     var quickTranslate: (@MainActor (String) async throws -> String)? = nil
     @Environment(\.popupPanel) private var panel
@@ -28,20 +32,24 @@ struct DictionaryBarView: View {
     @Default(.dictionaryOpenMode) private var openMode
     @Default(.popupFontSize) private var fontSize
     @State private var links: [DictionaryLink] = DictionaryLink.load()
+    // Open-mode menu state: hover dwell opens it like Windows.
+    @State private var showOpenModeMenu = false
+    @State private var openModeHoverTask: Task<Void, Never>?
 
     var body: some View {
         if lookupText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             EmptyView()
         } else {
             // Horizontal scroll so a long list scrolls instead of
-            // overflowing/clipping; native indicator stays visible so
-            // the row reads as scrollable (Manh 2026-12-23).
-            ScrollView(.horizontal, showsIndicators: true) {
+            // overflowing/clipping. Indicator hidden like main: it only
+            // flashes while swiping, never overlays the favicons and
+            // reserves no strip below them (#541 feedback).
+            ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(links) { link in
                         dictionaryButton(for: link)
                     }
-                    openModeSelector
+                    if !forceInApp { openModeSelector }
                 }
                 .padding(.horizontal, 4)
             }
@@ -56,34 +64,73 @@ struct DictionaryBarView: View {
     }
 
     // Open-mode selector at the end of the favicon row (Manh 2026-12-23,
-    // via Windows): inside the same horizontal scroll (native indicator
-    // visible), always next to the last favicon. Native Menu with
-    // checkmark on the remembered mode. Shortcut to the Settings picker:
-    // same shared key, so changing here syncs Settings and vice versa.
+    // via Windows): inside the same horizontal scroll, always next to
+    // the last favicon. Hover dwell 300 ms opens it, click is immediate,
+    // leaving cancels the pending open (Windows parity, #541 feedback).
+    // Shortcut to the Settings picker: same shared key, so changing
+    // here syncs Settings and vice versa.
     private var openModeSelector: some View {
-        Menu {
+        Button {
+            openModeHoverTask?.cancel()
+            showOpenModeMenu.toggle()
+        } label: {
+            HStack(spacing: 2) {
+                Image(systemName: openMode.symbolName)
+                    .font(.system(size: 14))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+            }
+            .frame(height: 16)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .help("Open links: \(openMode.displayName)")
+        .accessibilityLabel("Open links: \(openMode.displayName)")
+        .onHover { hovering in
+            openModeHoverTask?.cancel()
+            guard hovering, !showOpenModeMenu else { return }
+            // Dwell before opening so passing over does not pop it.
+            openModeHoverTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                showOpenModeMenu = true
+            }
+        }
+        .popover(isPresented: $showOpenModeMenu, arrowEdge: .bottom) {
+            openModeMenu
+        }
+        .background { InteractiveMarker() }
+        .panelHoverHighlight()
+    }
+
+    // Mode list with a reserved checkmark column: the remembered mode
+    // is checked and semibold, so the selection reads at a glance.
+    private var openModeMenu: some View {
+        VStack(alignment: .leading, spacing: 2) {
             ForEach(DictionaryOpenMode.allCases, id: \.self) { mode in
                 Button {
                     openMode = mode
+                    showOpenModeMenu = false
                 } label: {
-                    if mode == openMode {
-                        Label(mode.displayName, systemImage: "checkmark")
-                    } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .semibold))
+                            .opacity(mode == openMode ? 1 : 0)
+                            .frame(width: 14)
                         Text(mode.displayName)
+                            .fontWeight(mode == openMode ? .semibold : .regular)
+                        Spacer(minLength: 0)
                     }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(mode == openMode ? .isSelected : [])
             }
-        } label: {
-            Image(systemName: openMode.symbolName)
-                .font(.system(size: 14))
-                .frame(width: 16, height: 16)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .foregroundStyle(.secondary)
-        .help("Open links: \(openMode.displayName)")
-        .background { InteractiveMarker() }
-        .panelHoverHighlight()
+        .padding(6)
+        .frame(minWidth: 180)
     }
 
     private func dictionaryButton(for link: DictionaryLink) -> some View {
@@ -100,8 +147,9 @@ struct DictionaryBarView: View {
             }
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(link.name == activeLinkName ? Color.accentColor : .secondary)
         .help(link.name)
+        .accessibilityAddTraits(link.name == activeLinkName ? .isSelected : [])
         .onHover { hovering in
             // Dictionary entries open a website, so they are links:
             // system pointing-hand cursor on hover (Manh 2026-11-20),
@@ -122,6 +170,12 @@ struct DictionaryBarView: View {
     private func open(_ link: DictionaryLink) {
         guard let request = DictionaryLookupRequest.make(link: link, lookupText: lookupText)
         else { return }
+        // Inside an open lookup every link switches source in place,
+        // keeping the same text/session (SeeLess Android parity).
+        if forceInApp {
+            onOpenInApp?(request)
+            return
+        }
         switch openMode {
         case .popupBrowser:
             DictionaryPopupController.shared.show(request: request, anchor: panel, quickTranslate: quickTranslate)

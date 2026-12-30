@@ -14,7 +14,8 @@ enum DictionaryLoadState: Equatable {
 /// and the non-persistent data store keeps nothing on disk.
 @MainActor
 final class DictionarySession: NSObject, ObservableObject {
-    let request: DictionaryLookupRequest
+    // Current lookup; switching link keeps the same session/web view.
+    @Published private(set) var request: DictionaryLookupRequest
     @Published private(set) var state: DictionaryLoadState = .idle
     @Published private(set) var progress: Double = 0
     private(set) var webView: WKWebView?
@@ -43,6 +44,18 @@ final class DictionarySession: NSObject, ObservableObject {
         view.allowsBackForwardNavigationGestures = true
         webView = view
         load(request.url)
+    }
+
+    // Switches dictionary source in place (SeeLess Android parity):
+    // cancel the old load, keep the looked-up text, reuse one web view.
+    // The session only dies on Back/close/tab change/panel hide (end()).
+    func switchTo(_ newRequest: DictionaryLookupRequest) {
+        guard newRequest.url != request.url else { return }
+        QuickPanelController.shared.hide()
+        request = newRequest
+        guard let webView else { start(); return }
+        webView.stopLoading()
+        load(newRequest.url, in: webView)
     }
 
     // Reloads the lookup page after an error.
