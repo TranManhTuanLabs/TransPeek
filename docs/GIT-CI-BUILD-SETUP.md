@@ -209,6 +209,19 @@ Related docs:
   US hours: late night VN is still US business hours; 08:00 +07 VN is
   US evening and quieter) and wait. Never switch direction on a
   capacity failure — only on a real failure at the step itself.
+- **Automatic capacity re-run (trial since 2026-12-31):**
+  `.github/workflows/rerun-capacity-failed.yml` on main wakes only when a
+  Tests run completes with failure (`workflow_run`, no polling schedule).
+  It re-runs the failed jobs only when every guard passes: push/manual
+  event, run younger than 48 hours, attempt below 43 (42 automatic
+  re-runs, reserving 8 of GitHub's 50 re-runs for manual use), the run is
+  still the newest Tests run on its branch, the branch head still matches
+  the run SHA, no job ran steps and failed, and a cancelled 0-step job
+  carries GitHub's "not acquired by Runner" annotation. A newer commit
+  therefore makes the old run ineligible instead of re-running it
+  uselessly. Trial question: whether an attempt re-run with
+  `GITHUB_TOKEN` retriggers `workflow_run` for the next capacity failure;
+  if it does not, remove the workflow and return to manual re-runs.
 
 ### Fallback workflow: Tests (macOS 15) (`test-macos15.yml`)
 
