@@ -142,6 +142,22 @@ becoming a second Speak/Read implementation.
      English voice, and neither switches mid-sentence; ON still switches
      on the mixed-language sample.
 
+5. **Tokenization belongs to each adapter and follows that model's vocab.**
+   - Never copy one model's character loop into another adapter blindly.
+     VieNeu Nano's vocab stores single Unicode code points, including
+     combining marks as separate tokens (`t` and U+032A for `t̪`), so its
+     adapter iterates Unicode scalars like the official Python pipeline.
+     Iterating Swift `Character` graphemes dropped the whole `t̪`, which
+     made “mắt” sound like “má” on Tests #551.
+   - A future model whose vocab contains multi-scalar tokens (for example
+     a combined phoneme or digraph) must use longest-match tokenization;
+     BPE/SentencePiece models must use their own tokenizer. The shared
+     engine frame owns playback and session behaviour, never a universal
+     phoneme tokenizer.
+   - Regression check for every new adapter: minimal pairs that differ
+     only by a final consonant or combining mark must keep distinct token
+     ids before synthesis.
+
 ### UX placement
 
 - Settings → Audio: Service, Local voice (Pro), Preferences, System

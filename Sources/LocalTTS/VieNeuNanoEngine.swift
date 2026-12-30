@@ -137,8 +137,18 @@ actor VieNeuNanoEngine {
             throw TTSError.networkError("VieNeu model files failed hash verification; remove and download again")
         }
         let dir = VieNeuModelManager.modelDirectory
-        config = try JSONDecoder().decode(
+        let loadedConfig = try JSONDecoder().decode(
             Config.self, from: Data(contentsOf: dir.appendingPathComponent("config.json")))
+        // Purpose: Nano encode is scalar-based; a future multi-scalar vocab
+        // must fail loudly instead of silently dropping phonemes.
+        let unsupported = loadedConfig.vocab.keys.filter {
+            !$0.hasPrefix("<") && $0.unicodeScalars.count != 1
+        }
+        guard unsupported.isEmpty else {
+            throw TTSError.networkError(
+                "VieNeu model tokenizer changed; update TransPeek before using this model")
+        }
+        config = loadedConfig
         presets = try JSONDecoder().decode(
             Presets.self, from: Data(contentsOf: dir.appendingPathComponent("voices_v3_nano.json"))).presets
         nullSpeaker = try Self.readConstants(entry: "null_spk.npy", dir: dir)
@@ -244,8 +254,10 @@ actor VieNeuNanoEngine {
             text = text.replacingOccurrences(of: tag, with: replacement)
         }
         var ids: [Int64] = [config.bos_id]
-        for character in text {
-            if let id = config.vocab[String(character)] { ids.append(Int64(id)) }
+        // Purpose: vocab stores combining marks separately (t̪ = t + U+032A);
+        // iterate scalars so final consonants are not dropped as one grapheme.
+        for scalar in text.unicodeScalars {
+            if let id = config.vocab[String(scalar)] { ids.append(Int64(id)) }
         }
         ids.append(config.eos_id)
         return ids
