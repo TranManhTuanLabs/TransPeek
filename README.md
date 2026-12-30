@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Resources/AppIcon.icon/Assets/TransPeek.png" width="128" height="128" alt="TransPeek Icon" />
+  <img src="Resources/AppIcon.icon/Assets/TransPeek.png" width="128" height="128" alt="TransPeek app icon" />
 </p>
 
 <h1 align="center">TransPeek</h1>
@@ -19,15 +19,27 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TranManhTuanLabs/TransPeek/releases/latest"><img src="https://img.shields.io/github/v/release/TranManhTuanLabs/TransPeek" alt="GitHub Release" /></a>
-  <a href="https://github.com/TranManhTuanLabs/TransPeek/releases"><img src="https://img.shields.io/github/downloads/TranManhTuanLabs/TransPeek/total" alt="Downloads" /></a>
-  <img src="https://img.shields.io/badge/platform-macOS%2015%2B-blue" alt="Platform" />
-  <img src="https://img.shields.io/badge/swift-6.0-orange" alt="Swift" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-green" alt="License" /></a>
+  <img src="https://img.shields.io/badge/Platform-macOS_15%2B-181c26?style=flat-square&logo=apple&logoColor=white" alt="Platform: macOS 15 or later" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-4f5ee8?style=flat-square" alt="License: AGPL-3.0" /></a>
+  <a href="https://github.com/TranManhTuanLabs/TransPeek/releases/latest"><img src="https://img.shields.io/github/v/release/TranManhTuanLabs/TransPeek?style=flat-square&color=0ea5e9" alt="Latest TransPeek release" /></a>
+  <a href="https://github.com/TranManhTuanLabs/TransPeek/releases"><img src="https://img.shields.io/github/downloads/TranManhTuanLabs/TransPeek/total?style=flat-square" alt="Total TransPeek downloads" /></a>
 </p>
 
 <p align="center">
-  <img src="Resources/MoePeek-promo.webp" alt="TransPeek Preview" />
+  <a href="https://github.com/TranManhTuanLabs/TransPeek/releases/latest">
+    <img src="https://img.shields.io/badge/Download_Latest-macOS-4f5ee8?style=for-the-badge&logo=github&logoColor=white" alt="Download the latest TransPeek release for macOS" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="#download">Download</a> •
+  <a href="#features">Features</a> •
+  <a href="#installation">Installation</a> •
+  <a href="#license">License</a>
+</p>
+
+<p align="center">
+  <img src="Resources/MoePeek-promo.webp" alt="TransPeek app preview" />
 </p>
 
 ## Download
