@@ -3,6 +3,7 @@
 
 #include <dlfcn.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -104,8 +105,15 @@ static int run_graph(TPVieNeuEngine *engine, OrtSession *session,
     int64_t *dims = dim_count ? malloc(dim_count * sizeof(int64_t)) : NULL;
     if (ok && dim_count && !dims) { set_error(error, error_len, "out of memory"); ok = 0; }
     if (ok && dim_count) ok = check_status(engine, engine->api->GetDimensions(info, dims, dim_count), error, error_len);
+    // Purpose: refuse non-float outputs instead of reading them as float.
+    ONNXTensorElementDataType element_type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
+    if (ok) ok = check_status(engine, engine->api->GetTensorElementType(info, &element_type), error, error_len);
+    if (ok && element_type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+        set_error(error, error_len, "ONNX graph output is not float"); ok = 0;
+    }
     float *data = NULL;
     if (ok) ok = check_status(engine, engine->api->GetTensorMutableData(output, (void **)&data), error, error_len);
+    if (ok && count && !data) { set_error(error, error_len, "ONNX graph output has no data"); ok = 0; }
     float *copy = ok && count ? malloc(count * sizeof(float)) : NULL;
     if (ok && count && !copy) { set_error(error, error_len, "out of memory"); ok = 0; }
     if (ok && count) memcpy(copy, data, count * sizeof(float));
@@ -156,9 +164,10 @@ TPVieNeuEngine *tp_vieneu_create(const char *ort_dylib, const char *sea_dylib,
     // Purpose: cap threads so synthesis never saturates the whole Mac.
     long cores = sysconf(_SC_NPROCESSORS_ONLN);
     int threads = cores > 8 ? 4 : cores > 2 ? (int)(cores / 2) : 1;
-    engine->api->ReleaseStatus(engine->api->SetIntraOpNumThreads(engine->options, threads));
-    engine->api->ReleaseStatus(engine->api->SetInterOpNumThreads(engine->options, 1));
-    engine->api->ReleaseStatus(engine->api->SetSessionGraphOptimizationLevel(engine->options, ORT_ENABLE_ALL));
+    // Purpose: check_status tolerates NULL status; ReleaseStatus may not.
+    check_status(engine, engine->api->SetIntraOpNumThreads(engine->options, threads), error, error_len);
+    check_status(engine, engine->api->SetInterOpNumThreads(engine->options, 1), error, error_len);
+    check_status(engine, engine->api->SetSessionGraphOptimizationLevel(engine->options, ORT_ENABLE_ALL), error, error_len);
 
     engine->text = open_session(engine, model_dir, "text_encoder.onnx", error, error_len);
     engine->duration = engine->text ? open_session(engine, model_dir, "duration_predictor.onnx", error, error_len) : NULL;
@@ -206,6 +215,11 @@ void tp_vieneu_destroy(TPVieNeuEngine *engine) {
 // Purpose: phonemize with punctuation normalisation, matching Windows.
 char *tp_vieneu_phonemize(TPVieNeuEngine *engine, const char *text,
                           char *error, int error_len) {
+    // Purpose: never dereference a torn-down engine.
+    if (!engine || !engine->sea_phonemize || !engine->sea_handle || !text) {
+        set_error(error, error_len, "VieNeu engine is not loaded");
+        return NULL;
+    }
     char *result = engine->sea_phonemize(engine->sea_handle, text, 1);
     if (!result) {
         set_error(error, error_len, engine->sea_error ? engine->sea_error() : "sea-g2p phonemize failed");
@@ -298,6 +312,15 @@ int tp_vieneu_infer(TPVieNeuEngine *engine, const int64_t *ids, int ids_len,
                     char *error, int error_len) {
     *out_samples = NULL;
     *out_count = 0;
+    // Purpose: validate every caller buffer before native inference.
+    if (!engine || !engine->text || !engine->duration || !engine->vector || !engine->decoder ||
+        !ids || ids_len <= 0 || !speaker || speaker_len <= 0 ||
+        !style || style_len != 50 * 256 || !null_speaker || null_speaker_len <= 0 ||
+        !null_style || null_style_len != 50 * 256 ||
+        !isfinite(flow_fps) || flow_fps <= 0) {
+        set_error(error, error_len, "VieNeu inference inputs are invalid");
+        return 0;
+    }
     if (!engine->null_context) {
         int64_t null_ids[] = {bos_id, eos_id};
         if (!run_text(engine, null_ids, 2, null_style, null_style_len,
@@ -336,6 +359,8 @@ int tp_vieneu_infer(TPVieNeuEngine *engine, const int64_t *ids, int ids_len,
     }
     double seconds = exp((double)duration[0]);
     free(duration);
+    // Purpose: NaN/inf duration must not reach the frames cast.
+    if (!isfinite(seconds) || seconds <= 0) seconds = 1.0;
     if (seconds > 15.0) seconds = 15.0;
     int frames = (int)lround(seconds * flow_fps);
     if (frames < 2) frames = 2;
@@ -406,49 +431,107 @@ static unsigned read_u16(const unsigned char *p) { return p[0] | (p[1] << 8); }
 static unsigned read_u32(const unsigned char *p) {
     return p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned)p[3] << 24);
 }
+// Purpose: read a little-endian uint64 from ZIP64 extra bytes.
+static uint64_t read_u64(const unsigned char *p) {
+    uint64_t value = 0;
+    for (int i = 7; i >= 0; i--) value = (value << 8) | p[i];
+    return value;
+}
 
 // Purpose: extract one float32 .npy entry from constants.npz.
 int tp_vieneu_read_npz_floats(const char *path, const char *entry,
                               float **out_values, int *out_count,
                               char *error, int error_len) {
+    if (!path || !entry || !out_values || !out_count) {
+        set_error(error, error_len, "constants.npz arguments invalid"); return 0;
+    }
     *out_values = NULL;
     *out_count = 0;
     FILE *file = fopen(path, "rb");
     if (!file) { set_error(error, error_len, "constants.npz could not be opened"); return 0; }
-    fseek(file, 0, SEEK_END);
-    long file_size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    unsigned char *zip = malloc((size_t)file_size);
-    if (!zip || fread(zip, 1, (size_t)file_size, file) != (size_t)file_size) {
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file); set_error(error, error_len, "constants.npz could not be read"); return 0;
+    }
+    long file_size_long = ftell(file);
+    if (file_size_long <= 0) { fclose(file); set_error(error, error_len, "constants.npz is empty"); return 0; }
+    size_t file_size = (size_t)file_size_long;
+    if (fseek(file, 0, SEEK_SET) != 0) {
+        fclose(file); set_error(error, error_len, "constants.npz could not be read"); return 0;
+    }
+    unsigned char *zip = malloc(file_size);
+    if (!zip || fread(zip, 1, file_size, file) != file_size) {
         fclose(file); free(zip); set_error(error, error_len, "constants.npz could not be read"); return 0;
     }
     fclose(file);
 
     unsigned char *raw = NULL;
     size_t raw_size = 0;
-    for (long offset = 0; offset + 30 <= file_size;) {
+    size_t entry_len = strlen(entry);
+    for (size_t offset = 0; offset + 30 <= file_size;) {
         if (read_u32(zip + offset) != 0x04034b50) break;
         unsigned method = read_u16(zip + offset + 8);
-        unsigned compressed_size = read_u32(zip + offset + 18);
-        unsigned uncompressed_size = read_u32(zip + offset + 22);
-        unsigned name_len = read_u16(zip + offset + 26);
-        unsigned extra_len = read_u16(zip + offset + 28);
-        const char *name = (const char *)(zip + offset + 30);
-        long data_offset = offset + 30 + name_len + extra_len;
-        if (strlen(entry) == name_len && memcmp(name, entry, name_len) == 0) {
-            raw = malloc(uncompressed_size);
-            raw_size = uncompressed_size;
+        uint64_t compressed_size = read_u32(zip + offset + 18);
+        uint64_t uncompressed_size = read_u32(zip + offset + 22);
+        size_t name_len = read_u16(zip + offset + 26);
+        size_t extra_len = read_u16(zip + offset + 28);
+        size_t name_offset = offset + 30;
+        // Purpose: name and extra fields must stay inside the file.
+        if (name_len > file_size - name_offset ||
+            extra_len > file_size - name_offset - name_len) break;
+        size_t extra_offset = name_offset + name_len;
+        size_t data_offset = extra_offset + extra_len;
+        // Purpose: ZIP64 stores real sizes in extra field 0x0001 when the
+        // local header carries 0xFFFFFFFF; constants.npz uses this form,
+        // and treating the sentinel as a size caused the #548 crash.
+        if (uncompressed_size == 0xFFFFFFFFu || compressed_size == 0xFFFFFFFFu) {
+            size_t cursor = extra_offset;
+            size_t extra_end = extra_offset + extra_len;
+            int found_zip64 = 0;
+            while (cursor + 4 <= extra_end) {
+                unsigned tag = read_u16(zip + cursor);
+                size_t field_len = read_u16(zip + cursor + 2);
+                cursor += 4;
+                if (field_len > extra_end - cursor) break;
+                if (tag == 0x0001) {
+                    size_t field_cursor = cursor;
+                    size_t field_end = cursor + field_len;
+                    if (uncompressed_size == 0xFFFFFFFFu) {
+                        if (field_end - field_cursor < 8) break;
+                        uncompressed_size = read_u64(zip + field_cursor);
+                        field_cursor += 8;
+                    }
+                    if (compressed_size == 0xFFFFFFFFu) {
+                        if (field_end - field_cursor < 8) break;
+                        compressed_size = read_u64(zip + field_cursor);
+                    }
+                    found_zip64 = 1;
+                    break;
+                }
+                cursor += field_len;
+            }
+            if (!found_zip64) break;
+        }
+        // Purpose: every entry payload must fit in the file, and constants
+        // entries are small; anything else is a corrupt archive.
+        if (compressed_size > file_size - data_offset ||
+            uncompressed_size > 64u * 1024u * 1024u) break;
+        if (entry_len == name_len && memcmp(zip + name_offset, entry, name_len) == 0) {
+            raw_size = (size_t)uncompressed_size;
+            raw = malloc(raw_size ? raw_size : 1);
             if (!raw) break;
             if (method == 0) {
-                memcpy(raw, zip + data_offset, uncompressed_size);
+                // Purpose: stored entries copy exactly the bytes present.
+                if (compressed_size != uncompressed_size) { free(raw); raw = NULL; break; }
+                memcpy(raw, zip + data_offset, raw_size);
             } else if (method == 8) {
                 z_stream stream = {0};
                 stream.next_in = zip + data_offset;
-                stream.avail_in = compressed_size;
+                stream.avail_in = (uInt)compressed_size;
                 stream.next_out = raw;
-                stream.avail_out = uncompressed_size;
+                stream.avail_out = (uInt)raw_size;
                 if (inflateInit2(&stream, -MAX_WBITS) != Z_OK ||
-                    inflate(&stream, Z_FINISH) != Z_STREAM_END) {
+                    inflate(&stream, Z_FINISH) != Z_STREAM_END ||
+                    stream.total_out != raw_size) {
                     inflateEnd(&stream);
                     free(raw); raw = NULL;
                 } else {
@@ -459,16 +542,33 @@ int tp_vieneu_read_npz_floats(const char *path, const char *entry,
             }
             break;
         }
-        offset = data_offset + compressed_size;
+        offset = data_offset + (size_t)compressed_size;
     }
     free(zip);
     if (!raw || raw_size < 10) {
         free(raw); set_error(error, error_len, "constants.npz entry missing"); return 0;
     }
-    // Purpose: .npy v1 header is 10 bytes plus a uint16 header length.
-    size_t header = 10 + read_u16(raw + 8);
-    if (header >= raw_size) { free(raw); set_error(error, error_len, "constants.npz header invalid"); return 0; }
+    // Purpose: validate the .npy magic before trusting its header length.
+    if (memcmp(raw, "\x93NUMPY", 6) != 0) {
+        free(raw); set_error(error, error_len, "constants.npz entry invalid"); return 0;
+    }
+    // Purpose: .npy v1 header is 10 bytes plus a uint16 header length;
+    // v2/v3 use a uint32 length after the same 8-byte prefix.
+    size_t header;
+    if (raw[6] == 1) {
+        header = 10 + read_u16(raw + 8);
+    } else if ((raw[6] == 2 || raw[6] == 3) && raw_size >= 12) {
+        header = 12 + read_u32(raw + 8);
+    } else {
+        free(raw); set_error(error, error_len, "constants.npz header invalid"); return 0;
+    }
+    if (header >= raw_size || (raw_size - header) % sizeof(float) != 0) {
+        free(raw); set_error(error, error_len, "constants.npz header invalid"); return 0;
+    }
     size_t count = (raw_size - header) / sizeof(float);
+    if (count == 0 || count > 16u * 1024u * 1024u) {
+        free(raw); set_error(error, error_len, "constants.npz entry invalid"); return 0;
+    }
     float *values = malloc(count * sizeof(float));
     if (!values) { free(raw); set_error(error, error_len, "out of memory"); return 0; }
     memcpy(values, raw + header, count * sizeof(float));

@@ -82,9 +82,16 @@ struct LocalVoicePreviewSettingsView: View {
             let audio: Data?
             let source: String
             if VieNeuModelManager.isDownloaded {
-                audio = try? await VieNeuNanoEngine.shared.synthesizeWAV(
-                    text: VieNeuPreviewSamples.sampleText(for: voice), voice: voice)
-                source = "locally"
+                do {
+                    audio = try await VieNeuNanoEngine.shared.synthesizeWAV(
+                        text: VieNeuPreviewSamples.sampleText(for: voice), voice: voice)
+                    source = "locally"
+                } catch {
+                    // Purpose: local failure falls back to the official
+                    // sample and says why, never a silent dead button.
+                    audio = await VieNeuPreviewSamples.fetchOfficialSample(voice: voice)
+                    source = "official online sample — local preview failed: \(error.localizedDescription)"
+                }
             } else {
                 audio = await VieNeuPreviewSamples.fetchOfficialSample(voice: voice)
                 source = "official online sample — download the model to use this voice offline"

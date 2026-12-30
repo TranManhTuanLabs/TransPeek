@@ -3,6 +3,9 @@ import VieNeuNative
 
 // Purpose: background VieNeu Nano synthesis, matching the Windows pipeline.
 actor VieNeuNanoEngine {
+    // Purpose: native pointer handed to the big-stack synthesis thread;
+    // actor serialises load/unload around it.
+    private struct NativeBox: @unchecked Sendable { let pointer: OpaquePointer }
     // Purpose: shared loaded engine reused across utterances.
     static let shared = VieNeuNanoEngine()
 
@@ -25,13 +28,22 @@ actor VieNeuNanoEngine {
     private struct Presets: Decodable { let presets: [String: Preset] }
 
     private var native: OpaquePointer?
+    // Purpose: coalesce concurrent first loads (actor reentrancy guard).
+    private var loadTask: Task<Void, Error>?
+    // Purpose: unload must not destroy native mid-synthesis.
+    private var synthesisInFlight = 0
+    // Purpose: native synthesis stays serial, as it was on the actor.
+    private var synthesisBusy = false
+    private var synthesisWaiters: [CheckedContinuation<Void, Never>] = []
     private var config: Config?
     private var presets: [String: Preset] = [:]
     private var nullSpeaker: [Float] = []
     private var nullStyle: [Float] = []
 
     // Purpose: unload native sessions before model removal.
-    func unload() {
+    func unload() async {
+        // Purpose: wait out any running synthesis before destroying.
+        while synthesisInFlight > 0 || loadTask != nil { try? await Task.sleep(for: .milliseconds(50)) }
         if let native { tp_vieneu_destroy(native) }
         native = nil
         config = nil
@@ -47,21 +59,76 @@ actor VieNeuNanoEngine {
     // Purpose: synthesize sentence chunks with 250 ms gaps, like Windows.
     func synthesizeSamples(text: String, voice: LocalTTSVoice) async throws -> [Float] {
         try await ensureLoaded()
-        guard let config, let preset = presets[voice.name] else {
+        guard let native, let config, let preset = presets[voice.name] else {
             throw TTSError.networkError("VieNeu voice \(voice.name) is missing from the model")
         }
-        var samples: [Float] = []
-        for chunk in Self.chunks(text) {
-            if !samples.isEmpty { samples.append(contentsOf: [Float](repeating: 0, count: 6_000)) }
-            let phones = try phonemize(chunk)
-            let ids = Self.encode(phones: phones, config: config)
-            samples.append(contentsOf: try infer(ids: ids, preset: preset, config: config))
+        synthesisInFlight += 1
+        await waitForSynthesisTurn()
+        let nullSpeaker = self.nullSpeaker
+        let nullStyle = self.nullStyle
+        // Purpose: ORT/Rust native calls can overflow the small cooperative
+        // thread stack and kill the app; run them on a big-stack thread.
+        let box = NativeBox(pointer: native)
+        // Purpose: completion hook back onto the actor.
+        let finish: @Sendable () -> Void = { Task { await self.finishSynthesis() } }
+        return try await withCheckedThrowingContinuation { continuation in
+            let thread = Thread {
+                do {
+                    var samples: [Float] = []
+                    for chunk in Self.chunks(text) {
+                        if !samples.isEmpty { samples.append(contentsOf: [Float](repeating: 0, count: 6_000)) }
+                        let phones = try Self.phonemize(native: box.pointer, chunk)
+                        let ids = Self.encode(phones: phones, config: config)
+                        samples.append(contentsOf: try Self.infer(
+                            native: box.pointer, ids: ids, preset: preset, config: config,
+                            nullSpeaker: nullSpeaker, nullStyle: nullStyle))
+                    }
+                    finish()
+                    continuation.resume(returning: samples)
+                } catch {
+                    finish()
+                    continuation.resume(throwing: error)
+                }
+            }
+            thread.stackSize = 16 * 1024 * 1024
+            thread.qualityOfService = .userInitiated
+            thread.start()
         }
-        return samples
+    }
+
+    // Purpose: queue synthesis so one native engine runs at a time.
+    private func waitForSynthesisTurn() async {
+        if !synthesisBusy {
+            synthesisBusy = true
+            return
+        }
+        await withCheckedContinuation { synthesisWaiters.append($0) }
+    }
+
+    // Purpose: mark one synthesis finished and hand over the turn.
+    private func finishSynthesis() {
+        synthesisInFlight = max(0, synthesisInFlight - 1)
+        if synthesisWaiters.isEmpty {
+            synthesisBusy = false
+        } else {
+            synthesisWaiters.removeFirst().resume()
+        }
     }
 
     // Purpose: load config, presets, constants and native sessions once.
     private func ensureLoaded() async throws {
+        if native != nil { return }
+        // Purpose: second caller waits for the in-flight load, never
+        // creates a second native engine over the first.
+        if let loadTask { try await loadTask.value; return }
+        let task = Task { try await self.loadOnce() }
+        loadTask = task
+        defer { loadTask = nil }
+        try await task.value
+    }
+
+    // Purpose: one actual engine load, run once per download.
+    private func loadOnce() async throws {
         if native != nil { return }
         guard VieNeuModelManager.isDownloaded else {
             throw TTSError.networkError("VieNeu model not downloaded yet (Settings → Download model)")
@@ -78,15 +145,30 @@ actor VieNeuNanoEngine {
         nullStyle = try Self.readConstants(entry: "null_style.npy", dir: dir)
 
         let frameworks = Bundle.main.bundleURL.appendingPathComponent("Contents/Frameworks")
-        var error = [CChar](repeating: 0, count: 512)
-        let created = tp_vieneu_create(
-            frameworks.appendingPathComponent("libonnxruntime.dylib").path,
-            frameworks.appendingPathComponent("libsea_g2p_rs.dylib").path,
-            dir.path, &error, Int32(error.count))
-        guard let created else {
-            throw TTSError.networkError("VieNeu engine failed to load: \(String(cString: error))")
+        let ortPath = frameworks.appendingPathComponent("libonnxruntime.dylib").path
+        let seaPath = frameworks.appendingPathComponent("libsea_g2p_rs.dylib").path
+        let modelPath = dir.path
+        // Purpose: session creation also runs native code; same big-stack
+        // thread as synthesis so it cannot overflow the cooperative stack.
+        let createdBox: NativeBox? = await withCheckedContinuation { continuation in
+            let thread = Thread {
+                var error = [CChar](repeating: 0, count: 512)
+                let made = tp_vieneu_create(ortPath, seaPath, modelPath, &error, Int32(error.count))
+                if made == nil {
+                    // Purpose: carry the native message back via a side file
+                    // is overkill; log it for Diagnose instead.
+                    NSLog("VieNeu engine failed to load: %@", String(cString: error))
+                }
+                continuation.resume(returning: made.map(NativeBox.init))
+            }
+            thread.stackSize = 16 * 1024 * 1024
+            thread.qualityOfService = .userInitiated
+            thread.start()
         }
-        native = created
+        guard let createdBox else {
+            throw TTSError.networkError("VieNeu engine failed to load (see Console log)")
+        }
+        native = createdBox.pointer
     }
 
     // Purpose: read one constants.npz float array through the C bridge.
@@ -97,7 +179,8 @@ actor VieNeuNanoEngine {
         let ok = tp_vieneu_read_npz_floats(
             dir.appendingPathComponent("constants.npz").path, entry,
             &values, &count, &error, Int32(error.count))
-        guard ok == 1, let values else {
+        // Purpose: a non-positive count must never reach the buffer view.
+        guard ok == 1, let values, count > 0 else {
             throw TTSError.networkError("VieNeu constants failed: \(String(cString: error))")
         }
         defer { tp_vieneu_free(values) }
@@ -105,7 +188,7 @@ actor VieNeuNanoEngine {
     }
 
     // Purpose: phonemize with emotion cues split out, matching Windows.
-    private func phonemize(_ text: String) throws -> String {
+    private static func phonemize(native: OpaquePointer, _ text: String) throws -> String {
         let cues = [
             "[cười]": "<|emotion_1|>", "[chuckle]": "<|emotion_1|>",
             "[thở dài]": "<|emotion_2|>", "[sigh]": "<|emotion_2|>",
@@ -134,7 +217,7 @@ actor VieNeuNanoEngine {
             } else if trimmed.hasPrefix("<|emotion_") {
                 piece = trimmed
             } else {
-                piece = try nativePhonemize(part)
+                piece = try nativePhonemize(native: native, part)
             }
             if piece.isEmpty { continue }
             if !output.isEmpty, let first = piece.first, !".,!?;:…".contains(first) { output += " " }
@@ -145,7 +228,7 @@ actor VieNeuNanoEngine {
     }
 
     // Purpose: one sea-g2p C ABI call through the bridge.
-    private func nativePhonemize(_ text: String) throws -> String {
+    private static func nativePhonemize(native: OpaquePointer, _ text: String) throws -> String {
         var error = [CChar](repeating: 0, count: 512)
         guard let result = tp_vieneu_phonemize(native, text, &error, Int32(error.count)) else {
             throw TTSError.networkError("VieNeu phonemize failed: \(String(cString: error))")
@@ -169,7 +252,8 @@ actor VieNeuNanoEngine {
     }
 
     // Purpose: run the four Nano graphs for one encoded chunk.
-    private func infer(ids: [Int64], preset: Preset, config: Config) throws -> [Float] {
+    private static func infer(native: OpaquePointer, ids: [Int64], preset: Preset, config: Config,
+                              nullSpeaker: [Float], nullStyle: [Float]) throws -> [Float] {
         let style = preset.style.flatMap { $0 }
         var samples: UnsafeMutablePointer<Float>?
         var count: Int32 = 0
