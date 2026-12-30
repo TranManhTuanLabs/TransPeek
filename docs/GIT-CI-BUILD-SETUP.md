@@ -219,9 +219,14 @@ Related docs:
   the run SHA, no job ran steps and failed, and a cancelled 0-step job
   carries GitHub's "not acquired by Runner" annotation. A newer commit
   therefore makes the old run ineligible instead of re-running it
-  uselessly. Trial question: whether an attempt re-run with
-  `GITHUB_TOKEN` retriggers `workflow_run` for the next capacity failure;
-  if it does not, remove the workflow and return to manual re-runs.
+  uselessly. The watcher loops inside its own Ubuntu job, polling the
+  next attempt every minute and re-running again on another confirmed
+  capacity failure, because a re-run made with `GITHUB_TOKEN` may not
+  retrigger `workflow_run`. It exits as soon as a runner starts the job,
+  and hands back to manual re-runs after 5h45m of watching. On this
+  public repo the watcher is free; if the repo ever goes private, its
+  queue-waiting time would bill as Ubuntu minutes and the design must be
+  revisited.
 
 ### Fallback workflow: Tests (macOS 15) (`test-macos15.yml`)
 
