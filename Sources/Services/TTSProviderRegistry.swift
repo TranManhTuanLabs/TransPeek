@@ -25,6 +25,9 @@ final class TTSProviderRegistry {
     static func builtIn() -> TTSProviderRegistry {
         TTSProviderRegistry(providers: [
             AppleTTSProvider(),
+            // Local VieNeu voice (Pro preview): opt-in via the
+            // Service picker, system voices stay the default.
+            VieNeuTTSProvider(),
         ])
     }
 }

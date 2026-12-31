@@ -6,7 +6,7 @@
 
 ## ĐANG LÀM
 
-- (trống — các mục CI341 cũ đã đóng 09/12/2026; việc đang làm hiện tại xem chat mac + `MASTER_PLAN.md` §4).
+- [ ] **Local TTS VieNeu Nano in-app** (mac — TransPeek, branch `feature/tts-local-engine`, 2026-12-26): Nano 11 voices, Hữu Quân default + Mỹ Duyên enabled, bundled signed ONNX Runtime/sea-g2p, pinned ~350 MB model/data download, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test; do not merge before test.
 
 ## CHỜ MANH
 

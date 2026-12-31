@@ -3,6 +3,16 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-31
+
+- Branch `feature/tts-local-engine`: fix VieNeu final-consonant pronunciation (“mắt” read as “má” on #551) — phoneme encoding now iterates Unicode scalars like the official pipeline, so `t̪` keeps both `t` and the combining dental mark instead of dropping the whole grapheme; a future multi-scalar tokenizer fails loudly at load.
+- Branch `feature/tts-local-engine`: fix the #548 Play sample/Speak crash at its root — `constants.npz` is ZIP64 (local sizes `0xFFFFFFFF`, real sizes in extra field `0x0001`), and the NPZ reader treated the sentinel as a 4 GB copy length; it now parses ZIP64 sizes with full bounds checks and returns an error instead of crashing. Also harden local preview: serial native load/synthesis on a 16 MB-stack thread, coalesced first load, unload waits for synthesis, C bridge null/bounds/NaN guards, preview falls back to the official sample with the real error shown.
+- Branch `feature/tts-local-engine`: fix VieNeu online preview — voice pages now expose a relative `/api/.../sample` path, so Play sample before model download works again without downloading the model; Adam page slug corrected to `adam-2`.
+
+## 2026-12-26
+
+- Branch `feature/tts-local-engine`: VieNeu v3 Nano in-app like Windows — bundled signed ONNX Runtime + sea-g2p, pinned model/data download, Hữu Quân default + Mỹ Duyên enabled, full 11-voice preview, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test before merge.
+
 ## 2026-12-19
 
 - Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.
