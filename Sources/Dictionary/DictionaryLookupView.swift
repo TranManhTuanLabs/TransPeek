@@ -59,7 +59,9 @@ struct DictionaryLookupView: View {
             Button(action: session.goBack) {
                 Label("Back", systemImage: "chevron.left")
             }
-            .buttonStyle(.plain)
+            // Bordered like Windows: clear hit target.
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(!session.canGoBack)
             .help("Back")
             Text(session.request.linkName)
@@ -74,7 +76,9 @@ struct DictionaryLookupView: View {
                 Button(action: onClose) {
                     Image(systemName: "xmark")
                 }
-                .buttonStyle(.plain)
+                // Bordered like Windows: clear hit target.
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .help("Close")
                 .keyboardShortcut(.cancelAction)
             }
