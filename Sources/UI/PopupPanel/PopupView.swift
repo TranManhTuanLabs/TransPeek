@@ -259,10 +259,6 @@ struct PopupView: View {
         // left is now the previous (left) panel, fingers right the next
         // (right) panel. The mouse drag is unchanged (drag left → next).
         .onDisappear { endDictionarySession() }
-        // Lock tab swipe while dictionary page owns horizontal swipes.
-        .onChange(of: dictionarySession == nil) { _, isNil in
-            trackpadSwipeMonitor.isEnabled = isNil
-        }
         .onReceive(trackpadSwipeMonitor.swipePublisher) { direction in
             switch direction {
             case .next:

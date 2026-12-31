@@ -44,6 +44,9 @@ struct DictionaryLookupView: View {
             } else {
                 DictionaryWebView(session: session)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Content zone: horizontal swipe belongs to page;
+                    // title/header rows above still switch tabs.
+                    .background { DictionaryBarMarker() }
             }
         }
         // Fill the whole panel area below the title (no intrinsic height).

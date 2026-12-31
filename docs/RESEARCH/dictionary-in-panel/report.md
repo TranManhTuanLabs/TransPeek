@@ -2,7 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-31 — #560 live feedback: mobile Safari user agent for responsive narrow-panel pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), thin horizontal scrollbar visible below favicons (§4.9).
+- Updated: 2026-12-31 — #560 live feedback: mobile Safari user agent for responsive narrow-panel pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), thin horizontal scrollbar visible below favicons, tab swipe locked only over dictionary content (title/header still switch) (§4.9).
 - Updated: 2026-12-31 — #557 live feedback: selector popover clicks count as inside the panel even when unpinned; In app page starts directly below the TransPeek title, slogan/hint covered (§4.9).
 - Updated: 2026-12-27 — Settings Dictionary tab shows the shared panel favicon left of each link (§4.9, Manh).
 - Updated: 2026-12-23 — open-mode selector button at the end of the favicon row (§4.9, Manh via Windows).
