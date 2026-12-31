@@ -381,7 +381,7 @@ final class PopupPanelController {
             contentHeight: resultContentHeight,
             viewportHeight: resultViewportHeight,
             measuredContainerHeight: measuredContainerHeight,
-            minimumHeight: PopupPanel.minimumSize.height,
+            minimumHeight: max(PopupPanel.minimumSize.height, CGFloat(Defaults[.popupDefaultHeight])), // default height is auto-fit floor
             maximumHeight: PopupPanel.maximumSize.height,
             visibleFrame: screen.visibleFrame
         )
