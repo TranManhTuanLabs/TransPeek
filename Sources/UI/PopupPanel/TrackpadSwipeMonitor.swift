@@ -62,6 +62,10 @@ final class TrackpadSwipeMonitor: ObservableObject {
     /// Emitted once per swipe that passes the threshold.
     let swipePublisher = PassthroughSubject<TrackpadSwipeDirection, Never>()
 
+    /// Locked while in-app dictionary is open, like Read Lite: horizontal
+    /// swipes belong to the page, never to tab switching (#557 feedback).
+    var isEnabled = true
+
     /// The accumulated horizontal delta for the current gesture (points).
     private var accumulatedX: CGFloat = 0
     /// Whether this gesture already fired a switch (one swipe = one switch).
@@ -108,6 +112,8 @@ final class TrackpadSwipeMonitor: ObservableObject {
     /// horizontal swipe over the panel that we claimed), or the event
     /// itself to pass it through untouched.
     private func handle(event: NSEvent) -> NSEvent? {
+        // Locked surfaces pass swipes through to their own content.
+        guard isEnabled else { return event }
         // Scope: only events over the visible popup panel.
         guard let panel, panel.isVisible, event.window == panel else { return event }
         // Only gesture-phased trackpad events (phase != []) count. A mouse

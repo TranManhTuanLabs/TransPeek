@@ -5,7 +5,7 @@
 
 ## 2026-12-31
 
-- Branch `feature/dictionary-wkwebview`: open-mode selector popover clicks now count as inside the panel even when unpinned (shared popover-window tracker, #557 feedback); In app dictionary starts directly below the TransPeek title with slogan/hint covered.
+- Branch `feature/dictionary-wkwebview`: open-mode selector popover clicks now count as inside the panel even when unpinned (shared popover-window tracker, #557 feedback); In app dictionary starts directly below the TransPeek title with slogan/hint covered; horizontal tab swipe is locked while the in-app dictionary session is open, like Read Lite.
 - Branch `feature/dictionary-wkwebview`: fixed `DictionaryBarView` argument order in the in-app bottom bar (`onOpenInApp` before `activeLinkName`) after Tests #550/#556 compile failure.
 
 ## 2026-12-30

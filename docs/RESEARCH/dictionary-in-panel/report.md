@@ -246,7 +246,9 @@ so its clicks must count as inside the panel even when the panel is not
 pinned (#557 feedback) — same popover-window tracking as the language
 picker. In app, the dictionary page starts directly below the
 TransPeek title; slogan and hint are covered while the session is open
-and return on Back/X (#557 feedback, Windows parity).
+and return on Back/X (#557 feedback, Windows parity). Horizontal
+trackpad swipe is locked during the in-app session, like Read Lite:
+swipes belong to the dictionary page and never switch panel tabs.
 
 **Settings Dictionary favicons (Manh 2026-12-27):** each row in
 Settings → Dictionary → Dictionary Links shows the same 16 pt favicon
