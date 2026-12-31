@@ -17,6 +17,9 @@ import SwiftUI
 /// at the bottom of the panel; links are reloaded whenever the panel opens so
 /// Settings changes apply without relaunching.
 struct DictionaryBarView: View {
+    // Always-visible thin scrollbar on/off (Manh 2027-01-01):
+    // flip to false to hide without removing the code.
+    static let showsThinScrollbar = true
     let lookupText: String
     /// In-app mode hand-off: panel presents the dictionary surface.
     var onOpenInApp: ((DictionaryLookupRequest) -> Void)? = nil
@@ -67,7 +70,7 @@ struct DictionaryBarView: View {
                 }
                 // Always-visible 3pt thumb: half native thickness,
                 // no hover expansion (#567 feedback).
-                if contentWidth > containerWidth, containerWidth > 0 {
+                if Self.showsThinScrollbar, contentWidth > containerWidth, containerWidth > 0 {
                     GeometryReader { proxy in
                         let thumbWidth = max(
                             24, proxy.size.width * containerWidth / contentWidth
