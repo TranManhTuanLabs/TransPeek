@@ -5,7 +5,7 @@
 
 ## 2026-12-31
 
-- Branch `feature/dictionary-wkwebview`: mobile Safari user agent for responsive dictionary pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), thin horizontal scrollbar visible below favicons, tab swipe locked only over dictionary content (title/header still switch) (#560 feedback).
+- Branch `feature/dictionary-wkwebview`: mobile Safari user agent for responsive dictionary pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), custom 3pt horizontal scrollbar always visible below favicons, tab swipe locked only over dictionary content (title/header still switch) (#560 feedback).
 - Branch `feature/dictionary-wkwebview`: open-mode selector popover clicks now count as inside the panel even when unpinned (shared popover-window tracker, #557 feedback); In app dictionary starts directly below the TransPeek title with slogan/hint covered; horizontal tab swipe is locked while the in-app dictionary session is open, like Read Lite.
 - Branch `feature/dictionary-wkwebview`: fixed `DictionaryBarView` argument order in the in-app bottom bar (`onOpenInApp` before `activeLinkName`) after Tests #550/#556 compile failure.
 

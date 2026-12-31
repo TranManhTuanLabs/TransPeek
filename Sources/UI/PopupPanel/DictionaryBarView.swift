@@ -38,23 +38,51 @@ struct DictionaryBarView: View {
     // Open-mode menu state: hover dwell opens it like Windows.
     @State private var showOpenModeMenu = false
     @State private var openModeHoverTask: Task<Void, Never>?
+    // Custom thin scrollbar geometry (half native thickness).
+    @State private var scrollOffset: CGFloat = 0
+    @State private var contentWidth: CGFloat = 0
+    @State private var containerWidth: CGFloat = 0
 
     var body: some View {
         if lookupText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             EmptyView()
         } else {
-            // Horizontal scroll with a thin indicator below the favicons
-            // so scrollability is visible (#560 feedback).
-            ScrollView(.horizontal, showsIndicators: true) {
-                HStack(spacing: 12) {
-                    ForEach(links) { link in
-                        dictionaryButton(for: link)
+            VStack(spacing: 3) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(links) { link in
+                            dictionaryButton(for: link)
+                        }
+                        if !forceInApp { openModeSelector }
                     }
-                    if !forceInApp { openModeSelector }
+                    .padding(.horizontal, 4)
                 }
-                .padding(.horizontal, 4)
-                // Reserve strip under favicons for the scrollbar.
-                .padding(.bottom, 10)
+                .onScrollGeometryChange(for: [CGFloat].self) { geometry in
+                    [geometry.contentOffset.x, geometry.contentSize.width,
+                     geometry.containerSize.width]
+                } action: { _, values in
+                    scrollOffset = values[0]
+                    contentWidth = values[1]
+                    containerWidth = values[2]
+                }
+                // Always-visible 3pt thumb: half native thickness,
+                // no hover expansion (#567 feedback).
+                if contentWidth > containerWidth, containerWidth > 0 {
+                    GeometryReader { proxy in
+                        let thumbWidth = max(
+                            24, proxy.size.width * containerWidth / contentWidth
+                        )
+                        let maxOffset = contentWidth - containerWidth
+                        let progress = maxOffset > 0
+                            ? min(max(scrollOffset / maxOffset, 0), 1) : 0
+                        Capsule()
+                            .fill(Color.secondary.opacity(0.45))
+                            .frame(width: thumbWidth, height: 3)
+                            .offset(x: (proxy.size.width - thumbWidth) * progress)
+                    }
+                    .frame(height: 3)
+                    .padding(.horizontal, 4)
+                }
             }
             // Marks the bar's region for TrackpadSwipeMonitor (Manh
             // 2026-11-20, 10:13): the bar is a hard no-tab-switch zone —
