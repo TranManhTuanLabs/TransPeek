@@ -9,7 +9,7 @@
 - Updated: 2026-12-21 — module-boundary principle added (§4.8); Manh approved building gate 0 + step 1 on branch `feature/dictionary-wkwebview`, with a third open mode **In popup browser** as the new default (§4.9).
 - Status: building on branch `feature/dictionary-wkwebview` (gate 0 + step 1 + popup mode + Quick panel §5, Manh approved same-branch 2026-12-22), not merged, awaiting Manh live test. Planned UX spec, layout approved by Manh 08/12/2026; code only when Manh says so. It becomes the confirmed architecture + UX after the embedded WebView is tested and found stable (like the Android WebView) — until that test, it stays a plan, not a promise. Mac first, Windows follows. New feature, after the current post-reset work, only when Manh says so.
 - Plan: §4.7 — gate 0 is the WebView stability test; then mac step 1, Windows step 2, optional history step 3.
-- Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on any exit (Back, swipe, or the panel hiding).
+- Headline: **both files Manh sent are Chrome extensions (.crx v3), not APKs** — neither measures web content height (Lookup uses a fixed 83% height ratio, All-in-One a fixed 500×610, user-configurable). There is no content-height formula to copy: the in-panel WebView fills the panel at its current size and the page scrolls inside. Plan: **in-app WebView as the default** (WKWebView on mac, WebView2 on Windows), external browser kept as a choice; the dictionary **temporarily replaces the center tab's content** (no new dot, no new tab), with an app-drawn Back button top-left returning to the translation; the lookup session ends on Back/X or the panel hiding; horizontal tab swipe is locked while it is open.
 
 > The Android APK analysis ("Connect Cambridge Dictionaries" v10.0, `com.deneme.myswipe`) lives in the SeeLess report: `TranManhTuanLabs/SeeLess-AI-Speech`, `docs/RESEARCH/BAO-CAO-TU-DIEN-APK.md` (§A–§C). This doc covers only the two extensions and the TransPeek in-panel plan.
 
@@ -102,10 +102,10 @@ How it works: also just opens the Cambridge page in a popup window — no scrapi
 
 **Chosen: when the user looks up a word from the center (translation) tab, the dictionary TEMPORARILY REPLACES the center tab's content.** The translation is hidden while looking up, preserved in memory, and restored exactly when the user goes back.
 
-- **One lookup session, tied to the center tab:** the session ends on ANY exit — Back, swipe to another tab, or the panel hiding (click outside). After it ends, the center tab is back to its normal translation view with the 3 dots; to look up again, the user re-selects the word in the center tab and taps a dictionary link. (Manh, 08/12/2026.)
+- **One lookup session, tied to the center tab:** the session ends on Back/X or the panel hiding (click outside). Horizontal swipe does not exit it (see swipe lock below). After it ends, the center tab is back to its normal translation view with the 3 dots; to look up again, the user re-selects the word in the center tab and taps a dictionary link. (Manh, 08/12/2026.)
 - **No new dot, no new tab:** the hub keeps its 3 tabs and 3 dots. The center dot stays lit while the dictionary is open — truthfully, because the user never left the center tab; the dictionary is a detour inside it. The right dot must NOT light (Manh, 08/12/2026): lighting it would suggest the dictionary is a tab the user can return to, but the session is already gone once they leave.
 - **Back returns to the translation:** an app-drawn Back button (like the Settings back button in Lite — drawn by the app, not the system back) sits at the top-left of the dictionary area; tapping it restores the translation exactly as it was.
-- **Swipe away ends the session too:** the hub's tab swipe still works — swiping left or right leaves the center tab, returns to the normal 3-tab hub, and the lookup session is gone (same as Back). There is no way back to the same lookup; re-select the word and tap the link again.
+- **Horizontal swipe is locked in app (Manh 2026-12-31, #557 feedback):** like Read Lite, horizontal trackpad/touch swipe over the embedded dictionary WebView/Custom Tab belongs to the page and never switches panel tabs or ends the session. Tab swipe returns only after Back/X closes the session. This replaces the earlier swipe-away-ends-session rule.
 - The WebView fills the center tab's content area at the panel's current size; the page scrolls inside (no panel resize on open — see §2). The dots row and the panel frame are unchanged.
 - New lookup while the dictionary is open: follow links inside the WebView (the Cambridge page has its own search box, so the user can look up another word without going back); to switch dictionary provider, go Back and tap another link in the dictionary row.
 - The URL loaded into the WebView is exactly `link.url(for: lookupText)` — the same URL the link row uses today, no new URL logic. (Lookup's `/search/english/direct/?q=` pattern is a fallback note if the direct `/dictionary/english/<word>` URL returns 404 — noted, not done in v1.)
@@ -146,7 +146,7 @@ This is the plan for when Manh says to build it. Nothing here is started; each s
 
 **Gate 0 — WebView stability test (spike, mac first).** Before any of the planned spec becomes real architecture, prove the embedded WebView works: load each of the 5 default dictionary pages (Oxford, Cambridge, Google, YouGlish, Cambridge Vi) in a WKWebView inside the panel at 420×450 and at 600×800; check the page renders, scrolls inside the panel, in-page links/search work, and the panel's auto-hide does not fight the lookup. Pass = all 5 load and read normally. Fail = stay with the external browser and revisit — the planned spec stays a plan. This is the same bar as the Android WebView test Manh approved.
 
-**Step 1 — mac (WKWebView).** Separate dictionary module (§4.8) + center-tab content swap + app-drawn Back button + session rules (§4.3) + "Open links" picker in Settings (§4.4). Verify by hand: tap a link → the dictionary fills the center and the center dot stays lit; Back → the translation is restored exactly; swipe to another tab or hide the panel → the session ends and the center is back to normal; flip the picker in Settings → the next lookup follows the new mode with no relaunch; the dictionary row stays a no-swipe zone; all 5 default links plus custom links still work.
+**Step 1 — mac (WKWebView).** Separate dictionary module (§4.8) + center-tab content swap + app-drawn Back button + session rules (§4.3) + "Open links" picker in Settings (§4.4). Verify by hand: tap a link → the dictionary fills the center and the center dot stays lit; Back → the translation is restored exactly; horizontal swipe over the page does not switch tabs/end the session; hide the panel → the session ends and the center is back to normal; flip the picker in Settings → the next lookup follows the new mode with no relaunch; the dictionary row stays a no-swipe zone; all 5 default links plus custom links still work.
 
 **Step 2 — Windows (WebView2).** The same behaviour as step 1, plus: check the WebView2 Runtime is present; if missing, fall back to the external browser and tell the user why. Verify on Manh's Windows machine with the same checklist as step 1.
 
@@ -183,8 +183,8 @@ module uses `WKWebView`; the same principle applies on Windows with WebView2
   drawn and handled by the module; tapping it ends the session and the panel
   restores the translation exactly as it was. Back is a single step back to
   the translation, not web-history back.
-- **Temporary session (UX):** the lookup session dies on any exit — Back,
-  swipe to another tab, or the panel hiding (§4.3). The dictionary
+- **Temporary session (UX):** the lookup session dies on Back/X or
+  the panel hiding (§4.3); horizontal tab swipe is locked while open. The dictionary
   temporarily replaces the center tab's content; it never takes a panel slot
   permanently, adds no tab and no dot.
 - **Open-mode picker stays as spec'd (§4.4):** one global "In app" /
@@ -263,8 +263,8 @@ All three presentations belong to the same separate dictionary module
 and, for In app, presents/dismisses. The chosen mode is remembered
 (`transpeek_dictionaryOpenMode`, default `popupBrowser`). Sessions are
 temporary in every mode: non-persistent web data store, nothing kept on
-disk, session dies on Back/close/Esc (popup) or Back/tab swipe/panel
-   hide (in app). Outside click does not end the popup session this
+disk, session dies on Back/close/Esc (popup) or Back/X/panel hide
+   (in app); in-app horizontal tab swipe is locked while open. Outside click does not end the popup session this
    round (open decision above).
 
 **Live-test checklist (branch build):** popup opens 500×610 by default
