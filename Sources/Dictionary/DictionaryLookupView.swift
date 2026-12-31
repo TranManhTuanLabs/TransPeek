@@ -29,6 +29,7 @@ struct DictionaryLookupView: View {
     // Optional shortcut left of Back (in-app pin; nil in popup browser).
     var leadingAccessory: AnyView? = nil
     @State private var showClearDataConfirm = false
+    @AppStorage(DictionarySession.mobileUserAgentKey) private var mobileUserAgent = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -73,15 +74,32 @@ struct DictionaryLookupView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer()
-            // Clear cookies/sign-in/cache for dictionary sites.
-            Button {
-                showClearDataConfirm = true
+            // WebView settings: mobile/desktop identity + clear data.
+            Menu {
+                Button {
+                    mobileUserAgent = true
+                    session.setMobileUserAgent(true)
+                } label: {
+                    Label("Mobile", systemImage: mobileUserAgent ? "checkmark" : "iphone")
+                }
+                Button {
+                    mobileUserAgent = false
+                    session.setMobileUserAgent(false)
+                } label: {
+                    Label("Desktop", systemImage: mobileUserAgent ? "desktopcomputer" : "checkmark")
+                }
+                Divider()
+                Button(role: .destructive) {
+                    showClearDataConfirm = true
+                } label: {
+                    Label("Clear cookies and site data", systemImage: "trash")
+                }
             } label: {
-                Image(systemName: "trash")
+                Image(systemName: "gearshape")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help("Clear cookies and site data")
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Dictionary web settings")
             .confirmationDialog(
                 "Clear dictionary cookies, sign-in and cache?",
                 isPresented: $showClearDataConfirm,

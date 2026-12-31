@@ -45,8 +45,8 @@ final class DictionarySession: NSObject, ObservableObject {
             source: Self.selectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true
         ))
         let view = WKWebView(frame: .zero, configuration: configuration)
-        // Mobile Safari identity: narrow panel gets responsive pages.
-        view.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+        // Mobile Safari identity by default: responsive narrow pages.
+        applyUserAgent(to: view)
         view.navigationDelegate = self
         view.allowsBackForwardNavigationGestures = true
         webView = view
@@ -72,6 +72,25 @@ final class DictionarySession: NSObject, ObservableObject {
         guard let webView, webView.canGoBack else { return }
         QuickPanelController.shared.hide()
         webView.goBack()
+    }
+
+    // Mobile/desktop identity switch from the header settings menu.
+    static let mobileUserAgentKey = "transpeek_dictionaryMobileUserAgent"
+    func setMobileUserAgent(_ mobile: Bool) {
+        UserDefaults.standard.set(mobile, forKey: Self.mobileUserAgentKey)
+        guard let webView else { return }
+        applyUserAgent(to: webView)
+        retry()
+    }
+
+    // Applies the remembered mobile/desktop identity to the web view.
+    private func applyUserAgent(to view: WKWebView) {
+        let mobile = UserDefaults.standard.object(
+            forKey: Self.mobileUserAgentKey
+        ) as? Bool ?? true
+        view.customUserAgent = mobile
+            ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+            : nil
     }
 
     // Clears cookies, sign-in, cache and site storage, then reloads.
