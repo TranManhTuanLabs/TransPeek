@@ -77,6 +77,7 @@ struct ProviderResultCard: View {
                     .padding(.horizontal, 8)
 
                 bodyContent
+                    .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
             }
@@ -248,6 +249,9 @@ struct ProviderResultCard: View {
                 .frame(height: min(resultTextHeight, textCap), alignment: .top)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            // Pin speaker/Copy row to card bottom.
+            Spacer(minLength: 0)
 
             if offersMarkdown || (canSpeak && ttsCoordinator != nil) || onCopy != nil {
                 // Same 4pt spacing as the source input row above, so the
