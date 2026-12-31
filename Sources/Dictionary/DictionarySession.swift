@@ -57,6 +57,8 @@ final class DictionarySession: NSObject, ObservableObject {
         QuickPanelController.shared.hide()
         request = newRequest
         guard let webView else { start(); return }
+        // Stop page audio/video before switching source.
+        webView.pauseAllMediaPlayback(completionHandler: nil)
         webView.stopLoading()
         load(newRequest.url, in: webView)
     }
@@ -77,9 +79,15 @@ final class DictionarySession: NSObject, ObservableObject {
     // Ends the session: stop loading, detach, drop the web view.
     func end() {
         QuickPanelController.shared.hide()
+        // Pause media first (YouGlish audio), then blank the page so
+        // nothing keeps playing after X/Esc/panel hide.
+        webView?.pauseAllMediaPlayback(completionHandler: nil)
         webView?.configuration.userContentController
             .removeScriptMessageHandler(forName: "transpeekSelection")
         webView?.stopLoading()
+        if let blank = URL(string: "about:blank") {
+            webView?.load(URLRequest(url: blank))
+        }
         webView?.navigationDelegate = nil
         webView = nil
         state = .idle
