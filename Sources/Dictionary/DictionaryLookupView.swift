@@ -80,7 +80,7 @@ struct DictionaryLookupView: View {
                     mobileUserAgent = true
                     session.setMobileUserAgent(true)
                 } label: {
-                    Label("Mobile", systemImage: mobileUserAgent ? "checkmark" : "iphone")
+                    Label("Mobile (Default)", systemImage: mobileUserAgent ? "checkmark" : "iphone")
                 }
                 Button {
                     mobileUserAgent = false

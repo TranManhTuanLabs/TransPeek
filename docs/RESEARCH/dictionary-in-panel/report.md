@@ -253,7 +253,7 @@ swipes belong to the dictionary page and never switch panel tabs.
 The Mac WKWebView uses a mobile Safari user agent so Google and other
 sites serve responsive narrow-panel layouts instead of desktop pages
 (#560 feedback); website data persists in a dedicated dictionary store so
-captcha/sign-in cookies survive; the header settings menu switches mobile/desktop identity and clears
+captcha/sign-in cookies survive; the header settings menu switches mobile (default)/desktop identity and clears
 cookies, sign-in, cache and site storage after confirmation.
 
 **Settings Dictionary favicons (Manh 2026-12-27):** each row in
