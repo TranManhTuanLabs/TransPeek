@@ -81,6 +81,8 @@ struct ProviderResultCard: View {
                     .padding(.vertical, 6)
             }
         }
+        // Expanded card minimum 218 like Windows; collapsed 0.
+        .frame(minHeight: isExpanded ? 218 : 0, alignment: .top)
         .background(Color.primary.opacity(0.03))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(
