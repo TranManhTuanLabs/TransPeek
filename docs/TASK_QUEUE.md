@@ -8,8 +8,6 @@
 
 - [ ] **Local TTS VieNeu Nano in-app** (mac — TransPeek, branch `feature/tts-local-engine`, 2026-12-26): Nano 11 voices, Hữu Quân default + Mỹ Duyên enabled, bundled signed ONNX Runtime/sea-g2p, pinned ~350 MB model/data download, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test; do not merge before test.
 
-
-
 ## CHỜ MANH
 
 - [ ] **Two speakers + Try Now live test** (mac — TransPeek, branch `feature/rest-window-speed`, Manh 2026-12-18): Reminder speaker/speed in the Focus & Rest card vs Read speaker on the Read Lite waiting screen, Try Now both rows, reminder-in-Lite uses the reminder profile, Read speaker syncs live across waiting screen/Lite/Full incl. mid-read. Merge only after Manh's live test. Spec: `FEATURES/FAST_READ.md` §10.1.
