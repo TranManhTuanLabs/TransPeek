@@ -5,7 +5,7 @@
 
 ## 2026-12-31
 
-- Branch `feature/tts-local-engine`: fix VieNeu final-consonant pronunciation (“mắt” read as “má” on #551) — phoneme encoding now iterates Unicode scalars like the official pipeline, so `ṭ` keeps both `t` and the combining dental mark instead of dropping the whole grapheme; a future multi-scalar tokenizer fails loudly at load.
+- Branch `feature/tts-local-engine`: fix VieNeu final-consonant pronunciation (“mắt” read as “má” on #551) — phoneme encoding now iterates Unicode scalars like the official pipeline, so `ṭ` keeps both `t` and the combining dental mark instead of dropping the whole grapheme; a future multi-scalar tokenizer fails loudly at load.
 - Branch `feature/tts-local-engine`: fix the #548 Play sample/Speak crash at its root — `constants.npz` is ZIP64 (local sizes `0xFFFFFFFF`, real sizes in extra field `0x0001`), and the NPZ reader treated the sentinel as a 4 GB copy length; it now parses ZIP64 sizes with full bounds checks and returns an error instead of crashing. Also harden local preview: serial native load/synthesis on a 16 MB-stack thread, coalesced first load, unload waits for synthesis, C bridge null/bounds/NaN guards, preview falls back to the official sample with the real error shown.
 - Branch `feature/tts-local-engine`: fix VieNeu online preview — voice pages now expose a relative `/api/.../sample` path, so Play sample before model download works again without downloading the model; Adam page slug corrected to `adam-2`.
 
