@@ -3,6 +3,10 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-31
+
+- Branch `feature/dictionary-wkwebview`: fixed `DictionaryBarView` argument order in the in-app bottom bar (`onOpenInApp` before `activeLinkName`) after Tests #550/#556 compile failure.
+
 ## 2026-12-30
 
 - Branch `feature/dictionary-wkwebview` (local, unpushed): temporary F1 Finder-blue glass app icon copied byte-for-byte from `feature/tts-local-engine` (same as Windows main) — `AppIcon.icon` asset + 10 classic appiconset PNGs, git blob hashes verified against source.

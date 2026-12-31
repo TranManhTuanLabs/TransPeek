@@ -469,12 +469,12 @@ struct PopupView: View {
                     .padding(.horizontal, contentHorizontalPadding)
                 DictionaryBarView(
                     lookupText: dictionarySession.request.word,
-                    activeLinkName: dictionaryActiveLinkName,
-                    forceInApp: true,
                     onOpenInApp: { request in
                         dictionaryActiveLinkName = request.linkName
                         dictionarySession.switchTo(request)
                     },
+                    activeLinkName: dictionaryActiveLinkName,
+                    forceInApp: true,
                     quickTranslate: { [coordinator] text in
                         try await Self.quickTranslate(text, coordinator: coordinator)
                     }
