@@ -865,7 +865,6 @@ extension Defaults.Keys {
     // previous 440 was the pre-#153 Windows default.
     static let popupDefaultWidth = Key<Int>("popupDefaultWidth", default: 420)
     static let popupDefaultHeight = Key<Int>("popupDefaultHeight", default: 500)
-    static let popupHeight500Migrated = Key<Bool>("popupHeight500Migrated", default: false)
     static let popupInputHeight = Key<Int>("popupInputHeight", default: 48)
     /// Translate panel — whether the "How the icon works" intro card is
     /// collapsed (Manh 2026-11-18). Remembered, so once the reader knows

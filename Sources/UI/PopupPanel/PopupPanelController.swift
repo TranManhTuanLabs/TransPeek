@@ -252,11 +252,6 @@ final class PopupPanelController {
         // an older build (when the minimum was 280x200) can be below the
         // current 400x450 minimum, and the panel would otherwise open
         // smaller than the drag handles allow (Manh 2026-11-16).
-        // One-time bump: stored old default 450 -> 500.
-        if !Defaults[.popupHeight500Migrated] {
-            if Defaults[.popupDefaultHeight] == 450 {
-                Defaults[.popupDefaultHeight] = 500
-            }
             Defaults[.popupHeight500Migrated] = true
         }
         let initialSize = CGSize(
