@@ -68,7 +68,8 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         let view = DictionaryLookupView(
             session: session,
             showsClose: true,
-            onClose: { [weak self] in self?.close() }
+            onClose: { [weak self] in self?.close() },
+            onResetFrame: { [weak self] in self?.resetFrameSize() }
         )
         let size = rememberedSize(anchor: anchor)
         let panel = DictionaryPopupPanel(
@@ -85,6 +86,17 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         // inactive (#541: it only appeared after opening Settings).
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
+    }
+
+    // Reset popup frame to the 500x610 default and forget dragged size.
+    private func resetFrameSize() {
+        guard let panel else { return }
+        Defaults[.dictionaryPopupWidth] = Self.defaultPopupSize.width
+        Defaults[.dictionaryPopupHeight] = Self.defaultPopupSize.height
+        var frame = panel.frame
+        frame.origin.y += frame.height - Self.defaultPopupSize.height
+        frame.size = Self.defaultPopupSize
+        panel.setFrame(frame, display: true, animate: true)
     }
 
     // Ends the session and hides the popup.

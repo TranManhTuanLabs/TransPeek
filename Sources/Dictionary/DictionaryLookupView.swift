@@ -28,6 +28,8 @@ struct DictionaryLookupView: View {
     let onClose: () -> Void
     // Optional shortcut left of Back (in-app pin; nil in popup browser).
     var leadingAccessory: AnyView? = nil
+    // Popup browser only: reset frame to default size.
+    var onResetFrame: (() -> Void)? = nil
     @State private var showClearDataConfirm = false
     @AppStorage(DictionarySession.mobileUserAgentKey) private var mobileUserAgent = true
 
@@ -83,13 +85,17 @@ struct DictionaryLookupView: View {
                     mobileUserAgent = true
                     session.setMobileUserAgent(true)
                 } label: {
-                    Label("Mobile (Default)", systemImage: mobileUserAgent ? "checkmark" : "iphone")
+                    Text(mobileUserAgent ? "✓ Mobile (Default)" : "Mobile (Default)")
                 }
                 Button {
                     mobileUserAgent = false
                     session.setMobileUserAgent(false)
                 } label: {
-                    Label("Desktop", systemImage: mobileUserAgent ? "desktopcomputer" : "checkmark")
+                    Text(mobileUserAgent ? "Desktop" : "✓ Desktop")
+                }
+                if let onResetFrame {
+                    Divider()
+                    Button("Reset frame size", action: onResetFrame)
                 }
                 Divider()
                 Button(role: .destructive) {

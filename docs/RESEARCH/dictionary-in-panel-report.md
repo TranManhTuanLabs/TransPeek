@@ -517,3 +517,6 @@ just its fixed numbers. Mechanism measured from the same package
 - WebView2 Runtime presence on Manh's Windows machine.
 - Whether Cambridge blocks anything inside WKWebView/WebView2.
 - Lookup's `getCurrent()` ambiguity (browser window vs the popup itself) for its 83% height ratio.
+
+
+Panel height note (2027-01-01): Mac panel measured 420x450; default height raised to 500 (520/540 may follow) so In app WebView has room. Alternative kept for later: keep translation panel default and auto-expand to 540 only while In app is open, restoring previous size on close. Gear menu shows a checkmark on the selected Mobile/Desktop identity; popup browser gear also offers Reset frame size (500x610), panel/Lite does not.
