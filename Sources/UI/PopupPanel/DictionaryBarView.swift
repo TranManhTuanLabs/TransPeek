@@ -43,11 +43,9 @@ struct DictionaryBarView: View {
         if lookupText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             EmptyView()
         } else {
-            // Horizontal scroll so a long list scrolls instead of
-            // overflowing/clipping. Indicator hidden like main: it only
-            // flashes while swiping, never overlays the favicons and
-            // reserves no strip below them (#541 feedback).
-            ScrollView(.horizontal, showsIndicators: false) {
+            // Horizontal scroll with a thin indicator below the favicons
+            // so scrollability is visible (#560 feedback).
+            ScrollView(.horizontal, showsIndicators: true) {
                 HStack(spacing: 12) {
                     ForEach(links) { link in
                         dictionaryButton(for: link)
@@ -55,6 +53,8 @@ struct DictionaryBarView: View {
                     if !forceInApp { openModeSelector }
                 }
                 .padding(.horizontal, 4)
+                // Reserve strip under favicons for the scrollbar.
+                .padding(.bottom, 10)
             }
             // Marks the bar's region for TrackpadSwipeMonitor (Manh
             // 2026-11-20, 10:13): the bar is a hard no-tab-switch zone —

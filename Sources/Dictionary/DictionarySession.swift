@@ -18,6 +18,7 @@ final class DictionarySession: NSObject, ObservableObject {
     @Published private(set) var request: DictionaryLookupRequest
     @Published private(set) var state: DictionaryLoadState = .idle
     @Published private(set) var progress: Double = 0
+    @Published private(set) var canGoBack = false
     private(set) var webView: WKWebView?
     /// Quick panel hook (doc §5): selected text + rect in web-view
     /// coordinates, empty text on deselect. Light connection only.
@@ -40,6 +41,8 @@ final class DictionarySession: NSObject, ObservableObject {
             source: Self.selectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true
         ))
         let view = WKWebView(frame: .zero, configuration: configuration)
+        // Mobile Safari identity: narrow panel gets responsive pages.
+        view.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
         view.navigationDelegate = self
         view.allowsBackForwardNavigationGestures = true
         webView = view
@@ -48,7 +51,7 @@ final class DictionarySession: NSObject, ObservableObject {
 
     // Switches dictionary source in place (SeeLess Android parity):
     // cancel the old load, keep the looked-up text, reuse one web view.
-    // The session only dies on Back/close/tab change/panel hide (end()).
+    // The session only dies on X/close/tab change/panel hide (end()).
     func switchTo(_ newRequest: DictionaryLookupRequest) {
         guard newRequest.url != request.url else { return }
         QuickPanelController.shared.hide()
@@ -56,6 +59,13 @@ final class DictionarySession: NSObject, ObservableObject {
         guard let webView else { start(); return }
         webView.stopLoading()
         load(newRequest.url, in: webView)
+    }
+
+    // Back walks web history; X ends the session (Windows parity).
+    func goBack() {
+        guard let webView, webView.canGoBack else { return }
+        QuickPanelController.shared.hide()
+        webView.goBack()
     }
 
     // Reloads the lookup page after an error.
@@ -74,6 +84,7 @@ final class DictionarySession: NSObject, ObservableObject {
         webView = nil
         state = .idle
         progress = 0
+        canGoBack = false
     }
 
     private func load(_ url: URL) {
@@ -92,15 +103,18 @@ final class DictionarySession: NSObject, ObservableObject {
 extension DictionarySession: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         state = .loading
+        canGoBack = webView.canGoBack
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         progress = max(progress, webView.estimatedProgress)
+        canGoBack = webView.canGoBack
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         progress = 1
         state = .loaded
+        canGoBack = webView.canGoBack
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {

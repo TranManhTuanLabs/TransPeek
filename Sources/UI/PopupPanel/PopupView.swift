@@ -461,7 +461,6 @@ struct PopupView: View {
                     session: dictionarySession,
                     // X at header right ends the session like Back.
                     showsClose: true,
-                    onBack: endDictionarySession,
                     onClose: endDictionarySession,
                     // Same main pin button/state, shortcut left of Back.
                     leadingAccessory: AnyView(pinButton)

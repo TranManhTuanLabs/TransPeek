@@ -25,7 +25,6 @@ struct DictionaryWebView: NSViewRepresentable {
 struct DictionaryLookupView: View {
     @ObservedObject var session: DictionarySession
     let showsClose: Bool
-    let onBack: () -> Void
     let onClose: () -> Void
     // Optional shortcut left of Back (in-app pin; nil in popup browser).
     var leadingAccessory: AnyView? = nil
@@ -50,18 +49,19 @@ struct DictionaryLookupView: View {
         .background(.regularMaterial)
     }
 
-    // Back is one step back to the translation, not web-history back.
+    // Back walks web history; X closes back to the translation.
     private var header: some View {
         HStack(spacing: 8) {
             // Pin shortcut sits left of Back while reading in-app.
             if let leadingAccessory {
                 leadingAccessory
             }
-            Button(action: onBack) {
+            Button(action: session.goBack) {
                 Label("Back", systemImage: "chevron.left")
             }
             .buttonStyle(.plain)
-            .help("Back to translation")
+            .disabled(!session.canGoBack)
+            .help("Back")
             Text(session.request.linkName)
                 .font(.headline)
                 .lineLimit(1)

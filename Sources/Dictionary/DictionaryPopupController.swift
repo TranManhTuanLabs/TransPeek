@@ -68,7 +68,6 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         let view = DictionaryLookupView(
             session: session,
             showsClose: true,
-            onBack: { [weak self] in self?.close() },
             onClose: { [weak self] in self?.close() }
         )
         let size = rememberedSize(anchor: anchor)
