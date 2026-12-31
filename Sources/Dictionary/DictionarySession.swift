@@ -179,7 +179,13 @@ extension DictionarySession: WKNavigationDelegate {
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
         let scheme = navigationAction.request.url?.scheme?.lowercased()
-        decisionHandler(scheme == "http" || scheme == "https" ? .allow : .cancel)
+        // Cloudflare Turnstile needs about:blank/srcdoc subframes.
+        let isChallengeSubframe = scheme == "about"
+            && navigationAction.targetFrame?.isMainFrame == false
+        decisionHandler(
+            scheme == "http" || scheme == "https" || isChallengeSubframe
+                ? .allow : .cancel
+        )
     }
 
     private func report(_ error: any Error) {
