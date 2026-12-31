@@ -2,6 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
+- Updated: 2026-12-31 — #557 live feedback: selector popover clicks count as inside the panel even when unpinned; In app page starts directly below the TransPeek title, slogan/hint covered (§4.9).
 - Updated: 2026-12-27 — Settings Dictionary tab shows the shared panel favicon left of each link (§4.9, Manh).
 - Updated: 2026-12-23 — open-mode selector button at the end of the favicon row (§4.9, Manh via Windows).
 - Updated: 2026-12-22 — Quick panel / instantly translate frame added (§5, Manh decisions 2026-12-22), with measured ENVI blue-panel values replacing the provisional size (§5.3, measured 2026-12-22) and content corrected to translated target text only, no buttons or dictionary-links row (Manh, 2026-12-22); 2026-12-21 module-boundary principle (§4.8).
@@ -240,7 +241,12 @@ SF Symbol. The panel button is a **shortcut to the Settings picker**:
 both read/write the one shared remembered setting
 (`transpeek_dictionaryOpenMode`), so panel and Settings always match;
 changing either applies to the next lookup of every link. No separate
-setting, no per-link mode.
+setting, no per-link mode. The selector popover is a separate window,
+so its clicks must count as inside the panel even when the panel is not
+pinned (#557 feedback) — same popover-window tracking as the language
+picker. In app, the dictionary page starts directly below the
+TransPeek title; slogan and hint are covered while the session is open
+and return on Back/X (#557 feedback, Windows parity).
 
 **Settings Dictionary favicons (Manh 2026-12-27):** each row in
 Settings → Dictionary → Dictionary Links shows the same 16 pt favicon

@@ -477,7 +477,8 @@ struct PopupView: View {
                     forceInApp: true,
                     quickTranslate: { [coordinator] text in
                         try await Self.quickTranslate(text, coordinator: coordinator)
-                    }
+                    },
+                    popoverTracker: languagePopoverTracker
                 )
                 .padding(.horizontal, contentHorizontalPadding)
                 .padding(.top, 6)
@@ -520,8 +521,10 @@ struct PopupView: View {
         .padding(.bottom, 12)
     }
 
-    /// Top bar (same on every tab): app name + slogan + float-icon hint,
-    /// centered. The whole top bar is a drag handle (TopBarDragMarker).
+    /// Top bar: app name + slogan + float-icon hint, centered. In-app
+    /// dictionary keeps only the app name so the page starts directly
+    /// below the title, covering slogan/hint (#557 feedback, Windows
+    /// parity). The whole top bar is a drag handle (TopBarDragMarker).
     private var topBar: some View {
         VStack(spacing: 2) {
             // Top bar: app name + slogan + float-icon hint, centered.
@@ -537,13 +540,16 @@ struct PopupView: View {
             Text("TransPeek")
                 .font(.system(size: CGFloat(topBarFontSize), weight: .bold))
                 .foregroundStyle(Color.accentColor)
-            Text("Translate anywhere, Peek instantly!")
-                .font(.system(size: CGFloat(max(topBarFontSize - 1, 8))))
-                .italic()
-                .foregroundStyle(.secondary)
-            Text("Hover icon to translate, Click to listen")
-                .font(.system(size: CGFloat(max(topBarFontSize - 4, 8))))
-                .foregroundStyle(.tertiary)
+            // Slogan/hint yield their height to the dictionary page.
+            if dictionarySession == nil {
+                Text("Translate anywhere, Peek instantly!")
+                    .font(.system(size: CGFloat(max(topBarFontSize - 1, 8))))
+                    .italic()
+                    .foregroundStyle(.secondary)
+                Text("Hover icon to translate, Click to listen")
+                    .font(.system(size: CGFloat(max(topBarFontSize - 4, 8))))
+                    .foregroundStyle(.tertiary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .multilineTextAlignment(.center)
@@ -908,7 +914,8 @@ struct PopupView: View {
                     },
                     quickTranslate: { [coordinator] text in
                         try await Self.quickTranslate(text, coordinator: coordinator)
-                    }
+                    },
+                    popoverTracker: languagePopoverTracker
                 )
                     .padding(.horizontal, contentHorizontalPadding)
                     .padding(.top, 6)

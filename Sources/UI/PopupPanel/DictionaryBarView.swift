@@ -26,6 +26,9 @@ struct DictionaryBarView: View {
     var forceInApp: Bool = false
     /// Quick panel translate closure (first enabled source, doc §5.2).
     var quickTranslate: (@MainActor (String) async throws -> String)? = nil
+    /// Tracks the selector popover window so panel dismiss treats clicks
+    /// in it as inside, even when the panel is not pinned (#557 feedback).
+    var popoverTracker: LanguagePopoverTracker? = nil
     @Environment(\.popupPanel) private var panel
 
     @Default(.dictionaryDisplayMode) private var displayMode
@@ -131,6 +134,12 @@ struct DictionaryBarView: View {
         }
         .padding(6)
         .frame(minWidth: 180)
+        // Register this popover window with the dismiss monitor.
+        .background {
+            if let popoverTracker {
+                WindowCaptureView(tracker: popoverTracker)
+            }
+        }
     }
 
     private func dictionaryButton(for link: DictionaryLink) -> some View {
