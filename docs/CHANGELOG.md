@@ -5,7 +5,6 @@
 
 ## 2026-12-31
 
-- Branch `feature/tts-local-engine`: fix VieNeu final-consonant pronunciation (“mắt” read as “má” on #551) — phoneme encoding now iterates Unicode scalars like the official pipeline, so `ṭ` keeps both `t` and the combining dental mark instead of dropping the whole grapheme; a future multi-scalar tokenizer fails loudly at load.
 - Branch `feature/tts-local-engine`: fix the #548 Play sample/Speak crash at its root — `constants.npz` is ZIP64 (local sizes `0xFFFFFFFF`, real sizes in extra field `0x0001`), and the NPZ reader treated the sentinel as a 4 GB copy length; it now parses ZIP64 sizes with full bounds checks and returns an error instead of crashing. Also harden local preview: serial native load/synthesis on a 16 MB-stack thread, coalesced first load, unload waits for synthesis, C bridge null/bounds/NaN guards, preview falls back to the official sample with the real error shown.
 - Branch `feature/tts-local-engine`: fix VieNeu online preview — voice pages now expose a relative `/api/.../sample` path, so Play sample before model download works again without downloading the model; Adam page slug corrected to `adam-2`.
 
@@ -13,6 +12,10 @@
 
 - Branch `feature/tts-local-engine`: VieNeu v3 Nano in-app like Windows — bundled signed ONNX Runtime + sea-g2p, pinned model/data download, Hữu Quân default + Mỹ Duyên enabled, full 11-voice preview, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test before merge.
 
+
+## 2026-12-19
+
+- Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.
 - Branch `feature/dictionary-wkwebview`: mobile Safari user agent for responsive dictionary pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), custom 3pt horizontal scrollbar always visible below favicons, tab swipe locked only over dictionary content (title/header still switch) (#560 feedback).
 - Branch `feature/dictionary-wkwebview`: open-mode selector popover clicks now count as inside the panel even when unpinned (shared popover-window tracker, #557 feedback); In app dictionary starts directly below the TransPeek title with slogan/hint covered; horizontal tab swipe is locked while the in-app dictionary session is open, like Read Lite.
 - Branch `feature/dictionary-wkwebview`: fixed `DictionaryBarView` argument order in the in-app bottom bar (`onOpenInApp` before `activeLinkName`) after Tests #550/#556 compile failure.
@@ -31,10 +34,6 @@
 ## 2026-12-27
 
 - Branch `feature/dictionary-wkwebview`: Settings Dictionary rows show the shared panel favicon left of each link (`DictionaryLinkIconView` + `FaviconService` cache/fallbacks).
-
-## 2026-12-19
-
-- Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.
 
 ## 2026-12-18
 
