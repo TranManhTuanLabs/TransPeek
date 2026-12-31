@@ -65,9 +65,8 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
             }
         }
         self.session = session
-        let view = DictionaryLookupView(
+        let view = DictionaryPopupRootView(
             session: session,
-            showsClose: true,
             onClose: { [weak self] in self?.close() },
             onResetFrame: { [weak self] in self?.resetFrameSize() }
         )
@@ -178,4 +177,41 @@ final class DictionaryPopupPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
+}
+
+
+/// Popup root: lookup surface + bottom dictionary link bar, so the
+/// same word can be checked in another dictionary without closing
+/// (In app parity, Manh 2027-01-01).
+private struct DictionaryPopupRootView: View {
+    @ObservedObject var session: DictionarySession
+    let onClose: () -> Void
+    let onResetFrame: () -> Void
+    @State private var activeLinkName: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DictionaryLookupView(
+                session: session,
+                showsClose: true,
+                onClose: onClose,
+                onResetFrame: onResetFrame
+            )
+            .layoutPriority(1)
+            Divider().padding(.horizontal, 12)
+            DictionaryBarView(
+                lookupText: session.request.word,
+                onOpenInApp: { request in
+                    activeLinkName = request.linkName
+                    session.switchTo(request)
+                },
+                activeLinkName: activeLinkName ?? session.request.linkName,
+                forceInApp: true
+            )
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
+            .padding(.bottom, 8)
+        }
+        .onAppear { activeLinkName = session.request.linkName }
+    }
 }
