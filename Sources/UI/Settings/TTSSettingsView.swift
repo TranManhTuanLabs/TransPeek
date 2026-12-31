@@ -75,6 +75,17 @@ struct TTSSettingsView: View {
                 Text("Service")
             }
 
+            // MARK: - Local Voice Preview
+
+            // Hear VieNeu preset voices; the module owns the picker
+            // and preview playback. Preview stays available while the
+            // Paid features test toggle is OFF.
+            Section {
+                LocalVoicePreviewSettingsView()
+            } header: {
+                Text("Local voice (Pro)")
+            }
+
             // MARK: - Preferences
 
             Section {
