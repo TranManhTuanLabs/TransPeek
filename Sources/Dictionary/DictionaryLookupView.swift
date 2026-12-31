@@ -85,13 +85,13 @@ struct DictionaryLookupView: View {
                     mobileUserAgent = true
                     session.setMobileUserAgent(true)
                 } label: {
-                    Text(mobileUserAgent ? "✓ Mobile (Default)" : "Mobile (Default)")
+                    Text(mobileUserAgent ? "✓ Mobile site (Default)" : "Mobile site (Default)")
                 }
                 Button {
                     mobileUserAgent = false
                     session.setMobileUserAgent(false)
                 } label: {
-                    Text(mobileUserAgent ? "Desktop" : "✓ Desktop")
+                    Text(mobileUserAgent ? "Desktop site" : "✓ Desktop site")
                 }
                 if let onResetFrame {
                     Divider()
