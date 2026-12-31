@@ -28,6 +28,7 @@ struct DictionaryLookupView: View {
     let onClose: () -> Void
     // Optional shortcut left of Back (in-app pin; nil in popup browser).
     var leadingAccessory: AnyView? = nil
+    @State private var showClearDataConfirm = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -72,6 +73,25 @@ struct DictionaryLookupView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer()
+            // Clear cookies/sign-in/cache for dictionary sites.
+            Button {
+                showClearDataConfirm = true
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("Clear cookies and site data")
+            .confirmationDialog(
+                "Clear dictionary cookies, sign-in and cache?",
+                isPresented: $showClearDataConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Clear", role: .destructive) {
+                    session.clearWebsiteData()
+                }
+                Button("Cancel", role: .cancel) {}
+            }
             if showsClose {
                 Button(action: onClose) {
                     Image(systemName: "xmark")

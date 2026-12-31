@@ -9,9 +9,9 @@ enum DictionaryLoadState: Equatable {
     case failed(String)
 }
 
-/// Owns the WKWebView and navigation for one temporary lookup session.
-/// Session dies on any exit: `end()` stops loading and drops the view,
-/// and the non-persistent data store keeps nothing on disk.
+/// Owns the WKWebView and navigation for one lookup session.
+/// Session dies on any exit, but website data persists in a dedicated
+/// dictionary store so sign-in/captcha cookies survive (Manh 2026-12-31).
 @MainActor
 final class DictionarySession: NSObject, ObservableObject {
     // Current lookup; switching link keeps the same session/web view.
@@ -23,6 +23,11 @@ final class DictionarySession: NSObject, ObservableObject {
     /// Quick panel hook (doc §5): selected text + rect in web-view
     /// coordinates, empty text on deselect. Light connection only.
     var onSelectionChange: ((String, CGRect, WKWebView) -> Void)?
+    // Dedicated persistent store: cookies/sign-in survive sessions,
+    // isolated from Safari and clearable from the header button.
+    private static let dataStore = WKWebsiteDataStore(
+        forIdentifier: UUID(uuidString: "7C3A9E42-5B1D-4F80-9A6E-2D4C8B1F0A35")!
+    )
 
     init(request: DictionaryLookupRequest) {
         self.request = request
@@ -33,8 +38,7 @@ final class DictionarySession: NSObject, ObservableObject {
     func start() {
         guard webView == nil else { return }
         let configuration = WKWebViewConfiguration()
-        // Temporary session: cookies/cache live in memory only.
-        configuration.websiteDataStore = .nonPersistent()
+        configuration.websiteDataStore = Self.dataStore
         // Selection reporting for the Quick panel (doc §5).
         configuration.userContentController.add(self, name: "transpeekSelection")
         configuration.userContentController.addUserScript(WKUserScript(
@@ -68,6 +72,18 @@ final class DictionarySession: NSObject, ObservableObject {
         guard let webView, webView.canGoBack else { return }
         QuickPanelController.shared.hide()
         webView.goBack()
+    }
+
+    // Clears cookies, sign-in, cache and site storage, then reloads.
+    func clearWebsiteData() {
+        webView?.pauseAllMediaPlayback(completionHandler: nil)
+        webView?.stopLoading()
+        Self.dataStore.removeData(
+            ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+            modifiedSince: .distantPast
+        ) { [weak self] in
+            Task { @MainActor in self?.retry() }
+        }
     }
 
     // Reloads the lookup page after an error.

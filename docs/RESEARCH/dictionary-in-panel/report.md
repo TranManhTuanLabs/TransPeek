@@ -2,7 +2,7 @@
 
 - Date: 2026-12-08
 - Sources: 2 Chrome extensions sent by Manh via Google Drive ("Cambridge Dictionary Lookup" v1.2, "All-in-One Cambridge Dictionary" v1.1.0); TransPeek mac + Windows dictionary code on main (08/12/2026); SeeLess dictionary report for the APK analysis (see below).
-- Updated: 2026-12-31 — #560 live feedback: mobile Safari user agent for responsive narrow-panel pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, thin horizontal scrollbar visible below favicons (§4.9).
+- Updated: 2026-12-31 — #560 live feedback: mobile Safari user agent for responsive narrow-panel pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header clear-data button, thin horizontal scrollbar visible below favicons (§4.9).
 - Updated: 2026-12-31 — #557 live feedback: selector popover clicks count as inside the panel even when unpinned; In app page starts directly below the TransPeek title, slogan/hint covered (§4.9).
 - Updated: 2026-12-27 — Settings Dictionary tab shows the shared panel favicon left of each link (§4.9, Manh).
 - Updated: 2026-12-23 — open-mode selector button at the end of the favicon row (§4.9, Manh via Windows).
@@ -252,8 +252,9 @@ trackpad swipe is locked during the in-app session, like Read Lite:
 swipes belong to the dictionary page and never switch panel tabs.
 The Mac WKWebView uses a mobile Safari user agent so Google and other
 sites serve responsive narrow-panel layouts instead of desktop pages
-(#560 feedback); bot checks can still appear because the session is
-non-persistent.
+(#560 feedback); website data persists in a dedicated dictionary store so
+captcha/sign-in cookies survive; the header trash button clears
+cookies, sign-in, cache and site storage after confirmation.
 
 **Settings Dictionary favicons (Manh 2026-12-27):** each row in
 Settings → Dictionary → Dictionary Links shows the same 16 pt favicon
