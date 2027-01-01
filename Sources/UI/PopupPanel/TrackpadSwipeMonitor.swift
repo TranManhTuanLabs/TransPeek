@@ -62,6 +62,7 @@ final class TrackpadSwipeMonitor: ObservableObject {
     /// Emitted once per swipe that passes the threshold.
     let swipePublisher = PassthroughSubject<TrackpadSwipeDirection, Never>()
 
+
     /// The accumulated horizontal delta for the current gesture (points).
     private var accumulatedX: CGFloat = 0
     /// Whether this gesture already fired a switch (one swipe = one switch).

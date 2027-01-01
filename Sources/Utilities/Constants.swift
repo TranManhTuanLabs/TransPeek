@@ -861,10 +861,10 @@ extension Defaults.Keys {
     static let hasCompletedOnboarding = Key<Bool>("hasCompletedOnboarding", default: false)
 
     // Popup panel default size (Manh 2026-11-17, Windows parity):
-    // default width 420 matches the Windows panel (420x450); the
+    // default width 420; height 500 (Manh 2027-01-01, dictionary In app room; 520/540 may follow); the
     // previous 440 was the pre-#153 Windows default.
     static let popupDefaultWidth = Key<Int>("popupDefaultWidth", default: 420)
-    static let popupDefaultHeight = Key<Int>("popupDefaultHeight", default: 450)
+    static let popupDefaultHeight = Key<Int>("popupDefaultHeight", default: 500)
     static let popupInputHeight = Key<Int>("popupInputHeight", default: 48)
     /// Translate panel — whether the "How the icon works" intro card is
     /// collapsed (Manh 2026-11-18). Remembered, so once the reader knows
@@ -1016,6 +1016,8 @@ extension Defaults.Keys {
     // TransPeek Phase 1 — TTS voice choice per language (AVSpeechSynthesisVoice identifier, "" = system default)
     static let ttsVoiceEN = Key<String>("transpeek_ttsVoiceEN", default: "")
     static let ttsVoiceVI = Key<String>("transpeek_ttsVoiceVI", default: "")
+    // Auto Switch voice: free escape hatch, default ON.
+    static let autoSwitchVoiceEnabled = Key<Bool>("transpeek_autoSwitchVoiceEnabled", default: true)
 
     // TTS (Text-to-Speech)
     static let ttsProvider = Key<String>("tts_provider", default: "apple")

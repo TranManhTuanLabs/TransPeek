@@ -108,7 +108,78 @@ Cách làm (mac):
   | 4 | English | VI | {EN, VI} | Như case 2 | Giọng VI |
 
   Tập TTS = {English (fallback)} ∪ {ngôn ngữ hệ thống} ∪ {source nếu chọn thẳng} ∪ {target}, bỏ trùng — không ghi cứng cặp nào. System EN hay VI đều ra {EN, VI} trong ví dụ này vì VI đã có trong target. Nhận diện chỉ chạy khi cần (source Auto hoặc text trộn 2 ngôn ngữ); đoạn quá ngắn hoặc nhận diện không chắc thì không chuyển giọng, giữ giọng hiện tại.
-- **Hybrid — tập ứng viên tự sinh từ giọng đã cài (Manh CHỐT 2026-12-12, áp cả 2 repo; ĐANG THỬ NGHIỆM — Manh 2026-12-12: hướng mới này lỗi nhiều thì quay về thiết kế mac cũ ở trên, tức tập ứng viên chỉ theo công thức {English + hệ thống + source + target} và setting Listening languages chọn tay):** tập mặc định ở trên cộng thêm **mọi ngôn ngữ đang có giọng đã cài** (sau này thêm giọng cloud đã cấu hình). User nước nào, cài giọng gì, máy tự có tập đó — không cần vào Settings mới switch được; đọc trang ngôn ngữ thứ ba ngoài source/target mà có giọng thì tự switch. Setting Listening languages hạ xuống vai trò tùy chọn: mặc định Auto (tất cả ngôn ngữ có giọng đều bật), user muốn giới hạn hay tắt switch mới vào chỉnh. Nhận diện vẫn bị giới hạn trong tập ứng viên (không đoán mở giữa trăm ngôn ngữ — đoạn ngắn đoán mở dễ sai, giọng nhảy loạn). Detector tách hẳn khỏi nguồn giọng: detector trả mã ngôn ngữ, lớp giọng chọn local/cloud theo mã; chỉ switch khi có giọng cho ngôn ngữ đó. Windows recognizer: nhận diện theo script + chấm điểm từ thông dụng cho ngôn ngữ Latin (hướng 1), fastText `lid.176` dự phòng, ELS Win32 xếp cuối; mac giữ `NLLanguageRecognizer` không constraints như đã kiểm chứng, tập ứng viên quyết định giọng nào dùng được.
+- **Hybrid — tập ứng viên tự sinh từ giọng đã cài (Manh CHỐT 2026-12-12, áp cả 2 repo; ĐANG THỬ NGHIỆM — lỗi nhiều thì quay về tập ứng viên cũ):** tập mặc định ở trên cộng thêm **mọi ngôn ngữ đang có giọng đã cài** (sau này thêm giọng cloud đã cấu hình). User nước nào, cài giọng gì, máy tự có tập đó — không cần vào Settings mới switch được; đọc trang ngôn ngữ thứ ba ngoài source/target mà có giọng thì tự switch. Setting Listening languages hạ xuống vai trò tùy chọn: mặc định Auto (tất cả ngôn ngữ có giọng đều bật), user muốn giới hạn hay tắt switch mới vào chỉnh. Nhận diện vẫn bị giới hạn trong tập ứng viên (không đoán mở giữa trăm ngôn ngữ — đoạn ngắn đoán mở dễ sai, giọng nhảy loạn). Detector tách hẳn khỏi nguồn giọng: detector trả mã ngôn ngữ, lớp giọng chọn local/cloud theo mã; chỉ switch khi có giọng cho ngôn ngữ đó. Windows recognizer: nhận diện theo script + chấm điểm từ thông dụng cho ngôn ngữ Latin (hướng 1), fastText `lid.176` dự phòng, ELS Win32 xếp cuối; mac giữ `NLLanguageRecognizer` không constraints như đã kiểm chứng, tập ứng viên quyết định giọng nào dùng được.
+- **Mac implementation + research check (2026-12-12, branch `feature/autoswitch-candidate-set`):** `ListeningLanguages.current(fallbackLanguage:)` builds the set at read time from English + system language + explicit source + target + fallback + `AVSpeechSynthesisVoice.speechVoices()` languages. `LanguageSegmenter` still detects without `languageConstraints`; it only lets a reliable detection switch voices when the normalized language is in the candidate set. Outside-candidate detections behave like unsure words: keep the previous voice, or use the fallback for the first word. The same gate applies to the next-word lookahead, so an outside-candidate word cannot rescue a short English-looking word into a new run. Reader (`TTSDriver`) and on-page listening (`SpeechPlayer`) both use it. Code normalization matches detector and voice codes (`zh-CN`/`zh-HK` -> `zh-Hans`/`zh-Hant`, `pt-PT` -> `pt-BR`, legacy `iw`/`in`/`tl`, Norwegian variants -> `nb`). This follows the candidate-language pattern used by current multilingual TTS APIs: restrict switching to expected languages, keep a primary/fallback voice for ambiguous or outside-candidate text, and remember that every extra candidate makes short-text detection less certain. Apple voice lists can include many preinstalled voices, so the gate mainly prevents switching to a language with no usable voice; it does not by itself solve the short-word bug (`hay`, `tra`, `bro`, `Max`, `Match`) or replace a future optional Listening languages setting for users who want to limit/disable switching. Sources checked 2026-12-12: Apple Speech synthesis documentation, Apple Natural Language recognizer behavior, Inworld multilingual TTS candidate-language documentation.
+- **Short-word overlap research (2026-12-12):** yes, short words are the main confusion risk, especially when the hybrid set adds every installed-voice language. A 1-4 letter token often exists in several Latin-script languages (`a`, `in`, `die`, `no`, `an`, `tra`), so independent per-word classification cannot be reliable. Research on code-switching treats this as sequence labelling, not isolated word guessing: use lexical/dictionary evidence, character n-grams, script/diacritics, capitalization, neighbouring words, and an explicit ambiguous/unknown state. Recommended TransPeek direction: score every candidate language for each word, then choose the best whole sentence/paragraph path with a switch penalty (dynamic programming/Viterbi-style), instead of letting the first dictionary match or a fixed English priority decide. Split candidates into core languages (source, target, system, English, paragraph-dominant language) and installed-voice extras: a core language may switch on one strong word, while an extra language needs stronger evidence or a 2+ word run. Shared short function words stay weak/ambiguous and inherit context; a strong unique content/technical word may switch even alone, so a blanket minimum segment length should become a confidence/length-based switch cost. Mac should expose top detector hypotheses, not only top-1, so English can win when it is close and neighbours support it, while Vietnamese can win for `hay`/`tra` in Vietnamese context. Windows should return all dictionary matches with scores, not collapse overlap to weak English by priority. Log per-word top evidence, chosen language, and reason, then tune switch cost on labelled mixed-language samples using missed-switch and false-switch rates. Sources checked 2026-12-12: ACL code-switching word-level language identification work, Jauhiainen et al. language-identification survey, fastText language-identification guidance, Inworld candidate-language TTS documentation.
+
+
+#### Experimental direction — sequence-scored auto-switch (Manh approved trial 2026-12-12)
+
+**Decision:** try the new direction now, as an experiment. Keep the hybrid candidate set, but stop deciding each short word independently. The current per-word rules remain the baseline and rollback path until live logs prove the new method has fewer missed switches without adding false switches.
+
+**Problem being fixed:** installed-voice candidates make short Latin-script words overlap many languages (`a`, `in`, `die`, `no`, `an`, `tra`, `hay`). Fixed dictionary priority, weak-word inheritance, and a blanket minimum segment length prevent voice jumping but also swallow real English words. Mac top-1 detection with a strong English hint has the mirror problem for Vietnamese-looking short words.
+
+**Model:**
+
+1. **Candidate tiers.** Core languages are explicit source, target, system language, English, fallback, and the paragraph-dominant language. Extra languages come from installed/configured voices. Core languages get a prior bonus; extra languages need stronger evidence or a 2+ word run before they can take the voice.
+2. **Per-word evidence scores.** Score every candidate, not only the first match. Evidence includes script, unique diacritics, dictionary membership and word frequency/type, character patterns/n-grams, capitalization, punctuation boundaries, and detector hypotheses where available. Shared short function words are weak/ambiguous. Numbers, URLs, code-like tokens, and unknown proper names are neutral unless context proves otherwise.
+3. **Whole-sequence choice.** Choose the best language path for the sentence/paragraph with dynamic programming (Viterbi-style): sum word evidence and language priors, subtract a switch cost at each voice change. Neighbouring strong words therefore pull ambiguous words into the right run: `open settings in app` is English, `máy in mới` stays Vietnamese, and `die casting` is English while a lone `die` inside Vietnamese inherits Vietnamese.
+4. **No blanket minimum segment.** Replace fixed minimum-word folding with confidence/length-based switch cost. One strong unique content or technical word may switch alone; one weak shared word may not.
+5. **Ambiguous is a real state.** If the best paths are close, keep the current/core voice instead of forcing a label. This is the safe failure mode for names and genuinely ambiguous short words.
+6. **Platform evidence.** Windows returns all dictionary/signature matches with scores instead of collapsing overlap to weak English by priority. Mac exposes top `NLLanguageRecognizer` hypotheses instead of top-1 only, while keeping no `languageConstraints` because constraints were verified to break detection.
+7. **Logging and tuning.** Log candidate tiers, per-word top evidence, chosen path, switch points, and reason/score margin. Tune priors and switch cost from labelled live samples. Report missed switches and false switches separately; do not tune by ear alone.
+
+**Diagnostics logs (Mac, 2026-12-12):** with Diagnose recording on, one combined `reading.log` keeps highlight and auto-switch events on a single millisecond timeline: `[AutoSwitch]` records session id, source surface, fallback language, candidate/core/extra tiers, and chosen segments with token ranges, rates, and text previews for Reader and on-page speech; `[Highlight]` records the same session id, each on-page block session (enabled layers, block frame/text, every sentence and cluster range/text), every spoken-word callback, sentence/cluster transitions with word/sentence/cluster/block frames, and scroll hide/show events, so a sent log shows whether the splitter, frame lookup, or layer toggle caused a missing/wrong highlight. The file has one Diagnose → Open reading log item and a version/build header. Per-word top evidence and the path margin join the same timeline with the Mac sequence-scoring port.
+
+**Trial order:** Windows implements first on its current auto-switch branch because Manh reported many skipped English words there and its log already records auto-switch segments. Mac keeps this doc as the shared design home and ports the proven scoring rules after Windows live-test results. If the trial is worse, roll back to the per-word baseline and keep the logs/samples for the next attempt.
+
+**Acceptance examples:** `máy in mới` does not switch; `open settings in app` switches as one English run; a strong lone English technical word can switch; `hay`/`tra` follow Vietnamese context; sentence-start `Match` follows neighbouring language rather than capitalization alone; a third language with an installed voice switches on a clear run but not on one shared short word.
+
+**Windows trial result (2026-12-12): proven better, merged to Windows
+main in PR #12 (merge `4b1e95a`, main build #410 green).** Company
+logs #402/#405 on the mixed sample: every lone English technical word
+switched (`timeline`, `deadline`, `integrate`, `optimize`,
+`overthinking`, `deliver`, `challenging`), `quy trình` was not pulled
+into English after `optimize`, `tra xem` stayed Vietnamese, and the
+quoted English sentence stayed one English run — the per-word
+baseline missed most of these. Remaining edges: sentence-start
+capitalised words (`Honestly,`, fixed by not discounting suffix
+evidence) and rare undiacritized Vietnamese words needing stoplist
+additions (`nhau`, `xem`). Mac ports the proven scoring rules next;
+per-word rules stay as rollback until Mac live logs confirm.
+
+**Mac port (2026-12-12, branch `feature/autoswitch-candidate-set`):**
+Manh approved porting immediately after the Windows result, keeping
+the hybrid-only Tests #489 build as the comparison checkpoint.
+`WordEvidenceScorer` ports the Windows evidence tables (script,
+Vietnamese tone marks, diacritic signatures, common-word lists,
+undiacritized Vietnamese, unknown-ASCII English lean with the
+capitalised-name cap and suffix evidence); `LanguageDetector` now
+exposes top hypotheses and the segmenter adds them as evidence for
+words of 4+ letters only, where the recognizer is reliable enough.
+`LanguageSegmenter` runs the same Viterbi path and constants as
+Windows (core prior 0.55, switch cost 1.4, extra entry cost 1.2)
+whenever a candidate set is supplied — Reader and on-page both
+supply one — and keeps the legacy per-word rules only for the
+no-candidate path. `reading.log` `[AutoSwitch]` now also records
+the path margin and per-word top evidence. Tests #492 green; Manh
+live-tested 2026-12-15 (manual selection in Apple Notes/OneNote/
+TextEdit, no exposed text): core en/vi held against 38 installed-
+voice candidates and most English switched, but team/Envy read
+Vietnamese and vinh danh / max-sang-giao pulled English — the same
+edge family Windows fixed with fastText evidence (Build #426 sample
+all correct). Mac therefore ports that evidence source (Manh
+2026-12-15): pure Swift quantized lid.176 inference, capped centred
+evidence (scale 0.55, cap 2.5) with Vietnamese-syllable-shape
+damping, model downloaded on demand like OCR data (CC BY-SA weights
+never bundled), Settings → TTS/Speech shows model status; it
+downloads automatically at first app launch (no Remove button — 917 KB,
+and a removed file would simply re-download next launch), and `reading.log` records `fastText=on/off`.
+Without the model the old evidence path runs unchanged. Waiting for
+CI and Manh live test on the compact sample before merge; rollback
+is reverting the sequence/fastText commits, the per-word baseline
+stays in code.
+- **Hybrid — tập ứng viên tự sinh từ giọng đã cài (Manh CHỐT 2026-12-12, áp cả 2 repo):** tập mặc định ở trên cộng thêm **mọi ngôn ngữ đang có giọng đã cài** (sau này thêm giọng cloud đã cấu hình). User nước nào, cài giọng gì, máy tự có tập đó — không cần vào Settings mới switch được; đọc trang ngôn ngữ thứ ba ngoài source/target mà có giọng thì tự switch. Setting Listening languages hạ xuống vai trò tùy chọn: mặc định Auto (tất cả ngôn ngữ có giọng đều bật), user muốn giới hạn hay tắt switch mới vào chỉnh. Nhận diện vẫn bị giới hạn trong tập ứng viên (không đoán mở giữa trăm ngôn ngữ — đoạn ngắn đoán mở dễ sai, giọng nhảy loạn). Detector tách hẳn khỏi nguồn giọng: detector trả mã ngôn ngữ, lớp giọng chọn local/cloud theo mã; chỉ switch khi có giọng cho ngôn ngữ đó. Windows recognizer: nhận diện theo script + chấm điểm từ thông dụng cho ngôn ngữ Latin (hướng 1), fastText `lid.176` dự phòng, ELS Win32 xếp cuối; mac giữ `NLLanguageRecognizer` không constraints như đã kiểm chứng, tập ứng viên quyết định giọng nào dùng được.
 
 ### Lớp 2 — hướng làm đã chốt + kết quả tra cứu (Manh 2026-12-01, đang làm trên nhánh `feature/auto-switch-highlight`)
 
