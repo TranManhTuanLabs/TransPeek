@@ -81,6 +81,11 @@ struct PopupView: View {
     /// otherwise `nil` and the bar falls back to the source text that
     /// opened the panel.
     @State private var lookupText: String? = nil
+    /// In-app dictionary session replacing panel center content;
+    /// temporary, dies on Back, tab swipe, or panel hiding.
+    @State private var dictionarySession: DictionarySession? = nil
+    // Active dictionary link name for the bottom bar highlight.
+    @State private var dictionaryActiveLinkName: String? = nil
     @State private var expandedProviders: Set<String> = []
     @State private var autoPlayedGeneration: Int = -1
     @Environment(\.ttsCoordinator) private var ttsCoordinator
@@ -198,6 +203,7 @@ struct PopupView: View {
             // A new source text means a new lookup: forget any in-panel
             // selection from the previous text (SPEC §3.2).
             lookupText = nil
+            endDictionarySession()
             // A new translation always opens on panel dịch (the middle,
             // default tab) — the user is here to see the translation, not
             // whichever tab they left the panel on (Manh 2026-11-17).
@@ -214,6 +220,7 @@ struct PopupView: View {
         // stores it so the alternative icon's selection monitor knows
         // when the panel is on its Fast Read tab.
         .onChange(of: selectedTab) { _, newValue in
+            if newValue != .translate { endDictionarySession() }
             onSelectedTabChange?(newValue)
         }
         .onChange(of: coordinator.targetLanguage) { _, newValue in
@@ -258,6 +265,7 @@ struct PopupView: View {
         // first mapping (same as drag) and it felt backwards, so fingers
         // left is now the previous (left) panel, fingers right the next
         // (right) panel. The mouse drag is unchanged (drag left → next).
+        .onDisappear { endDictionarySession() }
         .onReceive(trackpadSwipeMonitor.swipePublisher) { direction in
             switch direction {
             case .next:
@@ -386,6 +394,44 @@ struct PopupView: View {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
     }
 
+    // Quick panel translation: exactly one source, the first enabled
+    // source in the main panel order (doc §5.2); no separate setting.
+    @MainActor
+    private static func quickTranslate(
+        _ text: String, coordinator: TranslationCoordinator
+    ) async throws -> String {
+        let slots = coordinator.activeSlots.isEmpty
+            ? coordinator.registry.orderedSlots(
+                primaryID: Defaults[.primaryProviderID],
+                fallbackID: Defaults[.fallbackProviderID]
+              )
+            : coordinator.activeSlots
+        guard let provider = slots.first else {
+            throw QuickPanelError.noSourceEnabled
+        }
+        let target = coordinator.targetLanguage.isEmpty
+            ? SupportedLanguages.resolvedTarget(
+                Defaults[.targetLanguage],
+                favoriteCodes: Defaults[.favoriteTargetLanguages]
+              )
+            : coordinator.targetLanguage
+        var result = ""
+        for try await chunk in provider.translateStream(
+            text, from: nil, to: target
+        ) {
+            result += chunk // stream chunks are deltas
+        }
+        return result
+    }
+
+    // Ends the in-app dictionary session, restoring the translation.
+    private func endDictionarySession() {
+        QuickPanelController.shared.hide()
+        dictionarySession?.end()
+        dictionarySession = nil
+        dictionaryActiveLinkName = nil
+    }
+
     private var buildNumber: String {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
@@ -409,6 +455,40 @@ struct PopupView: View {
     private var activeContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             topBar
+
+            // In-app dictionary takes the whole panel below the title
+            // (SeeLess Android parity): no dots/bottom chrome, link bar
+            // pinned at the bottom keeping the looked-up text.
+            if selectedTab == .translate, let dictionarySession {
+                DictionaryLookupView(
+                    session: dictionarySession,
+                    // X at header right ends the session like Back.
+                    showsClose: true,
+                    onClose: endDictionarySession,
+                    // Same main pin button/state, shortcut left of Back.
+                    leadingAccessory: AnyView(pinButton)
+                )
+                .layoutPriority(1)
+                .transition(.opacity)
+
+                Divider()
+                    .padding(.horizontal, contentHorizontalPadding)
+                DictionaryBarView(
+                    lookupText: dictionarySession.request.word,
+                    onOpenInApp: { request in
+                        dictionaryActiveLinkName = request.linkName
+                        dictionarySession.switchTo(request)
+                    },
+                    activeLinkName: dictionaryActiveLinkName,
+                    forceInApp: true,
+                    quickTranslate: { [coordinator] text in
+                        try await Self.quickTranslate(text, coordinator: coordinator)
+                    },
+                    popoverTracker: languagePopoverTracker
+                )
+                .padding(.horizontal, contentHorizontalPadding)
+                .padding(.top, 6)
+            } else {
 
             // Dots row — TEMPORARY position (Manh 2026-11-18): moved up
             // from below the tab content to right under the top bar
@@ -437,6 +517,7 @@ struct PopupView: View {
             }
 
             bottomBar
+            }
         }
         // Smooth tab switch (Manh 2026-11-17 ~20:38, faster 23:55): swiping changed tabs
         // instantly, which felt abrupt — fade between tabs (0.15s ease-out;
@@ -446,8 +527,10 @@ struct PopupView: View {
         .padding(.bottom, 12)
     }
 
-    /// Top bar (same on every tab): app name + slogan + float-icon hint,
-    /// centered. The whole top bar is a drag handle (TopBarDragMarker).
+    /// Top bar: app name + slogan + float-icon hint, centered. In-app
+    /// dictionary keeps only the app name so the page starts directly
+    /// below the title, covering slogan/hint (#557 feedback, Windows
+    /// parity). The whole top bar is a drag handle (TopBarDragMarker).
     private var topBar: some View {
         VStack(spacing: 2) {
             // Top bar: app name + slogan + float-icon hint, centered.
@@ -463,13 +546,16 @@ struct PopupView: View {
             Text("TransPeek")
                 .font(.system(size: CGFloat(topBarFontSize), weight: .bold))
                 .foregroundStyle(Color.accentColor)
-            Text("Translate anywhere, Peek instantly!")
-                .font(.system(size: CGFloat(max(topBarFontSize - 1, 8))))
-                .italic()
-                .foregroundStyle(.secondary)
-            Text("Hover icon to translate, Click to listen")
-                .font(.system(size: CGFloat(max(topBarFontSize - 4, 8))))
-                .foregroundStyle(.tertiary)
+            // Slogan/hint yield their height to the dictionary page.
+            if dictionarySession == nil {
+                Text("Translate anywhere, Peek instantly!")
+                    .font(.system(size: CGFloat(max(topBarFontSize - 1, 8))))
+                    .italic()
+                    .foregroundStyle(.secondary)
+                Text("Hover icon to translate, Click to listen")
+                    .font(.system(size: CGFloat(max(topBarFontSize - 4, 8))))
+                    .foregroundStyle(.tertiary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .multilineTextAlignment(.center)
@@ -818,7 +904,25 @@ struct PopupView: View {
                 // TransPeek Phase 1: dictionary links at the bottom of the panel.
                 Divider()
                     .padding(.horizontal, contentHorizontalPadding)
-                DictionaryBarView(lookupText: lookupText ?? coordinator.sourceText)
+                DictionaryBarView(
+                    lookupText: lookupText ?? coordinator.sourceText,
+                    onOpenInApp: { request in
+                        let session = DictionarySession(request: request)
+                        // Quick panel on selection in-app (doc §5).
+                        session.onSelectionChange = { [coordinator] text, rect, webView in
+                            QuickPanelSelection.handle(
+                                text: text, pageRect: rect, webView: webView,
+                                translate: { try await Self.quickTranslate($0, coordinator: coordinator) }
+                            )
+                        }
+                        dictionaryActiveLinkName = request.linkName
+                        dictionarySession = session
+                    },
+                    quickTranslate: { [coordinator] text in
+                        try await Self.quickTranslate(text, coordinator: coordinator)
+                    },
+                    popoverTracker: languagePopoverTracker
+                )
                     .padding(.horizontal, contentHorizontalPadding)
                     .padding(.top, 6)
             }

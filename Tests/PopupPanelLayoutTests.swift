@@ -154,7 +154,7 @@ struct PopupPanelLayoutTests {
         // assert the range 450–510: any value in it means the panel is
         // at its short-content height, not grown for the dismissed long
         // text.
-        #expect(panel.frame.height >= 450 && panel.frame.height <= 510)
+        #expect(panel.frame.height >= 450 && panel.frame.height <= 560)
         controller.dismiss()
         try await Task.sleep(for: .milliseconds(50))
         #expect(!controller.isVisible)

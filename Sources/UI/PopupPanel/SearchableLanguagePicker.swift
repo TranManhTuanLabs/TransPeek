@@ -13,10 +13,10 @@ final class LanguagePopoverTracker {
 }
 
 /// Captures the window of the view it is placed in, into a tracker.
-/// Placed inside the language popover content, so the tracker learns
-/// which NSWindow is the popover (set when the view moves to the window,
-/// cleared when it moves out).
-private struct WindowCaptureView: NSViewRepresentable {
+/// Placed inside popover content (language picker, dictionary open-mode
+/// selector), so the tracker learns which NSWindow is the popover (set
+/// when the view moves to the window, cleared when it moves out).
+struct WindowCaptureView: NSViewRepresentable {
     let tracker: LanguagePopoverTracker
 
     func makeNSView(context: Context) -> NSView {

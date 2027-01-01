@@ -53,6 +53,11 @@ let project = Project(
             sources: ["Sources/**"],
             resources: ["Resources/**"],
             entitlements: .file(path: "Entitlements/TransPeek.entitlements"),
+            scripts: [
+                // Purpose: embed/sign native engines inside the app bundle.
+                .post(script: "/bin/sh \"$SRCROOT/Scripts/embed-vieneu-vendor.sh\"", name: "Embed VieNeu vendor engines",
+                      basedOnDependencyAnalysis: false),
+            ],
             dependencies: [
                 .external(name: "KeyboardShortcuts"),
                 .external(name: "Defaults"),
@@ -61,20 +66,50 @@ let project = Project(
                 // Tesseract OCR engine (fallback, Manh 2026-11-20): the
                 // Swift overlay over the XCFramework binary target.
                 .external(name: "TesseractSwift"),
+                // VieNeu Nano native bridge: ONNX Runtime + sea-g2p are
+                // bundled engines, loaded by the bridge at runtime.
+                .target(name: "VieNeuNative"),
             ],
             settings: .settings(
                 base: [
                     "CODE_SIGN_STYLE": "$(TRANSPEEK_CODE_SIGN_STYLE)",
                     "CODE_SIGN_IDENTITY": "$(TRANSPEEK_CODE_SIGN_IDENTITY)",
                     "DEVELOPMENT_TEAM": "$(TRANSPEEK_DEVELOPMENT_TEAM)",
+                    // Classic icon fallback for Xcode 16; Xcode 26 uses AppIcon.icon.
+                    "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
                     "MARKETING_VERSION": "0.1.18",
                     "CURRENT_PROJECT_VERSION": "1",
+                    // Purpose: link zlib for VieNeuNative npz inflate (CI #547).
+                    "OTHER_LDFLAGS": "-lz $(inherited)",
                 ],
                 configurations: [
                     .debug(name: "Debug", xcconfig: "Configurations/Signing.xcconfig"),
                     .release(name: "Release", xcconfig: "Configurations/Signing.xcconfig"),
                 ]
             )
+        ),
+        .target(
+            name: "VieNeuNative",
+            destinations: .macOS,
+            // Purpose: static framework so Swift can import the C module (CI #545).
+            product: .staticFramework,
+            bundleId: "com.tranmanhtuanlabs.transpeek.VieNeuNative",
+            deploymentTargets: .macOS("15.0"),
+            sources: ["Native/VieNeuNative/**/*.c"],
+            headers: .headers(public: "Native/VieNeuNative/include/**/*.h"),
+            scripts: [
+                // Purpose: fetch ORT header/engines before compiling this target.
+                // Via /bin/sh: repo scripts have no exec bit (CI #544).
+                .pre(script: "/bin/sh \"$SRCROOT/Scripts/fetch-vieneu-vendor.sh\"", name: "Fetch VieNeu vendor engines",
+                     basedOnDependencyAnalysis: false),
+            ],
+            settings: .settings(base: [
+                // Purpose: ORT C header comes from the pinned vendor fetch.
+                "HEADER_SEARCH_PATHS": "$(SRCROOT)/VendorGenerated/onnxruntime/include $(SRCROOT)/Native/VieNeuNative/include",
+                "CLANG_ENABLE_MODULES": "YES",
+                "DEFINES_MODULE": "YES",
+                "OTHER_LDFLAGS": "-lz",
+            ])
         ),
         .target(
             name: "TransPeekTests",

@@ -179,7 +179,6 @@ Without the model the old evidence path runs unchanged. Waiting for
 CI and Manh live test on the compact sample before merge; rollback
 is reverting the sequence/fastText commits, the per-word baseline
 stays in code.
-||||||| /tmp/autoswitch-sync/base/docs/FEATURES/TTS_WORD_SYNC_HIGHLIGHT.md
 - **Hybrid — tập ứng viên tự sinh từ giọng đã cài (Manh CHỐT 2026-12-12, áp cả 2 repo):** tập mặc định ở trên cộng thêm **mọi ngôn ngữ đang có giọng đã cài** (sau này thêm giọng cloud đã cấu hình). User nước nào, cài giọng gì, máy tự có tập đó — không cần vào Settings mới switch được; đọc trang ngôn ngữ thứ ba ngoài source/target mà có giọng thì tự switch. Setting Listening languages hạ xuống vai trò tùy chọn: mặc định Auto (tất cả ngôn ngữ có giọng đều bật), user muốn giới hạn hay tắt switch mới vào chỉnh. Nhận diện vẫn bị giới hạn trong tập ứng viên (không đoán mở giữa trăm ngôn ngữ — đoạn ngắn đoán mở dễ sai, giọng nhảy loạn). Detector tách hẳn khỏi nguồn giọng: detector trả mã ngôn ngữ, lớp giọng chọn local/cloud theo mã; chỉ switch khi có giọng cho ngôn ngữ đó. Windows recognizer: nhận diện theo script + chấm điểm từ thông dụng cho ngôn ngữ Latin (hướng 1), fastText `lid.176` dự phòng, ELS Win32 xếp cuối; mac giữ `NLLanguageRecognizer` không constraints như đã kiểm chứng, tập ứng viên quyết định giọng nào dùng được.
 
 ### Lớp 2 — hướng làm đã chốt + kết quả tra cứu (Manh 2026-12-01, đang làm trên nhánh `feature/auto-switch-highlight`)

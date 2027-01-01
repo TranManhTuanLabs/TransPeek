@@ -209,6 +209,24 @@ Related docs:
   US hours: late night VN is still US business hours; 08:00 +07 VN is
   US evening and quieter) and wait. Never switch direction on a
   capacity failure — only on a real failure at the step itself.
+- **Automatic capacity re-run (trial since 2026-12-31):**
+  `.github/workflows/rerun-capacity-failed.yml` on main wakes only when a
+  Tests run completes with failure (`workflow_run`, no polling schedule).
+  It re-runs the failed jobs only when every guard passes: push/manual
+  event, run younger than 48 hours, attempt below 43 (42 automatic
+  re-runs, reserving 8 of GitHub's 50 re-runs for manual use), the run is
+  still the newest Tests run on its branch, the branch head still matches
+  the run SHA, no job ran steps and failed, and a cancelled 0-step job
+  carries GitHub's "not acquired by Runner" annotation. A newer commit
+  therefore makes the old run ineligible instead of re-running it
+  uselessly. The watcher loops inside its own Ubuntu job, polling the
+  next attempt every minute and re-running again on another confirmed
+  capacity failure, because a re-run made with `GITHUB_TOKEN` may not
+  retrigger `workflow_run`. It exits as soon as a runner starts the job,
+  and hands back to manual re-runs after 5h45m of watching. On this
+  public repo the watcher is free; if the repo ever goes private, its
+  queue-waiting time would bill as Ubuntu minutes and the design must be
+  revisited.
 
 ### Fallback workflow: Tests (macOS 15) (`test-macos15.yml`)
 
@@ -1483,3 +1501,11 @@ each recurring problem.
 
 - [Quy tắc làm việc](../AGENTS.md)
 - [Bản đồ docs](../STRUCTURE_MAP.md)
+
+
+## Branch-deletion cleanup
+
+- Workflow: `.github/workflows/cleanup-branch-prereleases.yml` (on `main`, the default branch, so the `delete` event can run it).
+- Trigger: GitHub `delete` event with `ref_type == branch` — i.e. when a branch is deleted.
+- Action: deletes every pre-release whose `target_commitish` is the deleted branch and whose tag ends with `-branch`, together with its tag (`gh release delete --cleanup-tag`).
+- Scope guard: stable releases, pre-releases targeting other branches, and the default branch are never touched. If no matching pre-release exists, the workflow succeeds with a log message.

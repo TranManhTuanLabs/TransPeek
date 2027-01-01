@@ -4,6 +4,13 @@
 > Bối cảnh tổng: `AI_CONTEXT.md`. Trạng thái hiện tại: `PROJECT_STATE.md`.
 > Bản đồ docs: `STRUCTURE_MAP.md`.
 
+> Internal strategy, pricing, Pro gating and competitor analysis for
+> this project live in the private Internal-Docs repo under
+> `projects/transpeek/`. Read its README index first before strategy or
+> competitor work. Never copy that content into this repo, public or
+> private; this repo holds only its own technical docs and neutral
+> technical conclusions, with no link back.
+
 ## 1. Commit và đẩy code
 
 - **Làm local hết tới cuối Phase/milestone lớn rồi mới đẩy lên GitHub MỘT đợt**,
@@ -14,6 +21,7 @@
 - **Chọn gộp hay tách commit — tiêu chí rõ (Manh 2026-12-01 20:52, áp dụng mọi repo):** KHÓ / QUAN TRỌNG / DỄ HỎNG code đang chạy tốt thì TÁCH từng bước nhỏ, mỗi bước 1 commit riêng, ĐẨY LIỀN NHAU 1 lượt, chỉ chờ run CI cuối. DỄ / NHANH GỌN / KHÔNG ẢNH HƯỞNG LỚN thì GỘP LUÔN vào 1 commit + 1 run CI + 1 lượt test. (Cách nói gọn của 2 quy tắc trên: "Tách bước rủi ro vs gộp sửa độc lập" 29/11 + "Đẩy bước riêng liền nhau" 01/12.)
 - **Commit chỉ sửa docs (`docs/**`, `*.md`) KHÔNG trigger CI** (do `paths-ignore`).
 - **Local phải đồng bộ mới nhất theo main trước khi đẩy** — tránh dùng code cũ.
+- **Sync main vào nhánh — chỉ trước khi gộp (Manh 2026-12-30, áp dụng mọi repo):** nhánh chỉ sync main trước khi gộp vào main; không sync riêng khi main đổi workflow/hạ tầng để tránh tốn lượt CI, nhất là Mac khan máy. Lần sửa nhánh tiếp theo nếu cần workflow mới thì sync kèm trong cùng đợt sửa đó.
 - Sau mỗi lần đẩy, **tự theo dõi run CI mới nhất tới khi kết luận**, rồi báo kết quả.
 
 ## 2. Theo dõi CI
@@ -204,7 +212,6 @@
 - Áp dụng cho repo này khi làm mới/sửa thành phần nhúng (TTS
   voice/model, fastText model, OCR data): nhắc Manh bàn hướng version
   theo rule này, không tự triển khai UI check version khi Manh chưa bảo.
-||||||| /tmp/autoswitch-sync/base/docs/AGENTS.md
 
 ## New features — research first, then build the best approach (Manh 2026-12-12, all repos)
 

@@ -40,3 +40,7 @@
 ## Auto Switch voice placement (Manh 2026-12-24)
 
 Audio tab order keeps System voices above Test. Inside System voices, English voice and Vietnamese voice pickers come first, then the free **Auto Switch voice** toggle (default ON) with its fixed one-voice description, so Test immediately below can verify the chosen behaviour.
+
+## App and menu icons
+
+The menu-bar dropdown shows a leading SF Symbol beside every action, including Quit; labels explicitly use `.labelStyle(.titleAndIcon)` because macOS may otherwise strip menu icons. The diagnostics recording toggle keeps its native checkmark. `Resources/AppIcon.icon` remains the Icon Composer source for Xcode 26, while `Resources/Assets.xcassets/AppIcon.appiconset` is the classic fallback compiled by Xcode 16 on the macOS 15 workflow; `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon` names both.
