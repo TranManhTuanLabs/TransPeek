@@ -16,6 +16,24 @@
 ## 2026-12-19
 
 - Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.
+- Branch `feature/dictionary-wkwebview`: mobile Safari user agent for responsive dictionary pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), custom 3pt horizontal scrollbar always visible below favicons, tab swipe locked only over dictionary content (title/header still switch) (#560 feedback).
+- Branch `feature/dictionary-wkwebview`: open-mode selector popover clicks now count as inside the panel even when unpinned (shared popover-window tracker, #557 feedback); In app dictionary starts directly below the TransPeek title with slogan/hint covered; horizontal tab swipe is locked while the in-app dictionary session is open, like Read Lite.
+- Branch `feature/dictionary-wkwebview`: fixed `DictionaryBarView` argument order in the in-app bottom bar (`onOpenInApp` before `activeLinkName`) after Tests #550/#556 compile failure.
+
+## 2026-12-30
+
+- Branch `feature/dictionary-wkwebview` (local, unpushed): temporary F1 Finder-blue glass app icon copied byte-for-byte from `feature/tts-local-engine` (same as Windows main) — `AppIcon.icon` asset + 10 classic appiconset PNGs, git blob hashes verified against source.
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary header shows the X close button at the right end of the Back row (`showsClose: true`); X ends the session and returns to translation like Back (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary header shows the same main pin button (shared `coordinator.isPinned` state) as a shortcut left of Back; popup browser unchanged (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary fills the whole panel below the TransPeek title with the dictionary link bar pinned at the bottom (SeeLess Android parity); switching link keeps the looked-up text and loads in the same session/web view, cancelling the old load; session still dies on Back/tab change/new text/panel hide (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): dictionary popup browser shows immediately on link click (`hidesOnDeactivate = false` + `orderFrontRegardless`); before, NSPanel hid it while the accessory app was inactive until Settings activated the app (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): dictionary favicon row scroll indicator reverted to the old stable style like main (`showsIndicators: false`) — hidden, only flashes while swiping horizontally, no reserved strip below the favicons (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): open-mode selector opens on 300 ms hover dwell like Windows (click immediate, leaving cancels), with a clear checkmark + semibold on the selected mode (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Quick panel chat triangle (#b3ecff) now shows in both flips — fixed top-leading anchor so the arrow is no longer offset outside the panel when the bubble sits above the selection (#541 feedback).
+
+## 2026-12-27
+
+- Branch `feature/dictionary-wkwebview`: Settings Dictionary rows show the shared panel favicon left of each link (`DictionaryLinkIconView` + `FaviconService` cache/fallbacks).
 
 ## 2026-12-18
 
