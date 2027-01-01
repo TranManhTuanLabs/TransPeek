@@ -3,9 +3,48 @@
 > Log thay đổi theo ngày, mới nhất lên đầu. Mỗi mục 1–2 dòng: ngày + commit + CI + thay đổi.
 > Ảnh chụp nhanh tình hình hiện tại: `PROJECT_STATE.md`.
 
+## 2026-12-31
+
+- Branch `feature/tts-local-engine`: fix VieNeu final-consonant pronunciation (“mắt” read as “má” on #551) — phoneme encoding now iterates Unicode scalars like the official pipeline, so `t̪` keeps both `t` and the combining dental mark instead of dropping the whole grapheme; a future multi-scalar tokenizer fails loudly at load.
+- Branch `feature/tts-local-engine`: fix the #548 Play sample/Speak crash at its root — `constants.npz` is ZIP64 (local sizes `0xFFFFFFFF`, real sizes in extra field `0x0001`), and the NPZ reader treated the sentinel as a 4 GB copy length; it now parses ZIP64 sizes with full bounds checks and returns an error instead of crashing. Also harden local preview: serial native load/synthesis on a 16 MB-stack thread, coalesced first load, unload waits for synthesis, C bridge null/bounds/NaN guards, preview falls back to the official sample with the real error shown.
+- Branch `feature/tts-local-engine`: fix VieNeu online preview — voice pages now expose a relative `/api/.../sample` path, so Play sample before model download works again without downloading the model; Adam page slug corrected to `adam-2`.
+
+## 2026-12-26
+
+- Branch `feature/tts-local-engine`: VieNeu v3 Nano in-app like Windows — bundled signed ONNX Runtime + sea-g2p, pinned model/data download, Hữu Quân default + Mỹ Duyên enabled, full 11-voice preview, Speak/Read wired through existing player/highlight. Awaiting CI green + Manh live test before merge.
+
 ## 2026-12-19
 
 - Branch `feature/rest-window-speed`: Read speaker is one shared state across the Read Lite waiting screen, Read Lite and Full window, syncing immediately on already-open surfaces incl. mid-read (Windows #445 parity, supersedes no-live-sync). Spec: `FEATURES/FAST_READ.md` §10.1.
+- Branch `feature/dictionary-wkwebview`: mobile Safari user agent for responsive dictionary pages, Back walks web history with X closing to translation, bordered Back/X buttons like Windows, media pauses on close/switch, persistent dictionary cookies with header settings menu (mobile/desktop identity, clear data), custom 3pt horizontal scrollbar always visible below favicons, tab swipe locked only over dictionary content (title/header still switch) (#560 feedback).
+- Branch `feature/dictionary-wkwebview`: open-mode selector popover clicks now count as inside the panel even when unpinned (shared popover-window tracker, #557 feedback); In app dictionary starts directly below the TransPeek title with slogan/hint covered; horizontal tab swipe is locked while the in-app dictionary session is open, like Read Lite.
+- Branch `feature/dictionary-wkwebview`: fixed `DictionaryBarView` argument order in the in-app bottom bar (`onOpenInApp` before `activeLinkName`) after Tests #550/#556 compile failure.
+
+## 2026-12-30
+
+- Branch `feature/dictionary-wkwebview` (local, unpushed): temporary F1 Finder-blue glass app icon copied byte-for-byte from `feature/tts-local-engine` (same as Windows main) — `AppIcon.icon` asset + 10 classic appiconset PNGs, git blob hashes verified against source.
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary header shows the X close button at the right end of the Back row (`showsClose: true`); X ends the session and returns to translation like Back (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary header shows the same main pin button (shared `coordinator.isPinned` state) as a shortcut left of Back; popup browser unchanged (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Open in app dictionary fills the whole panel below the TransPeek title with the dictionary link bar pinned at the bottom (SeeLess Android parity); switching link keeps the looked-up text and loads in the same session/web view, cancelling the old load; session still dies on Back/tab change/new text/panel hide (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): dictionary popup browser shows immediately on link click (`hidesOnDeactivate = false` + `orderFrontRegardless`); before, NSPanel hid it while the accessory app was inactive until Settings activated the app (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): dictionary favicon row scroll indicator reverted to the old stable style like main (`showsIndicators: false`) — hidden, only flashes while swiping horizontally, no reserved strip below the favicons (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): open-mode selector opens on 300 ms hover dwell like Windows (click immediate, leaving cancels), with a clear checkmark + semibold on the selected mode (#541 feedback).
+- Branch `feature/dictionary-wkwebview` (local, unpushed): Quick panel chat triangle (#b3ecff) now shows in both flips — fixed top-leading anchor so the arrow is no longer offset outside the panel when the bubble sits above the selection (#541 feedback).
+
+## 2026-12-27
+
+- Branch `feature/dictionary-wkwebview`: Settings Dictionary rows show the shared panel favicon left of each link (`DictionaryLinkIconView` + `FaviconService` cache/fallbacks).
+## 2026-12-15
+
+- fastText evidence ported to Mac on branch `feature/autoswitch-candidate-set` (pure Swift lid.176 inference, capped evidence + Vietnamese syllable gate, model downloaded on demand, Settings TTS/Speech model row, `reading.log` fastText on/off) after Tests #492 live log showed the same short-word misses Windows #426 fixed. Waiting for CI + Manh live test before merge.
+
+## 2026-12-12
+
+- Sequence-scored auto-switch ported to Mac on branch `feature/autoswitch-candidate-set` (Windows-proven evidence scorer + Viterbi path, detector top hypotheses, `reading.log` margin/per-word evidence); Tests #489 hybrid build kept as comparison checkpoint. Waiting for CI + Manh live test before merge.
+- Hybrid auto-switch candidate set on branch `feature/autoswitch-candidate-set`: installed-voice candidate builder, segmenter switching gate, Reader + on-page wiring, tests, and research notes. Waiting for final CI + Manh live test before merge.
+- Diagnostics: added one combined `reading.log` timeline for highlight (sentence/cluster/block structure, word callbacks, transitions, frames, scroll hide/show) and auto-switch (session id, fallback, core/extra candidates, chosen voice segments with rates), with a Diagnose menu Open item; it writes only while diagnostics recording is on and includes the app version/build header.
+- Spec: Auto-play source / translation accessibility toggles recorded in `docs/FEATURES/SPEECH_PLAYER.md` §2 (not implemented on Mac yet).
+
 
 ## 2026-12-18
 

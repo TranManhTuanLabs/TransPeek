@@ -1,3 +1,4 @@
+import Defaults
 import Foundation
 import Observation
 
@@ -40,6 +41,10 @@ final class SpeechPlayer {
     /// The per-word language detector (default: the real one). Tests
     /// inject a fake so the segmenter is deterministic.
     private let detect: (String) -> DetectionResult
+    // Candidate languages allowed to switch the voice.
+    @ObservationIgnored private let candidateLanguages: Set<String>?
+    // Auto Switch toggle override for tests; nil reads Settings.
+    @ObservationIgnored private let autoSwitchEnabled: Bool?
 
     /// Current state. Observers (icon glyph, panel button) read this to
     /// show play / pause / resume. Set only through play/pause/resume/
@@ -91,7 +96,9 @@ final class SpeechPlayer {
     init(
         ttsCoordinator: TTSCoordinator,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
-        detect: ((String) -> DetectionResult)? = nil
+        detect: ((String) -> DetectionResult)? = nil,
+        candidateLanguages: Set<String>? = nil,
+        autoSwitchEnabled: Bool? = nil
     ) {
         self.ttsCoordinator = ttsCoordinator
         // Default: the real coordinator. Tests inject a fake.
@@ -100,6 +107,8 @@ final class SpeechPlayer {
         }
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
+        self.candidateLanguages = candidateLanguages
+        self.autoSwitchEnabled = autoSwitchEnabled
     }
 
     /// Whether a session is live (playing OR paused) — the speaker icon
@@ -196,7 +205,27 @@ final class SpeechPlayer {
         // reads. Single-language text yields exactly one segment, so
         // it behaves as before.
         let map = TokenIndexMap(text: tail)
-        let langSegments = LanguageSegmenter.segments(for: map, fallbackLanguage: language, detect: detect)
+        // Build the hybrid candidate set at read time.
+        let enabled = autoSwitchEnabled ?? Defaults[.autoSwitchVoiceEnabled]
+        let candidates = ListeningLanguages.effectiveCandidates(
+            enabled: enabled,
+            fallbackLanguage: language,
+            candidates: candidateLanguages
+                ?? ListeningLanguages.current(fallbackLanguage: language)
+        )
+        let core = enabled
+            ? ListeningLanguages.currentCore(fallbackLanguage: language)
+                .intersection(candidates)
+            : candidates
+        let segmentation = LanguageSegmenter.segmentation(
+            for: map,
+            fallbackLanguage: language,
+            candidateLanguages: candidates,
+            coreLanguages: core,
+            fastText: enabled ? FastTextModelProvider.model() : nil,
+            detect: detect
+        )
+        let langSegments = segmentation.segments
         let speechSegments = langSegments.map { segment in
             TTSSpeechSegment(
                 text: (tail as NSString).substring(with: segment.range),
@@ -205,6 +234,25 @@ final class SpeechPlayer {
             )
         }
         let bases = langSegments.map { $0.range.location }
+        // Log auto-switch segments and rates for diagnosis.
+        DiagnosticsLog.logAutoSwitch(
+            source: "on-page",
+            fallbackLanguage: language,
+            candidates: candidates,
+            coreCandidates: segmentation.coreLanguages,
+            segments: zip(langSegments, speechSegments).map { segment, speech in
+                (
+                    language: segment.language,
+                    firstTokenIndex: segment.firstTokenIndex,
+                    lastTokenIndex: segment.lastTokenIndex,
+                    rate: Double(speech.rate),
+                    text: speech.text
+                )
+            },
+            margin: segmentation.margin,
+            wordEvidence: segmentation.wordEvidence,
+            fastTextUsed: segmentation.fastTextUsed
+        )
         playTask = Task { [weak self] in
             guard let self else { return }
             // No segments (empty tail) — nothing to speak; the unit
