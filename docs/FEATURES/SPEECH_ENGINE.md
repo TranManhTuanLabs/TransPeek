@@ -194,3 +194,18 @@ becoming a second Speak/Read implementation.
 - [Speech Player](SPEECH_PLAYER.md)
 - [Kiến trúc](../ARCHITECTURE.md)
 - [Tổng quan UX](../UI/UX_DESIGN/APP_UX_OVERVIEW.md)
+
+## Auto Switch voice toggle (Manh 2026-12-24)
+
+- Spec: Settings → Audio → System voices, below the Vietnamese voice picker and above Test, shows **Auto Switch voice**, default ON and free. ON keeps candidate-set voice switching in Read and Speak. OFF reads the whole unit with one voice for the selected language, with no mid-sentence switching, so misrecognition cannot make the English voice read Vietnamese words or vice versa.
+- UX: fixed description under the toggle: “Turn off to read with one voice for the selected language, without switching voices mid-sentence.”
+
+## Voice language rule (Manh 2026-12-26)
+
+- Spec: text picked outside the panel (hover/select Speak and Read) always auto-detects its own language to choose the voice, independent of the panel input language; undetectable text falls back to English. Inside the panel, speakers follow the selected languages: an explicitly selected source wins, Auto-detect source uses the detected language, and translation uses the selected target. Panel source/target may still appear as extra auto-switch candidates, but they never override the detected outside-panel fallback voice.
+- UX: changing the panel input language must not change how outside-panel text is read; changing the panel source/target changes only the panel speakers.
+
+## Apple voice picker (Manh 2026-12-25)
+
+- Spec: Settings → Audio → System voices lists only public Apple voices returned by `AVSpeechSynthesisVoice.speechVoices()`; Siri assistant voices are not exposed to third-party apps through that API. Novelty voices are filtered out, Premium/Enhanced quality is labelled, and voices sort best quality first.
+- UX: the empty choice is **Best available**, not “System default”, because playback picks the highest-quality installed voice for the language. **Manage Voices…** opens macOS Accessibility → Spoken Content; **Refresh voices** reloads the list after downloading, and playback also looks up voices fresh so a new download works without restarting TransPeek.

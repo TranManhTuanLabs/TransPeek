@@ -468,6 +468,7 @@ final class ReadingIndicatorOverlay {
                 // again, so a brief pause mid-scroll does not flash
                 // the highlight back. Toggle off = the old follow-only
                 // behaviour (the highlight stays, and may jerk).
+                let wasHiddenForScroll = self.hideForScroll
                 if Self.hideWhileScrolling {
                     if let prev = self.previousBlockScreenFrame,
                        let cur = self.currentBlockScreenFrame {
@@ -492,6 +493,12 @@ final class ReadingIndicatorOverlay {
                 }
                 self.contentView.hideForScroll = self.hideForScroll
                 self.contentView.needsDisplay = true
+                // Log scroll hide/show transitions.
+                if self.hideForScroll != wasHiddenForScroll {
+                    DiagnosticsLog.logHighlightEvent(
+                        self.hideForScroll ? "hidden-for-scroll" : "shown-after-scroll"
+                    )
+                }
             }
         }
         // Scroll monitor (Manh 2026-11-28): hide at once on a scroll
@@ -501,8 +508,13 @@ final class ReadingIndicatorOverlay {
             Task { @MainActor in
                 guard let self else { return }
                 guard Self.hideWhileScrolling else { return }
+                let wasHiddenForScroll = self.hideForScroll
                 self.stablePolls = 0
                 self.hideForScroll = true
+                // Log scroll hide transition.
+                if !wasHiddenForScroll {
+                    DiagnosticsLog.logHighlightEvent("hidden-for-scroll")
+                }
                 self.contentView.hideForScroll = true
                 self.contentView.needsDisplay = true
             }

@@ -103,6 +103,13 @@ struct PopupView: View {
         Defaults[.targetLanguage],
         favoriteCodes: Defaults[.favoriteTargetLanguages]
     )
+    // Panel source voice follows the selected source language; only
+    // Auto-detect uses the detected language.
+    private var panelSourceSpeechLanguage: String {
+        sourceLang == "auto"
+            ? (coordinator.detectedLanguage ?? "en")
+            : sourceLang
+    }
     @State private var inputHeight: CGFloat = CGFloat(Defaults[.popupInputHeight])
     @State private var resultLayout = PopupResultLayout()
     var onResultLayoutChange: ((PopupResultLayout) -> Void)?
@@ -205,7 +212,7 @@ struct PopupView: View {
                !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                let tts = ttsCoordinator
             {
-                let lang = coordinator.detectedLanguage ?? Defaults[.sourceLanguage]
+                let lang = panelSourceSpeechLanguage
                 tts.speak(MarkdownSupport.speakableText(newValue), language: lang)
             }
         }
@@ -238,7 +245,7 @@ struct PopupView: View {
                !coordinator.sourceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                let tts = ttsCoordinator
             {
-                let lang = coordinator.detectedLanguage ?? Defaults[.sourceLanguage]
+                let lang = panelSourceSpeechLanguage
                 tts.speak(MarkdownSupport.speakableText(coordinator.sourceText), language: lang)
             }
 
@@ -586,7 +593,7 @@ struct PopupView: View {
                 // Source input
                 SourceInputView(
                     text: $editableText,
-                    sourceLanguage: coordinator.detectedLanguage ?? sourceLang,
+                    sourceLanguage: panelSourceSpeechLanguage,
                     onSubmit: {
                         coordinator.translate(editableText)
                     },

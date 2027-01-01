@@ -1016,6 +1016,8 @@ extension Defaults.Keys {
     // TransPeek Phase 1 — TTS voice choice per language (AVSpeechSynthesisVoice identifier, "" = system default)
     static let ttsVoiceEN = Key<String>("transpeek_ttsVoiceEN", default: "")
     static let ttsVoiceVI = Key<String>("transpeek_ttsVoiceVI", default: "")
+    // Auto Switch voice: free escape hatch, default ON.
+    static let autoSwitchVoiceEnabled = Key<Bool>("transpeek_autoSwitchVoiceEnabled", default: true)
 
     // TTS (Text-to-Speech)
     static let ttsProvider = Key<String>("tts_provider", default: "apple")

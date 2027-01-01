@@ -1,3 +1,4 @@
+import Defaults
 import Foundation
 
 /// TTS driver (SwiftRead direction, step 2c — Manh 2026-11-29;
@@ -28,6 +29,17 @@ final class TTSDriver: WordPlayerDriver {
     private let rateOverride: Float?
     private let speak: @MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool
     private let detect: (String) -> DetectionResult
+    // Candidate languages allowed to switch the voice.
+    private let candidateLanguages: Set<String>?
+    // Auto Switch toggle override for tests; nil reads Settings.
+    private let autoSwitchEnabled: Bool?
+    // Last candidate tiers used for segmenting, for diagnostics.
+    private var lastCandidates: Set<String> = []
+    private var lastCoreCandidates: Set<String> = []
+    // Last sequence-scoring diagnostics, for the reading log.
+    private var lastMargin: Double = 0
+    private var lastWordEvidence: [String] = []
+    private var lastFastTextUsed = false
     private var task: Task<Void, Never>?
 
     init(
@@ -36,7 +48,9 @@ final class TTSDriver: WordPlayerDriver {
         language: String,
         rateOverride: Float? = nil,
         speak: (@MainActor ([TTSSpeechSegment], @escaping @MainActor (Int, NSRange) -> Void) async -> Bool)? = nil,
-        detect: ((String) -> DetectionResult)? = nil
+        detect: ((String) -> DetectionResult)? = nil,
+        candidateLanguages: Set<String>? = nil,
+        autoSwitchEnabled: Bool? = nil
     ) {
         self.coordinator = coordinator
         self.map = map
@@ -48,6 +62,8 @@ final class TTSDriver: WordPlayerDriver {
         }
         // Closure, not a bare function reference: detectWithConfidence takes 3 args.
         self.detect = detect ?? { LanguageDetector.detectWithConfidence($0) }
+        self.candidateLanguages = candidateLanguages
+        self.autoSwitchEnabled = autoSwitchEnabled
     }
 
     /// Start speaking from `tokenIndex`. Stops any in-flight speech
@@ -56,6 +72,7 @@ final class TTSDriver: WordPlayerDriver {
         guard !map.tokens.isEmpty else { return }
         let clamped = min(max(tokenIndex, 0), map.tokens.count - 1)
         coordinator.stop()
+        DiagnosticsLog.beginReadingSession()
         // Split into language segments from the cursor, then speak
         // them all as one read.
         let langSegments = languageSegments(from: clamped)
@@ -67,6 +84,25 @@ final class TTSDriver: WordPlayerDriver {
             )
         }
         let bases = langSegments.map { $0.range.location }
+        // Log auto-switch segments and rates for diagnosis.
+        DiagnosticsLog.logAutoSwitch(
+            source: "reader",
+            fallbackLanguage: language,
+            candidates: lastCandidates,
+            coreCandidates: lastCoreCandidates,
+            segments: zip(langSegments, speechSegments).map { segment, speech in
+                (
+                    language: segment.language,
+                    firstTokenIndex: segment.firstTokenIndex,
+                    lastTokenIndex: segment.lastTokenIndex,
+                    rate: Double(speech.rate),
+                    text: speech.text
+                )
+            },
+            margin: lastMargin,
+            wordEvidence: lastWordEvidence,
+            fastTextUsed: lastFastTextUsed
+        )
         guard !speechSegments.isEmpty else {
             isPlaying = false
             onFinished?()
@@ -120,7 +156,33 @@ final class TTSDriver: WordPlayerDriver {
     func languageSegments(from tokenIndex: Int) -> [LanguageSegmenter.Segment] {
         guard !map.tokens.isEmpty else { return [] }
         let clamped = min(max(tokenIndex, 0), map.tokens.count - 1)
-        return LanguageSegmenter.segments(for: map, from: clamped, fallbackLanguage: language, detect: detect)
+        // Build the hybrid candidate set at read time.
+        let enabled = autoSwitchEnabled ?? Defaults[.autoSwitchVoiceEnabled]
+        let candidates = ListeningLanguages.effectiveCandidates(
+            enabled: enabled,
+            fallbackLanguage: language,
+            candidates: candidateLanguages
+                ?? ListeningLanguages.current(fallbackLanguage: language)
+        )
+        lastCandidates = candidates
+        let core = enabled
+            ? ListeningLanguages.currentCore(fallbackLanguage: language)
+                .intersection(candidates)
+            : candidates
+        let segmentation = LanguageSegmenter.segmentation(
+            for: map,
+            from: clamped,
+            fallbackLanguage: language,
+            candidateLanguages: candidates,
+            coreLanguages: core,
+            fastText: enabled ? FastTextModelProvider.model() : nil,
+            detect: detect
+        )
+        lastCoreCandidates = segmentation.coreLanguages
+        lastMargin = segmentation.margin
+        lastWordEvidence = segmentation.wordEvidence
+        lastFastTextUsed = segmentation.fastTextUsed
+        return segmentation.segments
     }
 
     /// Token index for a range the voice reported (in segment
