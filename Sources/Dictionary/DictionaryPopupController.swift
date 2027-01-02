@@ -95,7 +95,7 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]
         ) { [weak self] _ in
-            guard let self, !self.isPinned, !UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen"), let panel = self.panel else { return }
+            guard let self, !self.isPinned, UserDefaults.standard.bool(forKey: "transpeek_outsideClickHideBoth"), !UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen"), let panel = self.panel else { return }
             if !panel.frame.contains(NSEvent.mouseLocation) {
                 self.close()
             }
