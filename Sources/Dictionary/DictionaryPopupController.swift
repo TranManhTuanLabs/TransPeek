@@ -47,6 +47,9 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
 
     private var panel: NSPanel?
     private var session: DictionarySession?
+    // Popup pin is session-only, independent of panel pin (2027-01-02).
+    private var isPinned = false
+    private var outsideClickMonitor: Any?
 
     // Shows the popup for a lookup, replacing any current session.
     func show(
@@ -54,6 +57,7 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         quickTranslate: (@MainActor (String) async throws -> String)? = nil
     ) {
         close()
+        isPinned = false
         let session = DictionarySession(request: request)
         // Quick panel on selection inside the popup (doc §5).
         if let quickTranslate {
@@ -68,7 +72,9 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         let view = DictionaryPopupRootView(
             session: session,
             onClose: { [weak self] in self?.close() },
-            onResetFrame: { [weak self] in self?.resetFrameSize() }
+            onResetFrame: { [weak self] in self?.resetFrameSize() },
+            isPinned: { [weak self] in self?.isPinned ?? false },
+            onTogglePin: { [weak self] in self?.isPinned.toggle() }
         )
         let size = rememberedSize(anchor: anchor)
         let panel = DictionaryPopupPanel(
@@ -85,6 +91,15 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         // inactive (#541: it only appeared after opening Settings).
         panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
+        // Unpinned: outside click closes; pinned keeps popup for copying.
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] _ in
+            guard let self, !self.isPinned, !UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen"), let panel = self.panel else { return }
+            if !panel.frame.contains(NSEvent.mouseLocation) {
+                self.close()
+            }
+        }
     }
 
     // Reset popup frame to the 500x610 default and forget dragged size.
@@ -100,6 +115,11 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
 
     // Ends the session and hides the popup.
     func close() {
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+            self.outsideClickMonitor = nil
+        }
+        isPinned = false
         QuickPanelController.shared.hide()
         rememberSize()
         session?.end()
@@ -187,7 +207,10 @@ private struct DictionaryPopupRootView: View {
     @ObservedObject var session: DictionarySession
     let onClose: () -> Void
     let onResetFrame: () -> Void
+    let isPinned: () -> Bool
+    let onTogglePin: () -> Void
     @State private var activeLinkName: String?
+    @State private var pinned = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -195,6 +218,18 @@ private struct DictionaryPopupRootView: View {
                 session: session,
                 showsClose: true,
                 onClose: onClose,
+                leadingAccessory: AnyView(
+                    Button {
+                        onTogglePin()
+                        pinned = isPinned()
+                    } label: {
+                        Image(systemName: pinned || UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen") ? "pin.fill" : "pin")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen"))
+                    .help(pinned ? "Unpin popup" : "Pin popup")
+                ),
                 onResetFrame: onResetFrame
             )
             .layoutPriority(1)

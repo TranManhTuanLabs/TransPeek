@@ -32,6 +32,7 @@ struct DictionaryLookupView: View {
     var onResetFrame: (() -> Void)? = nil
     @State private var showClearDataConfirm = false
     @AppStorage(DictionarySession.mobileUserAgentKey) private var mobileUserAgent = true
+    @AppStorage("transpeek_dictionaryPopupAlwaysKeepOpen") private var alwaysKeepOpen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -92,6 +93,15 @@ struct DictionaryLookupView: View {
                     session.setMobileUserAgent(false)
                 } label: {
                     Text(mobileUserAgent ? "Desktop site" : "✓ Desktop site")
+                }
+                if onResetFrame != nil {
+                    Divider()
+                    Button { alwaysKeepOpen = false } label: {
+                        Text(alwaysKeepOpen ? "Pin to keep open" : "✓ Pin to keep open")
+                    }
+                    Button { alwaysKeepOpen = true } label: {
+                        Text(alwaysKeepOpen ? "✓ Pin: Always keep open" : "Pin: Always keep open")
+                    }
                 }
                 if let onResetFrame {
                     Divider()
