@@ -366,22 +366,6 @@ struct PopupView: View {
     /// black fill + turmeric pin, the highest contrast — the red on
     /// turmeric was hard to see. Icon the same size as the other
     /// buttons (1.2× was still too big).
-    /// Demo decor pin (feature/tts-local-engine only): a non-interactive
-    /// copy of the main pin, placed immediately to its right in the dots
-    /// row. It uses the reminder-conflict bell color (`Color.orange` in
-    /// `PendingReminderBanner`) on that banner's pale notification
-    /// background (`Color.orange.opacity(0.12)`). The main pin is unchanged.
-    private var pinDecorDemo: some View {
-        Image(systemName: coordinator.isPinned ? "pin.fill" : "pin")
-            .font(.system(size: CGFloat(fontSize - 2)))
-            .foregroundStyle(Color.orange)
-            .rotationEffect(.degrees(-30))
-            .padding(2)
-            .background(Circle().fill(Color.orange.opacity(0.12)))
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-    }
-
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
@@ -1173,9 +1157,8 @@ struct PopupView: View {
             // flush to the edge (0), not the row's normal large
             // padding. The dots row is shared across all 3 tabs, so
             // the pin is on every tab.
-            HStack(spacing: 4) {
+            HStack {
                 pinButton
-                pinDecorDemo
                 Spacer()
             }
             .padding(.leading, 10)
