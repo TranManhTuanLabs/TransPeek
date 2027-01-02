@@ -355,9 +355,9 @@ struct PopupView: View {
     /// Pin button (Manh 2026-11-21): the pin is a button — it has an
     /// action (pin/unpin), a filled/unfilled state, and it changes
     /// color on hover — so it reads as a button and it is one.
-    /// Turmeric pin on a filled black circle (Manh 2026-12-04):
-    /// black fill + turmeric pin, the highest contrast — the red on
-    /// turmeric was hard to see. Icon the same size as the other
+    /// Orange pin on a filled black circle (Manh 2026-12-04):
+    /// black fill + orange pin, the highest contrast — the red on
+    /// orange was hard to see. Icon the same size as the other
     /// buttons (1.2× was still too big).
     @AppStorage("transpeek_pinStyle") private var pinStyle = 3
     // Main pin style colour from catalogue selection.
@@ -365,8 +365,8 @@ struct PopupView: View {
         switch pinStyle {
         case 1: return .gray
         case 2: return .blue
-        case 4: return coordinator.isPinned ? Color(red: 0.78, green: 0.50, blue: 0.05) : .gray
-        default: return Color(red: 0.78, green: 0.50, blue: 0.05)
+        case 4: return coordinator.isPinned ? .orange : .gray
+        default: return .orange
         }
     }
     private var pinButton: some View {
@@ -386,7 +386,7 @@ struct PopupView: View {
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
         // Black fill behind the icon (Manh 2026-12-04): a solid
         // circle. Background, not overlay, so the fill sits behind
-        // the turmeric pin instead of covering it.
+        // the orange pin instead of covering it.
         .padding(2)
         .background(Circle().fill(Color.black))
         .background { InteractiveMarker() }
@@ -394,7 +394,7 @@ struct PopupView: View {
         .contextMenu {
             Button("Style 1 Gray") { pinStyle = 1 }
             Button("Style 2 Blue") { pinStyle = 2 }
-            Button("Style 3 Turmeric") { pinStyle = 3 }
+            Button("Style 3 Orange") { pinStyle = 3 }
             Button("Style 4 Mix") { pinStyle = 4 }
         }
     }
@@ -853,11 +853,11 @@ struct PopupView: View {
                         }
                         .font(.system(size: CGFloat(fontSize - 2)))
                         .foregroundStyle(.secondary)
-                        // Turmeric outline only (Manh 2026-11-19): a thin
+                        // Orange outline only (Manh 2026-11-19): a thin
                         // border lining around the button, no fill, no
-                        // text/icon color change. Same turmeric as the
+                        // text/icon color change. Same orange as the
                         // Fast Read "A+" icon (0.78 / 0.50 / 0.05). 0.25
-                        // opacity (Manh 2026-11-20: the full turmeric
+                        // opacity (Manh 2026-11-20: the full orange
                         // was too bright and distracting) proved a touch
                         // too pale, so 0.4 (Manh 2026-11-20, 11:27 —
                         // experiment, still light, just easier to
