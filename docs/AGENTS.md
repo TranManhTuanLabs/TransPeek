@@ -11,6 +11,11 @@
 > private; this repo holds only its own technical docs and neutral
 > technical conclusions, with no link back.
 
+## Chống regression — rà diff cũ/mới trước khi báo xong/đẩy (Manh 2027-01-02, áp dụng mọi repo)
+- Mỗi đợt viết code mới, xoá code cũ hoặc sửa code: trước khi báo xong/đẩy phải diff với bản gốc/main liên quan và rà lại một lượt toàn bộ phần đã xoá, đã sửa, đã viết mới. Mỗi dòng xoá phải trả lời được: xoá vì sao, hành vi cũ nào mất, có chủ ý và Manh đã duyệt chưa; không trả lời được thì khôi phục.
+- Lập checklist hành vi cũ quanh khu vực sửa (spec/doc + code cũ) và đối chiếu từng hành vi còn nguyên sau sửa, không chỉ test tính năng mới. Sửa dùng chung/component/event/hook/state phải rà mọi host/nơi dùng.
+- Báo cáo đợt sửa nêu diff đã rà, hành vi cũ đã giữ, phần cố ý bỏ/đổi. Chưa rà diff thì chưa gọi là xong, không đẩy.
+
 ## 1. Commit và đẩy code
 
 - **Làm local hết tới cuối Phase/milestone lớn rồi mới đẩy lên GitHub MỘT đợt**,
