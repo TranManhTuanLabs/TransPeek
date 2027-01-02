@@ -369,6 +369,14 @@ struct PopupView: View {
         default: return .orange
         }
     }
+    // Pin background follows selected style shape/colour.
+    @ViewBuilder private var pinStyleBackground: some View {
+        switch pinStyle {
+        case 1: RoundedRectangle(cornerRadius: 4).fill(Color.gray.opacity(0.12))
+        case 2: RoundedRectangle(cornerRadius: 4).fill(Color.blue.opacity(0.12))
+        default: Circle().fill(Color.orange.opacity(0.12))
+        }
+    }
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
@@ -388,7 +396,7 @@ struct PopupView: View {
         // circle. Background, not overlay, so the fill sits behind
         // the orange pin instead of covering it.
         .padding(2)
-        .background(Circle().fill(Color.black))
+        .background(pinStyleBackground)
         .background { InteractiveMarker() }
         .panelHoverHighlight()
         .contextMenu {
