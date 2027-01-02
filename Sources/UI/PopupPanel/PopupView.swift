@@ -380,7 +380,7 @@ struct PopupView: View {
                 // at an angle, not straight up — rotate -30° so the icon
                 // reads as "pinned" on all 3 tabs. (Was -45°, Manh said
                 // 30° is enough.)
-                .rotationEffect(.degrees(-30))
+                .rotationEffect(.degrees(30))
         }
         .buttonStyle(.plain)
         .help(coordinator.isPinned ? "Unpin Popup" : "Pin Popup")
