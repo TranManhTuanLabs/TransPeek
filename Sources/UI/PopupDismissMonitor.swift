@@ -102,6 +102,11 @@ final class PopupDismissMonitor {
 
     private func dismissForOutsideClick() {
         guard !isPinned() else { return }
+        // Hide popup first (default): panel+popup same session pair.
+        let hideBoth = UserDefaults.standard.bool(forKey: "transpeek_outsideClickHideBoth")
+        if !hideBoth, DictionaryPopupController.shared.closeForOutsideClickIfUnpinned() {
+            return
+        }
         onDismiss()
     }
 

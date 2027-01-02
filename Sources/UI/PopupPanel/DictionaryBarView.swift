@@ -41,6 +41,7 @@ struct DictionaryBarView: View {
     @State private var links: [DictionaryLink] = DictionaryLink.load()
     // Open-mode menu state: hover dwell opens it like Windows.
     @State private var showOpenModeMenu = false
+    @AppStorage("transpeek_outsideClickHideBoth") private var outsideClickHideBoth = false
     @State private var openModeHoverTask: Task<Void, Never>?
     // Custom thin scrollbar geometry (half native thickness).
     @State private var scrollOffset: CGFloat = 0
@@ -163,6 +164,20 @@ struct DictionaryBarView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(mode == openMode ? .isSelected : [])
             }
+            Divider().padding(.vertical, 2)
+            Text("Outside click").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
+            Button { outsideClickHideBoth = false; showOpenModeMenu = false } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark").opacity(outsideClickHideBoth ? 0 : 1).frame(width: 14)
+                    Text("Hide popup first"); Spacer(minLength: 0)
+                }.padding(.horizontal, 8).padding(.vertical, 5).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            Button { outsideClickHideBoth = true; showOpenModeMenu = false } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark").opacity(outsideClickHideBoth ? 1 : 0).frame(width: 14)
+                    Text("Hide popup and panel"); Spacer(minLength: 0)
+                }.padding(.horizontal, 8).padding(.vertical, 5).contentShape(Rectangle())
+            }.buttonStyle(.plain)
             Divider().padding(.vertical, 2)
             Button {
                 showsThinScrollbar.toggle()

@@ -113,6 +113,16 @@ final class DictionaryPopupController: NSObject, NSWindowDelegate {
         panel.setFrame(frame, display: true, animate: true)
     }
 
+    // Outside-click pair logic: popup visible + unpinned closes first.
+    var isVisibleForOutsideClick: Bool { panel != nil }
+    func closeForOutsideClickIfUnpinned() -> Bool {
+        guard panel != nil, !isPinned,
+              !UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen")
+        else { return false }
+        close()
+        return true
+    }
+
     // Ends the session and hides the popup.
     func close() {
         if let outsideClickMonitor {

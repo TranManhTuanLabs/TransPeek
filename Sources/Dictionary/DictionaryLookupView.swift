@@ -80,27 +80,31 @@ struct DictionaryLookupView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer()
+            // Decor pin styles left of settings (popup only).
+            if onResetFrame != nil {
+                PinDecorRow(pinned: false)
+            }
             // WebView settings: mobile/desktop identity + clear data.
             Menu {
                 Button {
                     mobileUserAgent = true
                     session.setMobileUserAgent(true)
                 } label: {
-                    Text(mobileUserAgent ? "✓ Mobile site (Default)" : "Mobile site (Default)")
+                    Text(mobileUserAgent ? "✓ Mobile site (Default)" : "  Mobile site (Default)")
                 }
                 Button {
                     mobileUserAgent = false
                     session.setMobileUserAgent(false)
                 } label: {
-                    Text(mobileUserAgent ? "Desktop site" : "✓ Desktop site")
+                    Text(mobileUserAgent ? "  Desktop site" : "✓ Desktop site")
                 }
                 if onResetFrame != nil {
                     Divider()
                     Button { alwaysKeepOpen = false } label: {
-                        Text(alwaysKeepOpen ? "Pin to keep open" : "✓ Pin to keep open")
+                        Text(alwaysKeepOpen ? "  Pin to keep open" : "✓ Pin to keep open")
                     }
                     Button { alwaysKeepOpen = true } label: {
-                        Text(alwaysKeepOpen ? "✓ Pin: Always keep open" : "Pin: Always keep open")
+                        Text(alwaysKeepOpen ? "✓ Pin: Always keep open" : "  Pin: Always keep open")
                     }
                 }
                 if let onResetFrame {

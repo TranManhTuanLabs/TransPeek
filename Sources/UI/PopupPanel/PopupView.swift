@@ -359,13 +359,23 @@ struct PopupView: View {
     /// black fill + turmeric pin, the highest contrast — the red on
     /// turmeric was hard to see. Icon the same size as the other
     /// buttons (1.2× was still too big).
+    @AppStorage("transpeek_pinStyle") private var pinStyle = 3
+    // Main pin style colour from catalogue selection.
+    private var pinStyleColor: Color {
+        switch pinStyle {
+        case 1: return .gray
+        case 2: return .blue
+        case 4: return coordinator.isPinned ? Color(red: 0.78, green: 0.50, blue: 0.05) : .gray
+        default: return Color(red: 0.78, green: 0.50, blue: 0.05)
+        }
+    }
     private var pinButton: some View {
         Button {
             coordinator.isPinned.toggle()
         } label: {
             Image(systemName: coordinator.isPinned ? "pin.fill" : "pin")
                 .font(.system(size: CGFloat(fontSize - 2)))
-                .foregroundStyle(Color(red: 0.78, green: 0.50, blue: 0.05))
+                .foregroundStyle(pinStyleColor)
                 // Pin tilted left (Manh 2026-11-21): a pinned pushpin leans
                 // at an angle, not straight up — rotate -30° so the icon
                 // reads as "pinned" on all 3 tabs. (Was -45°, Manh said
@@ -381,6 +391,12 @@ struct PopupView: View {
         .background(Circle().fill(Color.black))
         .background { InteractiveMarker() }
         .panelHoverHighlight()
+        .contextMenu {
+            Button("Style 1 Gray") { pinStyle = 1 }
+            Button("Style 2 Blue") { pinStyle = 2 }
+            Button("Style 3 Turmeric") { pinStyle = 3 }
+            Button("Style 4 Mix") { pinStyle = 4 }
+        }
     }
 
     private var appVersion: String {
