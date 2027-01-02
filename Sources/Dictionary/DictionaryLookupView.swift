@@ -105,7 +105,7 @@ struct DictionaryLookupView: View {
                 }
                 if let onResetFrame {
                     Divider()
-                    Button("Reset frame size", action: onResetFrame)
+                    Button("Reset window size", action: onResetFrame)
                 }
                 Divider()
                 Button(role: .destructive) {

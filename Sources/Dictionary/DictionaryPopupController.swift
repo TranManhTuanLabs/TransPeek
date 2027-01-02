@@ -211,6 +211,7 @@ private struct DictionaryPopupRootView: View {
     let onTogglePin: () -> Void
     @State private var activeLinkName: String?
     @State private var pinned = false
+    @AppStorage("transpeek_dictionaryPopupAlwaysKeepOpen") private var alwaysKeepOpen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -219,16 +220,23 @@ private struct DictionaryPopupRootView: View {
                 showsClose: true,
                 onClose: onClose,
                 leadingAccessory: AnyView(
+                    HStack(spacing: 6) {
                     Button {
                         onTogglePin()
                         pinned = isPinned()
                     } label: {
-                        Image(systemName: pinned || UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen") ? "pin.fill" : "pin")
+                        Image(systemName: pinned || alwaysKeepOpen ? "pin.fill" : "pin")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .disabled(UserDefaults.standard.bool(forKey: "transpeek_dictionaryPopupAlwaysKeepOpen"))
+                    .disabled(alwaysKeepOpen)
                     .help(pinned ? "Unpin popup" : "Pin popup")
+                    // Decor pin copy (TTS branch): orange on pale circle.
+                    Image(systemName: pinned || alwaysKeepOpen ? "pin.fill" : "pin")
+                        .foregroundStyle(Color.orange)
+                        .padding(4)
+                        .background(Color.orange.opacity(0.12), in: Circle())
+                    }
                 ),
                 onResetFrame: onResetFrame
             )
